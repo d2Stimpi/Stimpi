@@ -1,0 +1,8 @@
+# Excluded from ripgrep-based search (Grep/Glob) to keep results and token use small.
+# Does not affect git.
+vendor/
+mono/
+bin/
+bin-int/
+packages/
+.vs/

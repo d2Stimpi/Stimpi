@@ -480,6 +480,7 @@ namespace Stimpi
 			}
 
 			// Clear internal data. TODO: handle multiple DLLs
+			s_Data->m_AssetAssemblies.clear();
 			s_Data->m_ScriptClassNames.clear();
 			s_Data->m_EntityClasses.clear();
 			s_Data->m_ClassNames.clear();
@@ -501,6 +502,7 @@ namespace Stimpi
 		LoadClassesFromAssembly(s_Data->m_ClientAssembly);
 
 		LoadInternalClasses();
+		LoadAssetAsseblies();
 
 		// Recreate base Entity ScpritClass because CoreAssembly changed
 		s_Data->m_EntityClass = ScriptClass("Stimpi", "Entity", s_Data->m_CoreAssembly);
@@ -518,6 +520,9 @@ namespace Stimpi
 		std::string filenameStr = relativePath.filename().string();
 		auto& assetAssembly = s_Data->m_AssetAssemblies[filenameStr];
 		
+		if (!assetAssembly) {
+			assetAssembly = std::make_shared<AssetAssembly>();
+		}
 		assetAssembly->m_Assembly = LoadMonoAssembly(assetPath.string());
 		assetAssembly->m_AssemblyImage = mono_assembly_get_image(assetAssembly->m_Assembly);
 
@@ -736,6 +741,8 @@ namespace Stimpi
 
 	void ScriptEngine::ShutdownMono()
 	{
+		mono_jit_cleanup(s_Data->m_AppDomain);
+		mono_jit_cleanup(s_Data->m_RootDomain);
 		s_Data->m_AppDomain = nullptr;
 		s_Data->m_RootDomain = nullptr;
 	}
@@ -1413,8 +1420,10 @@ namespace Stimpi
 		if (m_Fields.find(fieldName) != m_Fields.end())
 		{
 			auto& field = m_Fields.at(fieldName);
-			// Make sure that field is of expected type
-			if (field->GetType() != FieldType::FIELD_TYPE_CLASS && field->GetType() != FieldType::FIELD_TYPE_STRUCT)
+			// Make sure that field is of expected type.
+			// Check for FieldType::FIELD_TYPE_STRUCT disabled - it causes an assert that zero argument constructor
+			// was found when trying to create an object. Note that struct is a System.ValueType, not a class object.
+			if (field->GetType() != FieldType::FIELD_TYPE_CLASS/* && field->GetType() != FieldType::FIELD_TYPE_STRUCT*/)
 				return nullptr;
 
 			void* fieldData = nullptr;

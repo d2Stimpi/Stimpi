@@ -74,7 +74,7 @@ namespace Stimpi
 		Entity entity = { ent, m_Scene };
 
 		ScriptComponent& component = entity.GetComponent<ScriptComponent>();
-		if (!component.m_ScriptInstance)
+		if (component.m_ScriptInstance)
 		{
 			ScriptEngine::OnScriptComponentRemove(entity);
 		}

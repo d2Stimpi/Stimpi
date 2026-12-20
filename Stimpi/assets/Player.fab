@@ -1,14 +1,14 @@
 EntityList:
   EntityData:
     UUIDComponent:
-      UUID: 7852513866758147282
+      UUID: 7801068183994380447
     TagComponent:
       Tag: Player.fab
     HierarchyComponent:
       Parent: 0
       Children:
-        - 7907495136839409086
-        - 4657373515691628351
+        - 8902391382974412711
+        - 4288719003663406201
     QuadComponent:
       - 0
       - 0
@@ -63,11 +63,11 @@ EntityList:
       GroupIndex: 0
   EntityData:
     UUIDComponent:
-      UUID: 7907495136839409086
+      UUID: 8902391382974412711
     TagComponent:
       Tag: Sprite_Object
     HierarchyComponent:
-      Parent: 7852513866758147282
+      Parent: 7801068183994380447
       Children: []
     QuadComponent:
       - 0
@@ -86,11 +86,11 @@ EntityList:
         - 1
   EntityData:
     UUIDComponent:
-      UUID: 4657373515691628351
+      UUID: 4288719003663406201
     TagComponent:
       Tag: Sprite_Object
     HierarchyComponent:
-      Parent: 7852513866758147282
+      Parent: 7801068183994380447
       Children: []
     QuadComponent:
       - 0
@@ -109,13 +109,13 @@ EntityList:
         - 1
 EntityHierarchy:
   EntityHierarchyData:
-    Owner: 7852513866758147282
+    Owner: 7801068183994380447
     Children:
-      - 7907495136839409086
-      - 4657373515691628351
+      - 8902391382974412711
+      - 4288719003663406201
   EntityHierarchyData:
-    Owner: 7907495136839409086
+    Owner: 8902391382974412711
     Children: []
   EntityHierarchyData:
-    Owner: 4657373515691628351
+    Owner: 4288719003663406201
     Children: []

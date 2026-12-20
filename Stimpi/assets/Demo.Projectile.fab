@@ -1,16 +1,16 @@
 EntityList:
   EntityData:
     UUIDComponent:
-      UUID: 15693857319961760120
+      UUID: 2370742949504134862
     TagComponent:
-      Tag: Demo.Projectile
+      Tag: Demo.Projectile.fab
     QuadComponent:
-      - 22.3804359
-      - -7.694664
       - 0
-      - 9
-      - 9
-      - -2.40291333
+      - -4
+      - 0
+      - 13
+      - 13
+      - 0
     SortingGroupComponent:
       SortingLayerName: Front
       OrderInLayer: 0
@@ -26,7 +26,7 @@ EntityList:
           AnimationHandle: 10706201719177763124
       AutoPlay: false
     ScriptComponent:
-      ScriptName: Demo.Projectile
+      ScriptName: DemoScript.Player
       ScriptFields: {}
     RigidBody2DComponent:
       Type: Dynamic

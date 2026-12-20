@@ -32,6 +32,11 @@ namespace Stimpi
 		LOAD_ICON(EDITOR_ICON_SAVE);
 		LOAD_ICON(EDITOR_ICON_SAVE_WRN); 
 		LOAD_ICON(EDITOR_ICON_NAV_BACK);
+		// Playback
+		LOAD_ICON(EDITOR_ICON_PLAY);
+		LOAD_ICON(EDITOR_ICON_STOP);
+		LOAD_ICON(EDITOR_ICON_PAUSE);
+		LOAD_ICON(EDITOR_ICON_STEP);
 	}
 
 	Stimpi::Texture* EditorResources::GetIconTexture(std::string name)
@@ -49,7 +54,7 @@ namespace Stimpi
 		if (iconTexture != nullptr)
 			return (void*)(intptr_t)iconTexture->GetTextureID();
 		else
-			return 0;
+			return nullptr;
 	}
 
 }

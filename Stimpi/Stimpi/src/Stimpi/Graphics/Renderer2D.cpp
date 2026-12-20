@@ -88,6 +88,7 @@ namespace Stimpi
 		m_RenderCmds.emplace_back(std::make_shared<RenderCommand>(0));
 		m_ActiveRenderCmdIter = std::end(m_RenderCmds) - 1;
 
+		// TODO: make these the default resources independent of project paths
 		m_CircleShader = ShaderImporter::LoadShader(Project::GetResourcesDir() / "shaders\/circle.shader");
 		m_LineShader = ShaderImporter::LoadShader(Project::GetResourcesDir() / "shaders\/line.shader");
 		// For local rendering of FBs

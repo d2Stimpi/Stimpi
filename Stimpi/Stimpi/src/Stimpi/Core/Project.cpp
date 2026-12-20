@@ -69,9 +69,9 @@ namespace Stimpi
 		if (m_AssetManager == nullptr)
 		{
 			if (Runtime::GetRuntimeMode() == RuntimeMode::EDITOR)
-				m_AssetManager.reset(new AssetManagerEditor());
+				m_AssetManager = std::make_shared<AssetManagerEditor>();
 			else // RuntimeMode::APPLICATION
-				m_AssetManager.reset(new AssetManagerRuntime());
+				m_AssetManager = std::make_shared<AssetManagerRuntime>();
 		}
 
 		return m_AssetManager;

@@ -1,6 +1,8 @@
 #include "stpch.h"
 #include "Gui/PlayPanel.h"
 
+#include "Gui/Components/ImGuiEx.h"
+
 #include "Stimpi/Log.h"
 #include "Stimpi/Scene/SceneManager.h"
 #include "Stimpi/Cmd/CommandStack.h"
@@ -36,7 +38,8 @@ namespace Stimpi
 		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + offset);
 		if (m_ActiveScene->GetRuntimeState() != RuntimeState::RUNNING)
 		{
-			if (ImGui::Button("->##PlayButton"))
+			//if (ImGui::Button("->##PlayButton"))
+			if (ImGuiEx::IconButton("##PlayButton", EDITOR_ICON_PLAY))
 			{
 				if (m_ActiveScene->GetRuntimeState() == RuntimeState::PAUSED)
 				{
@@ -56,25 +59,27 @@ namespace Stimpi
 		}
 		else
 		{
-			if (ImGui::Button("=##PauseButton"))
+			if (ImGuiEx::IconButton("##PauseButton", EDITOR_ICON_PAUSE))
 			{
 				ST_CORE_INFO("Pause the scene.");
 				m_ActiveScene->OnScenePause();
 			}
 		}
 
-		// step button visible only in Running state
-		if (m_ActiveScene->GetRuntimeState() == RuntimeState::PAUSED)
+		// step button enabled only in Running state
+		ImGui::BeginDisabled(m_ActiveScene->GetRuntimeState() != RuntimeState::PAUSED);
+		//if (m_ActiveScene->GetRuntimeState() == RuntimeState::PAUSED)
 		{
 			ImGui::SameLine();
-			if (ImGui::Button(">>##StepButton"))
+			if (ImGuiEx::IconButton("##StepButton", EDITOR_ICON_STEP))
 			{
 				m_ActiveScene->OnSceneStep();
 			}
 		}
+		ImGui::EndDisabled();
 
 		ImGui::SameLine();
-		if (ImGui::Button("x##StopButton"))
+		if (ImGuiEx::IconButton("##StopButton", EDITOR_ICON_STOP))
 		{
 			if (m_ActiveScene->GetRuntimeState() != RuntimeState::STOPPED)
 			{

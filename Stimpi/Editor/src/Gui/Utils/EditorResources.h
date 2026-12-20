@@ -22,6 +22,12 @@
 #define EDITOR_ICON_SCALE		"scale.png"
 #define EDITOR_ICON_NAV_BACK	"back.png"
 
+// Play (Scene) icons
+#define EDITOR_ICON_PLAY		"play.png"
+#define EDITOR_ICON_STOP		"stop.png"
+#define EDITOR_ICON_PAUSE		"pause.png"
+#define EDITOR_ICON_STEP		"step.png"
+
 // Node panel toolbar icons
 #define EDITOR_ICON_COMPILE		"compile.png"
 #define EDITOR_ICON_COMPILE_WRN "compile_wrn.png"

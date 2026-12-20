@@ -54,12 +54,12 @@ namespace Stimpi
 			if (path.find(entry.m_WatchPath.string()) != std::string::npos)
 			{
 				entry.m_Listener(event.get());
-			}
-
-			if (path == entry.m_WatchPath.string())
+			} else if (path == entry.m_WatchPath.string())
 			{
 				entry.m_Listener(event.get());
 			}
+			// TODO: Compilers also usually write a DLL in several steps,
+			// so a reload can read a half - written file
 		}
 	}
 
