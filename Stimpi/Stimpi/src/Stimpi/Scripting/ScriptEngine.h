@@ -197,6 +197,7 @@ namespace Stimpi
 
 		std::shared_ptr<ScriptObject>& GetInstance();
 		std::shared_ptr<ScriptClass>& GetScriptClass();
+		Entity GetEntity() const { return m_Entity; }
 
 		std::unordered_map<std::string, std::shared_ptr<ScriptField>>& GetFields();
 		std::shared_ptr<ScriptField> GetFieldByName(const std::string& fieldName);

@@ -351,7 +351,12 @@ namespace Stimpi
 
 	Stimpi::Entity Scene::GetEntityByUUID(const UUID& uuid)
 	{
-		return m_EntityUUIDMap[uuid];
+		// find() instead of operator[], so looking up an unknown UUID doesn't insert an empty entry
+		auto it = m_EntityUUIDMap.find(uuid);
+		if (it == m_EntityUUIDMap.end())
+			return Entity();
+
+		return it->second;
 	}
 
 	Entity Scene::FindentityByName(std::string_view name)

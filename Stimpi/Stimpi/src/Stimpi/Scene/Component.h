@@ -875,6 +875,10 @@ namespace Stimpi
 		{
 		}
 
+		// TODO: Investigate deeper.
+		// When ReloadAssembly is triggered the script layout may change significantly,
+		// so that it no longer supports the snapshot saved fields and data. The code
+		// does not check this nor log/warn about mismatch.
 		void MakeFieldDataSnapshot()
 		{
 			YAML::Emitter out;
@@ -887,10 +891,11 @@ namespace Stimpi
 				{
 					auto& fields = m_ScriptInstance->GetFields();
 					auto& object = m_ScriptInstance->GetInstance();
+					Scene* scene = m_ScriptInstance->GetEntity().GetScene();
 					for (auto& item : fields)
 					{
 						auto& field = item.second;
-						ScriptSeriaizer::SerializeScriptField(out, object.get(), field.get());
+						ScriptSeriaizer::SerializeScriptField(out, scene, object.get(), field.get());
 					}
 				}
 				out << YAML::EndMap;
@@ -919,10 +924,11 @@ namespace Stimpi
 					{
 						auto& fields = m_ScriptInstance->GetFields();
 						auto& object = m_ScriptInstance->GetInstance();
+						Scene* scene = m_ScriptInstance->GetEntity().GetScene();
 						for (auto& item : fields)
 						{
 							auto& field = item.second;
-							ScriptSeriaizer::SerializeScriptField(out, object.get(), field.get());
+							ScriptSeriaizer::SerializeScriptField(out, scene, object.get(), field.get());
 						}
 					}
 					out << YAML::EndMap;
@@ -942,9 +948,10 @@ namespace Stimpi
 
 		void PopulateScriptInstanceData(const YAML::Node& node)
 		{
-			if (node["ScriptFields"])
+			if (node["ScriptFields"] && m_ScriptInstance)
 			{
 				YAML::Node fields = node["ScriptFields"];
+				Scene* scene = m_ScriptInstance->GetEntity().GetScene();
 				for (YAML::const_iterator it = fields.begin(); it != fields.end(); it++)
 				{
 					YAML::Node fieldNode = it->second;
@@ -960,7 +967,7 @@ namespace Stimpi
 						auto field = m_ScriptInstance->GetFieldByName(fieldName);
 						if (field)
 						{
-							ScriptSeriaizer::DeserializeScriptField(fieldNode, object.get(), field.get());
+							ScriptSeriaizer::DeserializeScriptField(fieldNode, scene, object.get(), field.get());
 						}
 					}
 					else

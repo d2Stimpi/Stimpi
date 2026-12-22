@@ -65,6 +65,7 @@ namespace Stimpi
 			if (!component.m_ScriptName.empty())
 			{
 				component.m_ScriptInstance = ScriptEngine::OnScriptComponentAdd(component.m_ScriptName, entity);
+				component.RestoreFiledData();
 			}
 		}
 	}

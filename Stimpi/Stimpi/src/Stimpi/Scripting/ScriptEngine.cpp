@@ -424,8 +424,8 @@ namespace Stimpi
 		FileWatcher::RemoveWatcher(s_Data->m_ClientScirptPath);
 		FileWatcher::RemoveWatcher(s_Data->m_AssetsScriptPath);
 
-		s_Data = nullptr;
 		delete s_Data;
+		s_Data = nullptr;
 	}
 
 	void ScriptEngine::LoadAssembly()
@@ -741,7 +741,6 @@ namespace Stimpi
 
 	void ScriptEngine::ShutdownMono()
 	{
-		mono_jit_cleanup(s_Data->m_AppDomain);
 		mono_jit_cleanup(s_Data->m_RootDomain);
 		s_Data->m_AppDomain = nullptr;
 		s_Data->m_RootDomain = nullptr;
@@ -965,12 +964,6 @@ namespace Stimpi
 		}
 
 		auto classInstance = std::make_shared<ScriptInstance>(scriptClass, entity);
-		if (entity.HasComponent<ScriptComponent>())
-		{
-			ScriptComponent& scriptComponent = entity.GetComponent<ScriptComponent>();
-			scriptComponent.RestoreFiledData();
-		}
-
 		if (s_Data->m_Scene)
 		{
 			// When Scene is STOPPED we are using main m_EntityInstances collection set

@@ -12,10 +12,32 @@ namespace Stimpi
 	public:
 		static void RegisterSirializableTypes();
 
-		static void SerializeScriptField(YAML::Emitter& out, ScriptObject* ownerObj, ScriptField* field);
-		static void DeserializeScriptField(const YAML::Node& node, ScriptObject* ownerObj, ScriptField* field);
+		// scene: the scene that owns the script instance. Entity references are saved as the
+		// target's UUIDComponent value and resolved back to a handle in this scene on load.
+		static void SerializeScriptField(YAML::Emitter& out, Scene* scene, ScriptObject* ownerObj, ScriptField* field);
+		static void DeserializeScriptField(const YAML::Node& node, Scene* scene, ScriptObject* ownerObj, ScriptField* field);
+
+		// Scene loading creates entities in file order, so a referenced entity may not exist yet when a
+		// field is read. Between Begin and Resolve, unresolved references are queued instead of dropped.
+		// Resolve sets them once every entity exists and warns about any target that is still missing.
+		static void BeginDeferredEntityReferences();
+		static void ResolveDeferredEntityReferences();
 
 		static std::string FieldTypeToString(FieldType type);
 		static FieldType StringToFieldType(std::string type);
+	};
+
+	// TODO: Track potential scene load fails. Handle what the destructor does when the load fails. 
+	// Currently this is harmless, because it only sets IDs on objects that still exist and warns about the rest.
+	class ST_API DefferedEntityReferencesScope
+	{
+	public:
+		DefferedEntityReferencesScope() { ScriptSeriaizer::BeginDeferredEntityReferences(); }
+		~DefferedEntityReferencesScope() { ScriptSeriaizer::ResolveDeferredEntityReferences(); }
+
+		DefferedEntityReferencesScope(const DefferedEntityReferencesScope&) = delete;
+		DefferedEntityReferencesScope& operator=(const DefferedEntityReferencesScope&) = delete;
+		DefferedEntityReferencesScope(DefferedEntityReferencesScope&&) = delete;
+		DefferedEntityReferencesScope& operator=(DefferedEntityReferencesScope&&) = delete;
 	};
 }

@@ -42,6 +42,9 @@ namespace Stimpi
 		YAML::Emitter emitter;
 		emitter << scene;
 
+		// Script fields can reference entities that appear later in the file
+		DefferedEntityReferencesScope defferedReferences;
+
 		for (YAML::const_iterator it = scene.begin(); it != scene.end(); it++)
 		{
 			YAML::Node entityNode = it->second;
