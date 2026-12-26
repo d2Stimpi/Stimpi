@@ -10,6 +10,9 @@
     <Filter Include="Gui\Config">
       <UniqueIdentifier>{2F90CD3E-1B48-0F8C-844F-E8E77026AA7C}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Gui\Event">
+      <UniqueIdentifier>{3B991E40-A703-D3B6-F041-845C5CEBB00B}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Gui\NNode">
       <UniqueIdentifier>{CDAFAB40-391A-60B7-8258-115DEE013E0C}</UniqueIdentifier>
     </Filter>
@@ -71,6 +74,15 @@
     </ClInclude>
     <ClInclude Include="src\Gui\EditorUtils.h">
       <Filter>Gui</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Gui\Event\EditorEvent.h">
+      <Filter>Gui\Event</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Gui\Event\EditorEventManager.h">
+      <Filter>Gui\Event</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Gui\Event\EditorEventQueue.h">
+      <Filter>Gui\Event</Filter>
     </ClInclude>
     <ClInclude Include="src\Gui\Gizmo2D.h">
       <Filter>Gui</Filter>
@@ -144,8 +156,6 @@
     <ClInclude Include="src\Gui\Utils\YamlCustomTypesEditor.h">
       <Filter>Gui\Utils</Filter>
     </ClInclude>
-    <ClInclude Include="src\Gui\Event\EditorEvent.h" />
-    <ClInclude Include="src\Gui\Event\EditorEventQueue.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\EditorApplication.cpp" />
@@ -193,6 +203,15 @@
     </ClCompile>
     <ClCompile Include="src\Gui\EditorUtils.cpp">
       <Filter>Gui</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Gui\Event\EditorEvent.cpp">
+      <Filter>Gui\Event</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Gui\Event\EditorEventManager.cpp">
+      <Filter>Gui\Event</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Gui\Event\EditorEventQueue.cpp">
+      <Filter>Gui\Event</Filter>
     </ClCompile>
     <ClCompile Include="src\Gui\Gizmo2D.cpp">
       <Filter>Gui</Filter>
@@ -263,7 +282,5 @@
     <ClCompile Include="src\Gui\Utils\YamlCustomTypesEditor.cpp">
       <Filter>Gui\Utils</Filter>
     </ClCompile>
-    <ClCompile Include="src\Gui\Event\EditorEvent.cpp" />
-    <ClCompile Include="src\Gui\Event\EditorEventQueue.cpp" />
   </ItemGroup>
 </Project>

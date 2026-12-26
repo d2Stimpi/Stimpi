@@ -307,6 +307,9 @@
     <ClInclude Include="src\Stimpi\Utils\PlatformUtils.h">
       <Filter>Stimpi\Utils</Filter>
     </ClInclude>
+    <ClInclude Include="src\Stimpi\Utils\Serializer.h">
+      <Filter>Stimpi\Utils</Filter>
+    </ClInclude>
     <ClInclude Include="src\Stimpi\Utils\SystemUtils.h">
       <Filter>Stimpi\Utils</Filter>
     </ClInclude>
@@ -335,7 +338,6 @@
       <Filter>Stimpi\VisualScripting</Filter>
     </ClInclude>
     <ClInclude Include="src\stpch.h" />
-    <ClInclude Include="src\Stimpi\Utils\Serializer.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Stimpi\Asset\AnimationImporter.cpp">
@@ -557,6 +559,9 @@
     <ClCompile Include="src\Stimpi\Utils\FileWatcher.cpp">
       <Filter>Stimpi\Utils</Filter>
     </ClCompile>
+    <ClCompile Include="src\Stimpi\Utils\Serializer.cpp">
+      <Filter>Stimpi\Utils</Filter>
+    </ClCompile>
     <ClCompile Include="src\Stimpi\Utils\SystemUtils.cpp">
       <Filter>Stimpi\Utils</Filter>
     </ClCompile>
@@ -582,6 +587,5 @@
       <Filter>Stimpi\VisualScripting</Filter>
     </ClCompile>
     <ClCompile Include="src\stpch.cpp" />
-    <ClCompile Include="src\Stimpi\Utils\Serializer.cpp" />
   </ItemGroup>
 </Project>
