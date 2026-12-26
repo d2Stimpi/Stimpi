@@ -5,7 +5,7 @@
 #include "Stimpi/Utils/PlatformUtils.h"
 #include "Stimpi/Core/Event.h"
 
-#include <glad/glad.h>
+#include "Stimpi/Platform/OpenGLTypes.h"
 
 namespace Stimpi
 {
@@ -54,9 +54,16 @@ namespace Stimpi
 
 		const char* glslVersion = "#version 330";
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, 0);
+#ifdef ST_PLATFORM_WEB
+		// WebGL2
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+#else
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+#endif
 		// From 2.0.18: Enable native IME.
 #ifdef SDL_HINT_IME_SHOW_UI
 		SDL_SetHint(SDL_HINT_IME_SHOW_UI, "1");

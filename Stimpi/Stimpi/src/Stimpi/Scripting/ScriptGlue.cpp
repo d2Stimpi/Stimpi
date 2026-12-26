@@ -6,6 +6,7 @@
 #include "Stimpi/Core/WindowManager.h"
 #include "Stimpi/Core/KeyCodes.h"
 #include "Stimpi/Core/Project.h"
+#include "Stimpi/Utils/TypeName.h"
 
 #include "Stimpi/Scene/Component.h"
 #include "Stimpi/Scene/SceneManager.h"
@@ -39,9 +40,7 @@ namespace Stimpi
 	template <typename TComponent>
 	static void RegisterComponent()
 	{
-		std::string_view typeName = typeid(TComponent).name();
-		size_t pos = typeName.find_last_of(':');
-		std::string_view componentName = typeName.substr(pos + 1);
+		std::string_view componentName = GetShortTypeName<TComponent>();
 		std::string managedName = fmt::format("Stimpi.{}", componentName);
 
 		MonoType* monoType = mono_reflection_type_from_name(managedName.data(), ScriptEngine::GetCoreAssemblyImage());

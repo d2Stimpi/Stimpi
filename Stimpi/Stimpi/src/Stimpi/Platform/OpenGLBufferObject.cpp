@@ -1,7 +1,7 @@
 #include "stpch.h"
 #include "OpenGLBufferObject.h"
 
-#include <glad/glad.h>
+#include "Stimpi/Platform/OpenGLTypes.h"
 #include "Stimpi/Log.h"
 
 namespace Stimpi

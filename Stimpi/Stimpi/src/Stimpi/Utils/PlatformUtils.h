@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Stimpi/Core/Core.h"
+#include <cstdint>
 #include <string>
 
 namespace Stimpi
@@ -41,6 +42,7 @@ namespace Stimpi
 		static bool ChangeNotifyUnregister(unsigned long handle);
 
 		static SystemShellEventType PlatformEventToSystemShellEventType(const ShellEvetData& data);
-		static void ProcessEvent(WPARAM wParam, LPARAM lParam, ShellEvetData* shEvent);
+		// Same types as WPARAM and LPARAM, without needing Windows.h
+		static void ProcessEvent(uintptr_t wParam, intptr_t lParam, ShellEvetData* shEvent);
 	};
 }

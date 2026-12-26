@@ -47,7 +47,7 @@ namespace Stimpi
 		return SystemShellEventType::NONE;
 	}
 
-	void ShellUtils::ProcessEvent(WPARAM wParam, LPARAM lParam, ShellEvetData* shEvent)
+	void ShellUtils::ProcessEvent(uintptr_t wParam, intptr_t lParam, ShellEvetData* shEvent)
 	{
 		ST_CORE_WARN("ShellUtils::ProcessEvent - Not implemented on Web build version!");
 	}

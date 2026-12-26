@@ -1,7 +1,7 @@
 #include "stpch.h"
 #include "Stimpi/Graphics/Shader.h"
 
-#include <glad/glad.h>
+#include "Stimpi/Platform/OpenGLTypes.h"
 #include <glm/gtc/type_ptr.hpp>
 
 #include "Stimpi/Graphics/Graphics.h"
