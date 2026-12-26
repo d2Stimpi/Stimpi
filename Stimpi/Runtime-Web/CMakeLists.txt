@@ -35,11 +35,13 @@ target_compile_definitions(yaml-cpp PUBLIC YAML_CPP_STATIC_DEFINE)
 
 file(GLOB_RECURSE ENGINE_SRC CONFIGURE_DEPENDS ${ROOT}/Stimpi/src/*.cpp)
 list(FILTER ENGINE_SRC EXCLUDE REGEX "/Platform/Windows/")
-add_library(Stimpi STATIC ${ENGINE_SRC} src/WebMain.cpp)
+file(GLOB RUNTIME_SRC CONFIGURE_DEPENDS ${ROOT}/Runtime/src/*.cpp)	# The same application and layer as the desktop Runtime
+add_library(Stimpi STATIC ${ENGINE_SRC} ${RUNTIME_SRC} src/WebMain.cpp)
 set_target_properties(Stimpi PROPERTIES PREFIX "")	# Stimpi.a, to match DllImport("Stimpi") in Program.cs
 target_compile_definitions(Stimpi PRIVATE ST_PLATFORM_WEB STIMPI_BUILD_DLL $<IF:$<CONFIG:Debug>,DEBUG,NDEBUG>)
 target_include_directories(Stimpi PRIVATE
 	${ROOT}/Stimpi/src
+	${ROOT}/Runtime/src
 	${ROOT}/Stimpi/src/Stimpi/Vendor
 	${ROOT}/vendor/spdlog/include
 	${ROOT}/vendor/glm-0.9.9.7/glm

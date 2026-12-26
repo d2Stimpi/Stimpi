@@ -42,6 +42,10 @@ namespace Stimpi
 			while (!shaderFile.eof())
 			{
 				std::getline(shaderFile, line);
+				// Only Windows removes the '\r' of Windows line endings
+				if (!line.empty() && line.back() == '\r')
+					line.pop_back();
+
 				if (line == "#fragment")
 				{
 					readingFragmentShader = true;

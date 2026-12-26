@@ -1,12 +1,28 @@
 // Entry point of the web build, called from Program.cs once .NET has started Mono.
+// Does the job of Core/EntryPoint.h, but the application must outlive this function: the browser keeps calling its main loop.
 #include <emscripten.h>
-#include <yaml-cpp/yaml.h>
-#include <box2d/box2d.h>
+#include <filesystem>
 
-// TODO(W2): create the Application here and run it with emscripten_set_main_loop.
-// Until then this only proves that the C++ libraries are linked and running: it returns 42.
+#include "Stimpi.h"
+
 extern "C" EMSCRIPTEN_KEEPALIVE int stimpi_web_start()
 {
-	b2World world({ 0.0f, -10.0f });
-	return YAML::Load("{a: 41}")["a"].as<int>() + 1 + world.GetBodyCount();
+	Stimpi::Log::Init();
+
+	// C++ exceptions must not reach the C# caller
+	try
+	{
+		// build_web.bat puts the project in the root of the virtual file system, where "../" is still the root
+		std::filesystem::current_path("/");
+
+		auto* app = Stimpi::CreateApplication();	// Runtime/src/RuntimeApplication.cpp
+		app->Run();
+	}
+	catch (const std::exception& e)
+	{
+		ST_CORE_CRITICAL("Engine failed to start: {}", e.what());
+		return 1;
+	}
+
+	return 0;
 }

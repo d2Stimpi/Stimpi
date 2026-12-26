@@ -59,7 +59,7 @@ set "CMAKE=%VSCMAKE%\CMake\bin\cmake.exe"
 if not exist "%CMAKE%" echo build_web: error: install "C++ CMake tools for Windows" in the Visual Studio Installer & exit /b 1
 
 rem ---- 1. Engine: C++ to static libraries ----
-echo [1/3] Engine (%CONFIG%)
+echo [1/4] Engine (%CONFIG%)
 "%CMAKE%" -S . -B "%OBJ%\engine" -G Ninja ^
 	"-DCMAKE_MAKE_PROGRAM=%VSCMAKE%\Ninja\ninja.exe" ^
 	"-DCMAKE_TOOLCHAIN_FILE=%EMTOOLS%\emscripten\cmake\Modules\Platform\Emscripten.cmake" ^
@@ -68,15 +68,31 @@ echo [1/3] Engine (%CONFIG%)
 "%CMAKE%" --build "%OBJ%\engine" || exit /b 1
 
 rem ---- 2. Script DLLs: only ours, because resources\scripts also contains Roslyn ----
-echo [2/3] Script DLLs
+echo [2/4] Script DLLs
 if not exist "%OBJ%\scripts" mkdir "%OBJ%\scripts"
 for %%F in (Stimpi-ScriptCore Sandbox-Script Demo-Script) do (
 	copy /y "%ROOT%\resources\scripts\%%F.dll" "%OBJ%\scripts\" >nul || (echo build_web: error: %%F.dll not found, build the x64 platform first & exit /b 1)
 )
 
-rem ---- 3. .NET: link the engine with Mono and create the site ----
-echo [3/3] Web app
+rem ---- 3. Game files: what the engine reads at runtime, embedded in the app as its file system ----
+echo [3/4] Game files
+set "VFS=%OBJ%\vfs"
+call :mirror "%ROOT%\assets" "%VFS%\assets" || exit /b 1
+call :mirror "%ROOT%\resources\shaders" "%VFS%\resources\shaders" || exit /b 1
+call :mirror "%ROOT%\resources\vs" "%VFS%\resources\vs" || exit /b 1
+call :mirror "%OBJ%\scripts" "%VFS%\resources\scripts" || exit /b 1
+copy /y "%ROOT%\Sandbox.d2sproj" "%VFS%\" >nul || exit /b 1
+copy /y "%ROOT%\resources\*.d2ar" "%VFS%\resources\" >nul || exit /b 1
+
+rem ---- 4. .NET: link the engine with Mono and create the site ----
+echo [4/4] Web app
 dotnet publish StimpiWeb.csproj -c %BUILD_TYPE% -o "%OUT%" --nologo "-p:WebObjDir=%OBJ%/" || exit /b 1
 
 echo Done: %OUT%\wwwroot
+exit /b 0
+
+rem Makes %2 an exact copy of %1. Robocopy returns 8 or more on failure, less than 8 is success
+:mirror
+robocopy %1 %2 /MIR /NJH /NJS /NDL /NFL /NP >nul
+if errorlevel 8 echo build_web: error: could not copy %1 & exit /b 1
 exit /b 0

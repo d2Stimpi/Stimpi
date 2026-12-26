@@ -753,9 +753,14 @@ namespace Stimpi
 
 	void ScriptEngine::InitMono()
 	{
+#ifdef ST_PLATFORM_WEB
+		// .NET has already started Mono, and it can only be started once
+		MonoDomain* rootDomain = mono_get_root_domain();
+#else
 		mono_set_assemblies_path(MONO_LIB_PATH);
 
 		MonoDomain* rootDomain = mono_jit_init("StimpiJitRuntime");
+#endif
 		ST_CORE_ASSERT_MSG(rootDomain == nullptr, "Invalid Mono JIT Domain");
 
 		// Store the root domain pointer
@@ -764,13 +769,29 @@ namespace Stimpi
 
 	void ScriptEngine::ShutdownMono()
 	{
+#ifndef ST_PLATFORM_WEB	// On the web Mono belongs to .NET
 		mono_jit_cleanup(s_Data->m_RootDomain);
+#endif
 		s_Data->m_AppDomain = nullptr;
 		s_Data->m_RootDomain = nullptr;
 	}
 
 	MonoAssembly* ScriptEngine::LoadMonoAssembly(const std::string& assemblyPath)
 	{
+#ifdef ST_PLATFORM_WEB
+		// The script DLLs are part of the .NET app (see StimpiWeb.csproj). Loading them from bytes would create
+		// a second copy of their types, and aborts the runtime in AOT builds
+		std::string assemblyName = std::filesystem::path(assemblyPath).stem().string();
+		MonoImageOpenStatus loadStatus = MONO_IMAGE_OK;
+		MonoAssemblyName* monoName = mono_assembly_name_new(assemblyName.c_str());
+		MonoAssembly* loadedAssembly = mono_assembly_load(monoName, nullptr, &loadStatus);
+		mono_assembly_name_free(monoName);
+
+		if (loadedAssembly == nullptr)
+			ST_CORE_ERROR("Failed to load script assembly {}, is it referenced in StimpiWeb.csproj?", assemblyName);
+
+		return loadedAssembly;
+#else
 		uint32_t fileSize = 0;
 		char* fileData = FileSystem::ReadBytes(assemblyPath, &fileSize);
 
@@ -792,6 +813,7 @@ namespace Stimpi
 		delete[] fileData;
 
 		return assembly;
+#endif
 	}	
 
 	MonoClass* ScriptEngine::GetClassInAssembly(MonoAssembly* assembly, const char* namespaceName, const char* className)

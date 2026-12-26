@@ -8,6 +8,8 @@ namespace Stimpi
 {
 	Application* CreateApplication()
 	{
+		//SET_EDITOR_RUNTIME_MODE
+
 		// Load project data
 		Stimpi::ResourceManager::LoadDefaultProject();
 
