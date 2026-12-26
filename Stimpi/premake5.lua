@@ -28,7 +28,6 @@ include "Application"
 include "Runtime"
 include "Editor"
 include "Stimpi"
-include "Runtime-Web"
 
 group "Dependencies"
 	include "ImGUI"

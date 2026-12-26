@@ -30,6 +30,21 @@
 
 namespace Stimpi
 {
+	/* Local helper classes */
+
+	// Keeps a C# object alive, and at the same address, while C++ uses it
+	class ScopedGCHandle
+	{
+	public:
+		ScopedGCHandle(void* obj) : m_Handle(mono_gchandle_new((MonoObject*)obj, true)) {}
+		~ScopedGCHandle() { mono_gchandle_free(m_Handle); }
+		ScopedGCHandle(const ScopedGCHandle&) = delete;
+		ScopedGCHandle& operator=(const ScopedGCHandle&) = delete;
+	private:
+		uint32_t m_Handle;
+	};
+
+
 #pragma region Component
 
 	static std::unordered_map<MonoType*, std::function<bool(Entity)>> s_EntityHasComponentFucntions;
@@ -129,6 +144,7 @@ namespace Stimpi
 			uint32_t size = entites.size();
 			MonoClass* klass = mono_class_from_mono_type(monoType); // C# - Entity class
 			MonoArray* monoArray = mono_array_new(ScriptEngine::GetAppDomain(), klass, size);
+			ScopedGCHandle arrayHandle(monoArray);
 			MonoReflectionType* monoReflectionType = mono_type_get_object(ScriptEngine::GetAppDomain(), monoType);
 			uint32_t i = 0;
 			for (auto& entity : entites)
@@ -136,6 +152,7 @@ namespace Stimpi
 				MonoObject* exception = nullptr;
 				MonoObject* returnObj = nullptr;
 				MonoObject* object = mono_object_new(ScriptEngine::GetAppDomain(), mono_class_from_mono_type(monoType));
+				ScopedGCHandle objectHandle(object);
 				mono_runtime_object_init(object);
 				// Find constructor method to initialize Entity ID
 				MonoMethod* monoMethod = mono_class_get_method_from_name(klass, ".ctor", 1);
@@ -145,10 +162,11 @@ namespace Stimpi
 				{
 					mono_print_unhandled_exception(exception);
 				}
-				mono_array_set(monoArray, MonoObject*, i++, object);
+				mono_array_setref(monoArray, i++, object);
 			}
 			return monoArray;
 		}
+		return nullptr;
 	}
 
 	static bool Entity_Remove(uint32_t entityID)
@@ -1545,17 +1563,19 @@ namespace Stimpi
 				uint32_t size = collision->m_Contacts.size();
 				MonoClass* klass = mono_class_from_mono_type(monoType); // C# - ContactPoint struct
 				MonoArray* monoArray = mono_array_new(ScriptEngine::GetAppDomain(), klass, size);
+				ScopedGCHandle arrayHandle(monoArray);
 				MonoReflectionType* monoReflectionType = mono_type_get_object(ScriptEngine::GetAppDomain(), monoType);
 				uint32_t i = 0;
 				for (auto& contact : collision->m_Contacts)
 				{
 					MonoObject* object = mono_object_new(ScriptEngine::GetAppDomain(), mono_class_from_mono_type(monoType));
+					ScopedGCHandle objectHandle(object);
 					mono_runtime_object_init(object);
 					MonoClassField* point1Field = mono_class_get_field_from_name(klass, "Point");
 					mono_field_set_value(object, point1Field, &contact.m_Point);
 					MonoClassField* pointImpactVelocty = mono_class_get_field_from_name(klass, "ImpactVelocty");
 					mono_field_set_value(object, pointImpactVelocty, &contact.m_ImpactVelocity);
-					mono_array_set(monoArray, MonoObject*, i++, object);
+					mono_array_setref(monoArray, i++, object);
 				}
 				return monoArray;
 			}

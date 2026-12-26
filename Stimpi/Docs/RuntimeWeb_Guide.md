@@ -482,15 +482,16 @@ The DLL also has to be in `assets/scripts/`, where the engine looks for asset as
 
 This works as on the desktop: `ST_ADD_INTERNAL_CALL(Name)` in `ScriptGlue.cpp` and a matching `extern` method in `InternalCalls.cs`. Names and signatures must match exactly.
 
-**Protect C# objects that only C++ holds.** In the W0 prototype, the browser's garbage collector freed objects that C++ still pointed to, which the desktop version didn't do. Use a GC handle when more C# objects are created while you hold one:
+**Protect C# objects that only C++ holds.** In the W0 prototype, the browser's garbage collector freed objects that C++ still pointed to, which the desktop version didn't do. The collector can also move objects, which leaves the C++ pointer wrong. Use a **pinned** GC handle (`true`) when more C# objects are created while you hold one:
 
 ```cpp
-uint32_t handle = mono_gchandle_new((MonoObject*)array, false);
-// ... create other objects, fill the array ...
+uint32_t handle = mono_gchandle_new((MonoObject*)array, true);	// true = pinned, can't be moved
+// ... create other objects, each with its own handle until it is stored ...
+mono_array_setref(array, i, object);	// for objects. mono_array_set is only for plain values such as int
 mono_gchandle_free(handle);
 ```
 
-`Entity_FindAllEntitiesByName`, `Collision_GetContacts` and `ScriptClass::InvokeMethod` still need this.
+`Entity_FindAllEntitiesByName` and `Collision_GetContacts` still need this. `ScriptClass::InvokeMethod` returns a pointer into an unprotected object, so read the value immediately, before calling Mono again.
 
 ### Call JavaScript from C++ (untested)
 

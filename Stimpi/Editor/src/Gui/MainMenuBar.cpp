@@ -258,9 +258,9 @@ namespace Stimpi
 							uint32_t value;
 							params[0] = type;
 							params[1] = &value;
-							void* res = scriptInstance.InvokeMethod("Test_GetScriptOrderAttributeValue", 2, params);
-							if (res)
-								ST_INFO("DemoPlayer {} ScriptOrder defined with value {}", *(bool*)res ? "has" : "doesn't have", value);
+							bool hasOrder = false;
+							if (scriptInstance.InvokeMethod("Test_GetScriptOrderAttributeValue", 2, params, hasOrder))
+								ST_INFO("DemoPlayer {} ScriptOrder defined with value {}", hasOrder ? "has" : "doesn't have", value);
 						}
 					}
 					else

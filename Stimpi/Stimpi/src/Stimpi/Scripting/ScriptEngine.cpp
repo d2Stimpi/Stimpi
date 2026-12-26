@@ -470,10 +470,17 @@ namespace Stimpi
 
 			auto assetAssembly = std::make_shared<AssetAssembly>();
 			assetAssembly->m_Assembly = LoadMonoAssembly(path.string());
-			assetAssembly->m_AssemblyImage = mono_assembly_get_image(assetAssembly->m_Assembly);
+			if (assetAssembly->m_Assembly)
+			{
+				assetAssembly->m_AssemblyImage = mono_assembly_get_image(assetAssembly->m_Assembly);
 
-			LoadClassesFromAssetAssembly(assetAssembly.get());
-			s_Data->m_AssetAssemblies[filenameStr] = assetAssembly;
+				LoadClassesFromAssetAssembly(assetAssembly.get());
+				s_Data->m_AssetAssemblies[filenameStr] = assetAssembly;
+			}
+			else
+			{
+				ST_CORE_ERROR("[ScriptEngine] Failed to load assembly {}, skipping.", filenameStr);
+			}
 		}
 	}
 
@@ -1185,21 +1192,43 @@ namespace Stimpi
 		return monoMethod;
 	}
 
-	void* ScriptClass::InvokeMethod(MonoObject* instance, MonoMethod* method, void** params)
+	void ScriptClass::InvokeMethod(MonoObject* instance, MonoMethod* method, void** params)
 	{
 		MonoObject* exception = nullptr;
-		MonoObject* returnObj = nullptr;
-		void* retVal = nullptr;
-		returnObj = mono_runtime_invoke(method, instance, params, &exception);
-		if (returnObj)
-			retVal = mono_object_unbox(returnObj);
+		mono_runtime_invoke(method, instance, params, &exception);
 
 		if (exception)
 		{
 			mono_print_unhandled_exception(exception);
 		}
+	}
 
-		return retVal;
+	bool ScriptClass::InvokeMethodWithResult(MonoObject* instance, MonoMethod* method, void** params, void* outValue, size_t outSize)
+	{
+		MonoObject* exception = nullptr;
+		MonoObject* returnObj = mono_runtime_invoke(method, instance, params, &exception);
+
+		if (exception)
+		{
+			mono_print_unhandled_exception(exception);
+			return false;
+		}
+
+		if (returnObj == nullptr)
+			return false;
+
+		// Unboxing anything but a value type aborts the Mono runtime
+		MonoClass* returnClass = mono_object_get_class(returnObj);
+		if (!mono_class_is_valuetype(returnClass) || mono_class_value_size(returnClass, nullptr) != (int32_t)outSize)
+		{
+			ST_CORE_ERROR("[ScriptClass: {}] Method {} returns {}, which doesn't match the requested type",
+				m_Name, mono_method_get_name(method), mono_class_get_name(returnClass));
+			return false;
+		}
+
+		// Copy the value right away: nothing keeps returnObj alive, so the GC can free it on the next allocation
+		memcpy(outValue, mono_object_unbox(returnObj), outSize);
+		return true;
 	}
 
 	MonoClassField* ScriptClass::GetMonoField(const std::string& fieldName)
@@ -1311,11 +1340,7 @@ namespace Stimpi
 		bool result = true;
 		void* param = &collision;
 		if (m_OnCollisionPreSolve)
-		{
-			void* res = m_ScriptClass->InvokeMethod(m_Instance->GetMonoObject(), m_OnCollisionPreSolve, &param);
-			if (res)
-				result = *(bool*)res;
-		}
+			m_ScriptClass->InvokeMethod(m_Instance->GetMonoObject(), m_OnCollisionPreSolve, &param, result);
 
 		return result;
 	}
@@ -1357,18 +1382,15 @@ namespace Stimpi
 
 	bool ScriptInstance::HasScriptOrderAttribute()
 	{
+		bool result = false;
 		if (s_Data->m_AttributeLookup)
 		{
 			void* param;
 			param = ScriptEngine::GetMonoReflectionType(m_Instance->GetMonoType());
-			void* res = s_Data->m_AttributeLookup->InvokeMethod(s_HasScriptOrderAttribute, 1, &param);
-			if (res)
-			{
-				return *(bool*)res;
-			}
+			s_Data->m_AttributeLookup->InvokeMethod(s_HasScriptOrderAttribute, 1, &param, result);
 		}
 
-		return false;
+		return result;
 	}
 
 	/**
@@ -1376,31 +1398,27 @@ namespace Stimpi
 	 */
 	bool ScriptInstance::GetScriptOrderAttributeValue(uint32_t* value)
 	{
+		bool result = false;
 		*value = 0;
 		if (s_Data->m_AttributeLookup)
 		{
 			void* params[2];
 			params[0] = ScriptEngine::GetMonoReflectionType(m_Instance->GetMonoType());
 			params[1] = value;
-			void* res = s_Data->m_AttributeLookup->InvokeMethod(s_GetScriptOrderAttributeValue, 2, params);
-			if (res)
-			{
-				return *(bool*)res;
-			}
+			s_Data->m_AttributeLookup->InvokeMethod(s_GetScriptOrderAttributeValue, 2, params, result);
 		}
 
-		return false;
+		return result;
 	}
 
 	// This causes a small leak, looking up method all the time. Use only for testing stuff
-	void* ScriptInstance::InvokeMethod(std::string methodName, int parameterCount, void** params)
+	void ScriptInstance::InvokeMethod(std::string methodName, int parameterCount, void** params)
 	{
 		MonoMethod* method = m_ScriptClass->GetMethod(methodName, parameterCount);
 		if (method)
 		{
-			return m_ScriptClass->InvokeMethod(m_Instance->GetMonoObject(), method, params);
+			m_ScriptClass->InvokeMethod(m_Instance->GetMonoObject(), method, params);
 		}
-		return nullptr;
 	}
 
 	/* ======== ScriptObject ======== */
@@ -1601,19 +1619,16 @@ namespace Stimpi
 
 	bool ScriptField::IsSerializable()
 	{
+		bool result = false;
 		if (s_Data->m_AttributeLookup)
 		{
 			void* attrParam[2];
 			attrParam[0] = ScriptEngine::GetMonoReflectionType(m_ParentObject->GetMonoType());
 			attrParam[1] = ScriptEngine::CreateMonoString(m_Name);
-			void* res = s_Data->m_AttributeLookup->InvokeMethod("s_HasSerializeFieldAttribute", 2, attrParam);
-			if (res)
-			{
-				return *(bool*)res;
-			}
+			s_Data->m_AttributeLookup->InvokeMethod(s_HasSerializeFieldAttribute, 2, attrParam, result);
 		}
 
-		return false;
+		return result;
 	}
 
 	/* ======== ScriptProperty ======== */

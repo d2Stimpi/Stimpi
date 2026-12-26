@@ -319,6 +319,9 @@
     <ClInclude Include="src\Stimpi\Utils\ThreadPool.h">
       <Filter>Stimpi\Utils</Filter>
     </ClInclude>
+    <ClInclude Include="src\Stimpi\Utils\TypeName.h">
+      <Filter>Stimpi\Utils</Filter>
+    </ClInclude>
     <ClInclude Include="src\Stimpi\Utils\YamlCustomTypes.h">
       <Filter>Stimpi\Utils</Filter>
     </ClInclude>
