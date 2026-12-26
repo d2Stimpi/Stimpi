@@ -411,18 +411,22 @@ namespace Stimpi
 			}
 		};
 
+#if ST_SCRIPT_HOT_RELOAD
 		FileWatcher::AddWatcher(s_Data->m_CoreScirptPath, s_Data->m_OnScriptUpdated);
 		FileWatcher::AddWatcher(s_Data->m_ClientScirptPath, s_Data->m_OnScriptUpdated);
 		FileWatcher::AddWatcher(s_Data->m_AssetsScriptPath, s_Data->m_OnAssetScriptsUpdated);
+#endif
 	}
 
 	void ScriptEngine::Shutdown()
 	{
 		ShutdownMono();
 
+#if ST_SCRIPT_HOT_RELOAD
 		FileWatcher::RemoveWatcher(s_Data->m_CoreScirptPath);
 		FileWatcher::RemoveWatcher(s_Data->m_ClientScirptPath);
 		FileWatcher::RemoveWatcher(s_Data->m_AssetsScriptPath);
+#endif
 
 		delete s_Data;
 		s_Data = nullptr;
@@ -431,9 +435,13 @@ namespace Stimpi
 	void ScriptEngine::LoadAssembly()
 	{
 		// Create an App Domain
+#if ST_SCRIPT_HOT_RELOAD
 		s_Data->m_AppDomain = mono_domain_create_appdomain("StimpiScriptRuntime", nullptr);
 		mono_domain_set(s_Data->m_AppDomain, true);
-
+#else
+		s_Data->m_AppDomain = s_Data->m_RootDomain;
+		ST_CORE_INFO("[ScriptEngine] This version of build does not support Hot Reload feature!");
+#endif 
 		s_Data->m_CoreAssembly = LoadMonoAssembly(GetCoreScriptPath().string());
 		s_Data->m_CoreAssemblyImage = mono_assembly_get_image(s_Data->m_CoreAssembly);
 		// Load Client Assembly
@@ -463,6 +471,7 @@ namespace Stimpi
 
 	void ScriptEngine::UnloadAssembly()
 	{
+#if ST_SCRIPT_HOT_RELOAD
 		if (s_Data->m_AppDomain != nullptr)
 		{
 			mono_domain_set(s_Data->m_RootDomain, true);
@@ -486,10 +495,14 @@ namespace Stimpi
 			s_Data->m_ClassNames.clear();
 			s_Data->m_Classes.clear();
 		}
+#else
+		ST_CORE_WARN("[ScriptEngine] UnloadAssembly is not implemented in this build version");
+#endif
 	}
 
 	void ScriptEngine::ReloadAssembly()
 	{
+#if ST_SCRIPT_HOT_RELOAD
 		// TODO: manage all .dll files in a folder
 		MakeInstanceDataSnapshot();
 
@@ -511,7 +524,9 @@ namespace Stimpi
 		ScriptGlue::RegisterComponents();
 
 		CreateScriptInstances();
-
+#else
+		ST_CORE_WARN("[ScriptEngine] ReloadAssembly is not implemented in this build version");
+#endif
 	}
 
 	void ScriptEngine::ReloadAssetAssembly(const std::filesystem::path& assetPath)

@@ -355,7 +355,7 @@ namespace Stimpi
 
         public bool SetTransform(Vector2 position, float angle)
         {
-            return InternalCalls.RigidBody2DComponent_SetTransform(Entity.ID, ref position, ref angle);
+            return InternalCalls.RigidBody2DComponent_SetTransform(Entity.ID, ref position, angle);
         }
     }
 
@@ -426,7 +426,7 @@ namespace Stimpi
             }
             set
             {
-                if (!InternalCalls.BoxCollider2DComponent_SetDensiry(Entity.ID, value))
+                if (!InternalCalls.BoxCollider2DComponent_SetDensity(Entity.ID, value))
                     Console.WriteLine($"Entity {Entity.ID} does not have BoxCollider2DComponent (set Density)");
             }
         }
@@ -541,7 +541,7 @@ namespace Stimpi
             }
             set
             {
-                if (!InternalCalls.CameraComponent_SetZoom(Entity.ID, ref value))
+                if (!InternalCalls.CameraComponent_SetZoom(Entity.ID, value))
                     Console.WriteLine($"Entity {Entity.ID} does not have CameraComonent (set zoom)");
             }
         }

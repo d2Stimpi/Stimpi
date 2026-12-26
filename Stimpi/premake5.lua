@@ -1,9 +1,14 @@
 -- Workspace - include all subproj
 workspace "Stimpi"
 	configurations { "Debug", "Release", "Dist" }
+	platforms { "x64", "x64-NoDomain", "Web" }
 	architecture "x64"
 
-	outputdir = "%{cfg.buildcfg}-%{cfg.system}-%{cfg.architecture}"
+	filter "platforms:x64-NoDomain"
+		defines "ST_SCRIPT_NO_APPDOMAIN"
+	filter {}
+
+	outputdir = "%{cfg.buildcfg}-%{cfg.platform}-%{cfg.architecture}"
 	corelibpath = "../bin/" .. outputdir .. "/%{wks.name}/%{wks.name}.dll"
 
 	startproject "Editor"
@@ -23,6 +28,7 @@ include "Application"
 include "Runtime"
 include "Editor"
 include "Stimpi"
+include "Runtime-Web"
 
 group "Dependencies"
 	include "ImGUI"
@@ -38,4 +44,8 @@ group "Scripting"
 	include "Stimpi-ScriptCore"
 	include "Sandbox-Script"
 	include "Demo-Script"
+group ""
+
+group "Web"
+	include "Runtime-Web"
 group ""
