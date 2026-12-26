@@ -19,9 +19,21 @@
     <DebugSymbols>true</DebugSymbols>
     <Optimize>false</Optimize>
     <OutputPath>..\resources\scripts\</OutputPath>
-    <BaseIntermediateOutputPath>..\resources\scripts\intermediates\Debug\Stimpi-ScriptCore\</BaseIntermediateOutputPath>
+    <BaseIntermediateOutputPath>..\resources\scripts\intermediates\x64\Debug\Stimpi-ScriptCore\</BaseIntermediateOutputPath>
     <IntermediateOutputPath>$(BaseIntermediateOutputPath)</IntermediateOutputPath>
     <DefineConstants></DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug x64-NoDomain|x64' ">
+    <PlatformTarget>x64</PlatformTarget>
+    <DebugType>portable</DebugType>
+    <DebugSymbols>true</DebugSymbols>
+    <Optimize>false</Optimize>
+    <OutputPath>..\resources\scripts\</OutputPath>
+    <BaseIntermediateOutputPath>..\resources\scripts\intermediates\x64-NoDomain\Debug\Stimpi-ScriptCore\</BaseIntermediateOutputPath>
+    <IntermediateOutputPath>$(BaseIntermediateOutputPath)</IntermediateOutputPath>
+    <DefineConstants>ST_SCRIPT_NO_APPDOMAIN</DefineConstants>
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
@@ -31,9 +43,21 @@
     <DebugSymbols>true</DebugSymbols>
     <Optimize>true</Optimize>
     <OutputPath>..\resources\scripts\</OutputPath>
-    <BaseIntermediateOutputPath>..\resources\scripts\intermediates\Release\Stimpi-ScriptCore\</BaseIntermediateOutputPath>
+    <BaseIntermediateOutputPath>..\resources\scripts\intermediates\x64\Release\Stimpi-ScriptCore\</BaseIntermediateOutputPath>
     <IntermediateOutputPath>$(BaseIntermediateOutputPath)</IntermediateOutputPath>
     <DefineConstants></DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release x64-NoDomain|x64' ">
+    <PlatformTarget>x64</PlatformTarget>
+    <DebugType>portable</DebugType>
+    <DebugSymbols>true</DebugSymbols>
+    <Optimize>true</Optimize>
+    <OutputPath>..\resources\scripts\</OutputPath>
+    <BaseIntermediateOutputPath>..\resources\scripts\intermediates\x64-NoDomain\Release\Stimpi-ScriptCore\</BaseIntermediateOutputPath>
+    <IntermediateOutputPath>$(BaseIntermediateOutputPath)</IntermediateOutputPath>
+    <DefineConstants>ST_SCRIPT_NO_APPDOMAIN</DefineConstants>
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
@@ -43,22 +67,38 @@
     <DebugSymbols>false</DebugSymbols>
     <Optimize>true</Optimize>
     <OutputPath>..\resources\scripts\</OutputPath>
-    <BaseIntermediateOutputPath>..\resources\scripts\intermediates\Dist\Stimpi-ScriptCore\</BaseIntermediateOutputPath>
+    <BaseIntermediateOutputPath>..\resources\scripts\intermediates\x64\Dist\Stimpi-ScriptCore\</BaseIntermediateOutputPath>
     <IntermediateOutputPath>$(BaseIntermediateOutputPath)</IntermediateOutputPath>
     <DefineConstants></DefineConstants>
     <ErrorReport>prompt</ErrorReport>
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Dist x64-NoDomain|x64' ">
+    <PlatformTarget>x64</PlatformTarget>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <Optimize>true</Optimize>
+    <OutputPath>..\resources\scripts\</OutputPath>
+    <BaseIntermediateOutputPath>..\resources\scripts\intermediates\x64-NoDomain\Dist\Stimpi-ScriptCore\</BaseIntermediateOutputPath>
+    <IntermediateOutputPath>$(BaseIntermediateOutputPath)</IntermediateOutputPath>
+    <DefineConstants>ST_SCRIPT_NO_APPDOMAIN</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
   <ItemGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|x64' ">
+  </ItemGroup>
+  <ItemGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug x64-NoDomain|x64' ">
   </ItemGroup>
   <ItemGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|x64' ">
   </ItemGroup>
+  <ItemGroup Condition=" '$(Configuration)|$(Platform)' == 'Release x64-NoDomain|x64' ">
+  </ItemGroup>
   <ItemGroup Condition=" '$(Configuration)|$(Platform)' == 'Dist|x64' ">
+  </ItemGroup>
+  <ItemGroup Condition=" '$(Configuration)|$(Platform)' == 'Dist x64-NoDomain|x64' ">
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Source\InternalCalls.cs" />
-    <Compile Include="Source\Stimpi\CodeGen\ClassBuilder.cs" />
-    <Compile Include="Source\Stimpi\CodeGen\Compiler.cs" />
     <Compile Include="Source\Stimpi\Core\Color.cs" />
     <Compile Include="Source\Stimpi\Core\CustomAttribudes.cs" />
     <Compile Include="Source\Stimpi\Core\Grid.cs" />

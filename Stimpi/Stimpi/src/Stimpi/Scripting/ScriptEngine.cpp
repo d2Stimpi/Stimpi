@@ -21,6 +21,14 @@
 #include "mono/metadata/attrdefs.h"
 #include "mono/metadata/mono-gc.h"
 #include "mono/metadata/mono-config.h"
+#include "mono/metadata/class.h"
+#include "mono/metadata/image.h"
+#include "mono/metadata/loader.h"
+#include "mono/metadata/metadata.h"
+#include "mono/metadata/object.h"
+#include "mono/metadata/reflection.h"
+#include "mono/utils/mono-error.h"
+#include "mono/utils/mono-publib.h"
 
 /** TODO: fix issues:
  *  - Component adds a Script -> Script needs to be instantiated and so. Atm it won't be "active" before scene is reloaded
@@ -411,18 +419,22 @@ namespace Stimpi
 			}
 		};
 
+#if ST_SCRIPT_HOT_RELOAD
 		FileWatcher::AddWatcher(s_Data->m_CoreScirptPath, s_Data->m_OnScriptUpdated);
 		FileWatcher::AddWatcher(s_Data->m_ClientScirptPath, s_Data->m_OnScriptUpdated);
 		FileWatcher::AddWatcher(s_Data->m_AssetsScriptPath, s_Data->m_OnAssetScriptsUpdated);
+#endif
 	}
 
 	void ScriptEngine::Shutdown()
 	{
 		ShutdownMono();
 
+#if ST_SCRIPT_HOT_RELOAD
 		FileWatcher::RemoveWatcher(s_Data->m_CoreScirptPath);
 		FileWatcher::RemoveWatcher(s_Data->m_ClientScirptPath);
 		FileWatcher::RemoveWatcher(s_Data->m_AssetsScriptPath);
+#endif
 
 		delete s_Data;
 		s_Data = nullptr;
@@ -431,9 +443,13 @@ namespace Stimpi
 	void ScriptEngine::LoadAssembly()
 	{
 		// Create an App Domain
+#if ST_SCRIPT_HOT_RELOAD
 		s_Data->m_AppDomain = mono_domain_create_appdomain("StimpiScriptRuntime", nullptr);
 		mono_domain_set(s_Data->m_AppDomain, true);
-
+#else
+		s_Data->m_AppDomain = s_Data->m_RootDomain;
+		ST_CORE_INFO("[ScriptEngine] This version of build does not support Hot Reload feature!");
+#endif 
 		s_Data->m_CoreAssembly = LoadMonoAssembly(GetCoreScriptPath().string());
 		s_Data->m_CoreAssemblyImage = mono_assembly_get_image(s_Data->m_CoreAssembly);
 		// Load Client Assembly
@@ -463,6 +479,7 @@ namespace Stimpi
 
 	void ScriptEngine::UnloadAssembly()
 	{
+#if ST_SCRIPT_HOT_RELOAD
 		if (s_Data->m_AppDomain != nullptr)
 		{
 			mono_domain_set(s_Data->m_RootDomain, true);
@@ -486,10 +503,14 @@ namespace Stimpi
 			s_Data->m_ClassNames.clear();
 			s_Data->m_Classes.clear();
 		}
+#else
+		ST_CORE_WARN("[ScriptEngine] UnloadAssembly is not implemented in this build version");
+#endif
 	}
 
 	void ScriptEngine::ReloadAssembly()
 	{
+#if ST_SCRIPT_HOT_RELOAD
 		// TODO: manage all .dll files in a folder
 		MakeInstanceDataSnapshot();
 
@@ -511,7 +532,9 @@ namespace Stimpi
 		ScriptGlue::RegisterComponents();
 
 		CreateScriptInstances();
-
+#else
+		ST_CORE_WARN("[ScriptEngine] ReloadAssembly is not implemented in this build version");
+#endif
 	}
 
 	void ScriptEngine::ReloadAssetAssembly(const std::filesystem::path& assetPath)
@@ -730,9 +753,14 @@ namespace Stimpi
 
 	void ScriptEngine::InitMono()
 	{
+#ifdef ST_PLATFORM_WEB
+		// .NET has already started Mono, and it can only be started once
+		MonoDomain* rootDomain = mono_get_root_domain();
+#else
 		mono_set_assemblies_path(MONO_LIB_PATH);
 
 		MonoDomain* rootDomain = mono_jit_init("StimpiJitRuntime");
+#endif
 		ST_CORE_ASSERT_MSG(rootDomain == nullptr, "Invalid Mono JIT Domain");
 
 		// Store the root domain pointer
@@ -741,13 +769,29 @@ namespace Stimpi
 
 	void ScriptEngine::ShutdownMono()
 	{
+#ifndef ST_PLATFORM_WEB	// On the web Mono belongs to .NET
 		mono_jit_cleanup(s_Data->m_RootDomain);
+#endif
 		s_Data->m_AppDomain = nullptr;
 		s_Data->m_RootDomain = nullptr;
 	}
 
 	MonoAssembly* ScriptEngine::LoadMonoAssembly(const std::string& assemblyPath)
 	{
+#ifdef ST_PLATFORM_WEB
+		// The script DLLs are part of the .NET app (see StimpiWeb.csproj). Loading them from bytes would create
+		// a second copy of their types, and aborts the runtime in AOT builds
+		std::string assemblyName = std::filesystem::path(assemblyPath).stem().string();
+		MonoImageOpenStatus loadStatus = MONO_IMAGE_OK;
+		MonoAssemblyName* monoName = mono_assembly_name_new(assemblyName.c_str());
+		MonoAssembly* loadedAssembly = mono_assembly_load(monoName, nullptr, &loadStatus);
+		mono_assembly_name_free(monoName);
+
+		if (loadedAssembly == nullptr)
+			ST_CORE_ERROR("Failed to load script assembly {}, is it referenced in StimpiWeb.csproj?", assemblyName);
+
+		return loadedAssembly;
+#else
 		uint32_t fileSize = 0;
 		char* fileData = FileSystem::ReadBytes(assemblyPath, &fileSize);
 
@@ -769,6 +813,7 @@ namespace Stimpi
 		delete[] fileData;
 
 		return assembly;
+#endif
 	}	
 
 	MonoClass* ScriptEngine::GetClassInAssembly(MonoAssembly* assembly, const char* namespaceName, const char* className)

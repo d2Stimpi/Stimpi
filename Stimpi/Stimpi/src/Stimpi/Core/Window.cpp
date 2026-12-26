@@ -2,34 +2,13 @@
 #include "Window.h"
 
 #include "Stimpi/Graphics/Renderer2D.h"
-#include "Stimpi/Utils/FileWatcher.h"
 #include "Stimpi/Utils/PlatformUtils.h"
 #include "Stimpi/Core/Event.h"
 
-#include <glad/glad.h>
-#include <SDL_syswm.h>
-#include <CommCtrl.h>
+#include "Stimpi/Platform/OpenGLTypes.h"
 
 namespace Stimpi
 {
-	static LRESULT CALLBACK SubClassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR dwRefData)
-	{
-		ShellEvetData event;
-
-		if (uMsg == STSHELL_USER_EVENT)
-		{
-			ShellUtils::ProcessEvent(wParam, lParam, &event);
-			if (event.m_Event != 0)
-			{
-				ST_CORE_INFO("ShellEvet: {} - {} : {}", event.m_Event, event.m_FilePath, event.m_NewFilePath);
-				std::shared_ptr<SystemShellEvent> shEvent{ SystemShellEvent::CreateSystemShellEvent(event) };
-				FileWatcher::ProcessShellEvent(shEvent);
-			}
-		}
-
-		return DefSubclassProc(hWnd, uMsg, wParam, lParam);
-	}
-
 	// Window type is selected
 	auto s_WindowImplType = WindowType::SDL;
 
@@ -75,9 +54,16 @@ namespace Stimpi
 
 		const char* glslVersion = "#version 330";
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, 0);
+#ifdef ST_PLATFORM_WEB
+		// WebGL2
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+#else
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+#endif
 		// From 2.0.18: Enable native IME.
 #ifdef SDL_HINT_IME_SHOW_UI
 		SDL_SetHint(SDL_HINT_IME_SHOW_UI, "1");
@@ -87,7 +73,12 @@ namespace Stimpi
 		SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 		SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
 		SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
+#ifdef ST_PLATFORM_WEB
+		// No HIGHDPI: with display scaling (125%) the canvas would get more pixels than the engine draws, leaving part of it black
+		SDL_WindowFlags windowFlags = (SDL_WindowFlags)(SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
+#else
 		SDL_WindowFlags windowFlags = (SDL_WindowFlags)(SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+#endif
 		m_Window = SDL_CreateWindow("Stimpi Editor v1.0", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, m_Width, m_Height, windowFlags);
 
 		m_ID = SDL_GetWindowID(m_Window);
@@ -96,10 +87,7 @@ namespace Stimpi
 		uint8_t state = SDL_EventState(SDL_SYSWMEVENT, SDL_ENABLE);
 
 		// Create a sub window class in order to capture ShellEvents
-		SDL_SysWMinfo wmInfo;
-		SDL_VERSION(&wmInfo.version);
-		SDL_GetWindowWMInfo(m_Window, &wmInfo);
-		SetWindowSubclass(wmInfo.info.win.window, &SubClassProc, 1, 0);
+		ShellUtils::InitWindowSubclass(this);
 	}
 
 	void WindowSDL::Deinit()

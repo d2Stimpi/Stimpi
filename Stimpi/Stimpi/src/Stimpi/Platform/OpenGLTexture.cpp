@@ -5,7 +5,7 @@
 #include "Stimpi/Utils/ThreadPool.h"
 #include "Stimpi/Scene/ResourceManager.h"
 
-#include <glad/glad.h>
+#include "Stimpi/Platform/OpenGLTypes.h"
 #include <stb_image.h>
 #include <chrono>
 

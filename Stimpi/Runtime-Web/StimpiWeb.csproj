@@ -1,0 +1,32 @@
+<Project>
+  <!-- WebObjDir is passed in by build_web.bat. Keeps obj/ out of the source folder; has to be set before the SDK is imported -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>$(WebObjDir)dotnet/obj/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(WebObjDir)dotnet/bin/</BaseOutputPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <WasmBuildNative>true</WasmBuildNative>
+    <!-- The default -Oz takes minutes on the whole engine -->
+    <EmccLinkOptimizationFlag Condition="'$(Configuration)' == 'Debug'">-O1</EmccLinkOptimizationFlag>
+    <EmccExtraLDFlags>-sMAX_WEBGL_VERSION=2 --embed-file "$(WebObjDir.Replace('\','/'))vfs@/"</EmccExtraLDFlags>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>$(NoWarn);MSB3277;NU1701;SYSLIB1054</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Stimpi-ScriptCore"><HintPath>$(WebObjDir)scripts/Stimpi-ScriptCore.dll</HintPath></Reference>
+    <Reference Include="Sandbox-Script"><HintPath>$(WebObjDir)scripts/Sandbox-Script.dll</HintPath></Reference>
+    <Reference Include="Demo-Script"><HintPath>$(WebObjDir)scripts/Demo-Script.dll</HintPath></Reference>
+    <!-- The engine finds script classes by name, so trimming must not remove them -->
+    <TrimmerRootAssembly Include="Stimpi-ScriptCore;Sandbox-Script;Demo-Script" />
+    <NativeFileReference Include="$(WebObjDir)engine/Stimpi.a;$(WebObjDir)engine/libBox2D.a;$(WebObjDir)engine/libyaml-cpp.a;$(WebObjDir)engine/libSDL2.a" />
+  </ItemGroup>
+  <!-- Link again when a game file changes, not only when code does -->
+  <Target Name="TrackGameFiles" BeforeTargets="_BrowserWasmLinkDotNet">
+    <ItemGroup><_WasmLinkDependencies Include="$(WebObjDir)vfs/**/*" /></ItemGroup>
+  </Target>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.WebAssembly" />
+</Project>

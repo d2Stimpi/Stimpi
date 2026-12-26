@@ -70,7 +70,7 @@ namespace Stimpi
 		if (!Project::IsProjectPathValid())
 		{
 			ST_CORE_INFO("Invalid project configuration!");
-			ST_CORE_ASSERT(true, "TODO - load fail handling");
+			ST_CORE_ASSERT_MSG(true, "TODO - load fail handling");
 		}
 
 		return true;

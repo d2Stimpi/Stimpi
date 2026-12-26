@@ -3,19 +3,30 @@
 
 namespace Stimpi
 {
+	// Assets saved on Windows contain paths with '\', which only Windows treats as a separator
+	static std::filesystem::path NormalizeSeparators(const std::filesystem::path& path)
+	{
+#ifdef _WIN32
+		return path;
+#else
+		std::string str = path.string();
+		std::replace(str.begin(), str.end(), '\\', '/');
+		return str;
+#endif
+	}
 
 	FilePath::FilePath(std::filesystem::path dir, std::string name)
 	{
-		m_FileDir = dir;
+		m_FileDir = NormalizeSeparators(dir);
 		m_FileName = name;
-		m_FilePath = dir / std::filesystem::path(name);
+		m_FilePath = m_FileDir / NormalizeSeparators(name);
 	}
 
 	FilePath::FilePath(std::filesystem::path fullPath)
 	{
-		m_FilePath = fullPath;
-		m_FileName = fullPath.filename().string();
-		m_FileDir = fullPath.parent_path();
+		m_FilePath = NormalizeSeparators(fullPath);
+		m_FileName = m_FilePath.filename().string();
+		m_FileDir = m_FilePath.parent_path();
 	}
 
 	FilePath::FilePath(std::string fullPath)

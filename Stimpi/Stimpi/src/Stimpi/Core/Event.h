@@ -16,7 +16,6 @@ namespace Stimpi
 	enum class MouseEventType { NONE = 0, MOUSE_EVENT_BUTTONDOWN, MOUSE_EVENT_BUTTONUP, MOUSE_EVENT_BUTTONHOLD, MOUSE_EVENT_WHEELUP, MOUSE_EVENT_WHEELDOWN, MOUSE_EVENT_MOTION };
 	enum class WindowEventType { NONE = 0, WINDOW_EVENT_QUIT, WINDOW_EVENT_RESIZE};
 	enum class PhysicsEventType { NONE = 0, COLLISION_BEGIN, COLLISION_END, COLLISION_PRESOLVE, COLLISION_POSTSOLVE };
-	enum class SystemShellEventType { NONE = 0, SH_CREATED, SH_UPDATED, SH_DELETED, SH_RENAMED };
 
 	/* Helper dbg stringify functions */
 	std::string GetStringKeyboardEvent(KeyboardEventType e);

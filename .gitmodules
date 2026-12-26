@@ -13,3 +13,6 @@
 [submodule "Stimpi/vendor/googletest"]
 	path = Stimpi/vendor/googletest
 	url = https://github.com/google/googletest
+[submodule "Stimpi/vendor/SDL2-src"]
+	path = Stimpi/vendor/SDL2-src
+	url = https://github.com/libsdl-org/SDL.git

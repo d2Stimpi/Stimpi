@@ -28,6 +28,9 @@
     <Filter Include="Stimpi\Platform">
       <UniqueIdentifier>{6F9C9464-DB27-0229-E438-851D50435E29}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Stimpi\Platform\Web">
+      <UniqueIdentifier>{3C81769D-A8E2-53AB-3150-9A5D9DB08A6A}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Stimpi\Platform\Windows">
       <UniqueIdentifier>{A9457395-157D-BB2C-1E87-1F508A3DE225}</UniqueIdentifier>
     </Filter>
@@ -307,6 +310,9 @@
     <ClInclude Include="src\Stimpi\Utils\PlatformUtils.h">
       <Filter>Stimpi\Utils</Filter>
     </ClInclude>
+    <ClInclude Include="src\Stimpi\Utils\Serializer.h">
+      <Filter>Stimpi\Utils</Filter>
+    </ClInclude>
     <ClInclude Include="src\Stimpi\Utils\SystemUtils.h">
       <Filter>Stimpi\Utils</Filter>
     </ClInclude>
@@ -335,7 +341,6 @@
       <Filter>Stimpi\VisualScripting</Filter>
     </ClInclude>
     <ClInclude Include="src\stpch.h" />
-    <ClInclude Include="src\Stimpi\Utils\Serializer.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Stimpi\Asset\AnimationImporter.cpp">
@@ -506,6 +511,9 @@
     <ClCompile Include="src\Stimpi\Platform\OpenGLVertexArrayObject.cpp">
       <Filter>Stimpi\Platform</Filter>
     </ClCompile>
+    <ClCompile Include="src\Stimpi\Platform\Web\WebPlatformUtils.cpp">
+      <Filter>Stimpi\Platform\Web</Filter>
+    </ClCompile>
     <ClCompile Include="src\Stimpi\Platform\Windows\WindowsPlatformUtils.cpp">
       <Filter>Stimpi\Platform\Windows</Filter>
     </ClCompile>
@@ -557,6 +565,9 @@
     <ClCompile Include="src\Stimpi\Utils\FileWatcher.cpp">
       <Filter>Stimpi\Utils</Filter>
     </ClCompile>
+    <ClCompile Include="src\Stimpi\Utils\Serializer.cpp">
+      <Filter>Stimpi\Utils</Filter>
+    </ClCompile>
     <ClCompile Include="src\Stimpi\Utils\SystemUtils.cpp">
       <Filter>Stimpi\Utils</Filter>
     </ClCompile>
@@ -582,6 +593,5 @@
       <Filter>Stimpi\VisualScripting</Filter>
     </ClCompile>
     <ClCompile Include="src\stpch.cpp" />
-    <ClCompile Include="src\Stimpi\Utils\Serializer.cpp" />
   </ItemGroup>
 </Project>
