@@ -1,0 +1,31 @@
+# Web build of the engine. Run through build_web.bat, which sets up the toolchain.
+cmake_minimum_required(VERSION 3.20)
+project(StimpiWeb C CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(ROOT ${CMAKE_CURRENT_SOURCE_DIR}/..)
+
+# Must match how Microsoft built the .NET runtime
+add_compile_options(-fwasm-exceptions -msimd128)
+
+file(GLOB_RECURSE BOX2D_SRC CONFIGURE_DEPENDS ${ROOT}/Stimpi/vendor/Box2D/src/*.cpp)
+add_library(Box2D STATIC ${BOX2D_SRC})
+target_include_directories(Box2D PUBLIC ${ROOT}/Stimpi/vendor/Box2D/include PRIVATE ${ROOT}/Stimpi/vendor/Box2D/src)
+
+file(GLOB_RECURSE YAML_SRC CONFIGURE_DEPENDS ${ROOT}/vendor/yaml-cpp/src/*.cpp)
+add_library(yaml-cpp STATIC ${YAML_SRC})
+target_include_directories(yaml-cpp PUBLIC ${ROOT}/vendor/yaml-cpp/include)
+target_compile_definitions(yaml-cpp PUBLIC YAML_CPP_STATIC_DEFINE)
+
+file(GLOB_RECURSE ENGINE_SRC CONFIGURE_DEPENDS ${ROOT}/Stimpi/src/*.cpp)
+list(FILTER ENGINE_SRC EXCLUDE REGEX "/Platform/Windows/")
+add_library(Stimpi STATIC ${ENGINE_SRC} src/WebMain.cpp)
+set_target_properties(Stimpi PROPERTIES PREFIX "")	# Stimpi.a, to match DllImport("Stimpi") in Program.cs
+target_compile_definitions(Stimpi PRIVATE ST_PLATFORM_WEB STIMPI_BUILD_DLL $<IF:$<CONFIG:Debug>,DEBUG,NDEBUG>)
+target_include_directories(Stimpi PRIVATE
+	${ROOT}/Stimpi/src
+	${ROOT}/Stimpi/src/Stimpi/Vendor
+	${ROOT}/vendor/spdlog/include
+	${ROOT}/vendor/glm-0.9.9.7/glm
+	${ROOT}/vendor/stbimg
+	${MONO_INCLUDE})
+target_link_libraries(Stimpi PRIVATE Box2D yaml-cpp)
