@@ -604,7 +604,7 @@ namespace Stimpi
 
 		std::string GetActiveAnimationName()
 		{
-			auto& anim = m_AnimSprite->GetAnimation();
+			auto anim = m_AnimSprite->GetAnimation();
 			return anim->GetName();
 		}
 

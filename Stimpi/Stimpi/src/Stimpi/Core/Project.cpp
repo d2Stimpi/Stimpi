@@ -52,7 +52,7 @@ namespace Stimpi
 
 	void Project::UpdateDefaultSortingLayerIndex()
 	{
-		std::string& defaultName = Project::GetDefaultSortingLayerName();
+		std::string defaultName = Project::GetDefaultSortingLayerName();
 
 		for (auto& layer : m_Config.m_SortingLayers)
 		{

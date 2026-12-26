@@ -1,9 +1,6 @@
 #include "stpch.h"
 #include "Event.h"
 
-#include <SDL_syswm.h>
-#include <ShlObj_core.h>
-
 #define ST_EVENT_DBG false
 #define ST_EVENT_DBG_UNKNOWN_ONLY false
 
@@ -211,24 +208,7 @@ namespace Stimpi
 		std::string filePath = eventData.m_FilePath;
 		std::string newFilePath = eventData.m_NewFilePath;
 
-		switch (eventData.m_Event)
-		{
-		case SHCNE_UPDATEITEM: 
-			type = SystemShellEventType::SH_UPDATED;
-			break;
-		case SHCNE_CREATE:
-			type = SystemShellEventType::SH_CREATED;
-			break;
-		case SHCNE_DELETE:
-			type = SystemShellEventType::SH_DELETED;
-			break;
-		case SHCNE_RENAMEITEM:
-			type = SystemShellEventType::SH_RENAMED;
-			break;
-		default:
-			break;
-		}
-
+		type = ShellUtils::PlatformEventToSystemShellEventType(eventData);
 		return new SystemShellEvent(type, filePath, newFilePath);
 	}
 

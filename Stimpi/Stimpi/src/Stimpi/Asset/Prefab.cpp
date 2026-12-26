@@ -361,7 +361,7 @@ namespace Stimpi
 						UUID owner = hierarchyData["Owner"].as<UUIDType>();
 						std::vector<UUID> children;
 						YAML::Node childrenData = hierarchyData["Children"];
-						for (auto& i : childrenData)
+						for (auto&& i : childrenData)
 						{
 							children.emplace_back(i.as<UUIDType>());
 						}

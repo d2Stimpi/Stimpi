@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Stimpi/Asset/AssetManagerBase.h"
+#include "Stimpi/Core/Project.h"
 
 namespace Stimpi
 {

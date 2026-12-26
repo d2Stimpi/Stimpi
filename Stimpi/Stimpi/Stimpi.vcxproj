@@ -473,6 +473,7 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClCompile Include="src\Stimpi\Platform\OpenGLShader.cpp" />
     <ClCompile Include="src\Stimpi\Platform\OpenGLTexture.cpp" />
     <ClCompile Include="src\Stimpi\Platform\OpenGLVertexArrayObject.cpp" />
+    <ClCompile Include="src\Stimpi\Platform\Web\WebPlatformUtils.cpp" />
     <ClCompile Include="src\Stimpi\Platform\Windows\WindowsPlatformUtils.cpp" />
     <ClCompile Include="src\Stimpi\Scene\Camera.cpp" />
     <ClCompile Include="src\Stimpi\Scene\CameraController.cpp" />

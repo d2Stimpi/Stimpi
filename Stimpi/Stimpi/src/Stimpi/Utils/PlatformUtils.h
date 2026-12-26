@@ -3,13 +3,10 @@
 #include "Stimpi/Core/Core.h"
 #include <string>
 
-// TODO: abstract types to isolate system specifics
-#include "Windows.h"
-
-#define STSHELL_USER_EVENT		WM_USER + 200
-
 namespace Stimpi
 {
+	class Window;
+
 	class ST_API FileDialogs
 	{
 	public:
@@ -18,6 +15,8 @@ namespace Stimpi
 
 		static std::string OpenFolder();
 	};
+
+	enum class SystemShellEventType { NONE = 0, SH_CREATED, SH_UPDATED, SH_DELETED, SH_RENAMED };
 
 	struct ST_API ShellEvetData
 	{
@@ -35,9 +34,13 @@ namespace Stimpi
 	class ST_API ShellUtils
 	{
 	public:
-		static bool ChangeNotifyRegister(const char* path, unsigned long* handle);
-		static bool ChangeNotifyDegister(unsigned long handle);
+		// Create a sub window class in order to capture ShellEvents
+		static void InitWindowSubclass(Window* window);
 
+		static bool ChangeNotifyRegister(const char* path, unsigned long* handle);
+		static bool ChangeNotifyUnregister(unsigned long handle);
+
+		static SystemShellEventType PlatformEventToSystemShellEventType(const ShellEvetData& data);
 		static void ProcessEvent(WPARAM wParam, LPARAM lParam, ShellEvetData* shEvent);
 	};
 }

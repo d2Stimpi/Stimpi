@@ -1,7 +1,10 @@
 #include "stpch.h"
+#if defined(_WIN32)
 #include "Stimpi/Utils/PlatformUtils.h"
 
 #include "Stimpi/Log.h"
+#include "Stimpi/Core/Window.h"
+#include "Stimpi/Utils/FileWatcher.h"
 
 #include "Windows.h"
 #include <WinUser.h>
@@ -10,6 +13,9 @@
 #include <commdlg.h>
 #include <SDL.h>
 #include <SDL_syswm.h>
+#include <CommCtrl.h>
+
+#define STSHELL_USER_EVENT		WM_USER + 200
 
 namespace Stimpi
 {
@@ -88,6 +94,36 @@ namespace Stimpi
 		return {};
 	}
 
+	static LRESULT CALLBACK SubClassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR dwRefData)
+	{
+		ShellEvetData event;
+
+		if (uMsg == STSHELL_USER_EVENT)
+		{
+			ShellUtils::ProcessEvent(wParam, lParam, &event);
+			if (event.m_Event != 0)
+			{
+				ST_CORE_INFO("ShellEvet: {} - {} : {}", event.m_Event, event.m_FilePath, event.m_NewFilePath);
+				std::shared_ptr<SystemShellEvent> shEvent{ SystemShellEvent::CreateSystemShellEvent(event) };
+				FileWatcher::ProcessShellEvent(shEvent);
+			}
+		}
+
+		return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+	}
+
+	void ShellUtils::InitWindowSubclass(Window* window)
+	{
+		SDL_Window* sdlWindow = GetSDLWindow(window);
+		if (sdlWindow)
+		{
+			SDL_SysWMinfo wmInfo;
+			SDL_VERSION(&wmInfo.version);
+			SDL_GetWindowWMInfo(sdlWindow, &wmInfo);
+			SetWindowSubclass(wmInfo.info.win.window, &SubClassProc, 1, 0);
+		}
+	}
+
 	bool ShellUtils::ChangeNotifyRegister(const char* path, unsigned long* handle)
 	{
 		HWND hwnd = GetWindowHandle();
@@ -132,7 +168,7 @@ namespace Stimpi
 		return hr == S_OK ? true : false;
 	}
 
-	bool ShellUtils::ChangeNotifyDegister(unsigned long handle)
+	bool ShellUtils::ChangeNotifyUnregister(unsigned long handle)
 	{
 		if (handle)
 		{
@@ -141,6 +177,18 @@ namespace Stimpi
 		}
 
 		return true;
+	}
+
+	SystemShellEventType ShellUtils::PlatformEventToSystemShellEventType(const ShellEvetData& data)
+	{
+		switch (data.m_Event)
+		{
+		case SHCNE_UPDATEITEM:	return SystemShellEventType::SH_UPDATED;
+		case SHCNE_CREATE:		return SystemShellEventType::SH_CREATED;
+		case SHCNE_DELETE:		return SystemShellEventType::SH_DELETED;
+		case SHCNE_RENAMEITEM:	return SystemShellEventType::SH_RENAMED;
+		default:				return SystemShellEventType::NONE;
+		}
 	}
 
 	void ShellUtils::ProcessEvent(WPARAM wParam, LPARAM lParam, ShellEvetData* shEvent)
@@ -186,3 +234,4 @@ namespace Stimpi
 		}
 	}
 }
+#endif

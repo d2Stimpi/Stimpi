@@ -28,6 +28,9 @@
     <Filter Include="Stimpi\Platform">
       <UniqueIdentifier>{6F9C9464-DB27-0229-E438-851D50435E29}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Stimpi\Platform\Web">
+      <UniqueIdentifier>{3C81769D-A8E2-53AB-3150-9A5D9DB08A6A}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Stimpi\Platform\Windows">
       <UniqueIdentifier>{A9457395-157D-BB2C-1E87-1F508A3DE225}</UniqueIdentifier>
     </Filter>
@@ -507,6 +510,9 @@
     </ClCompile>
     <ClCompile Include="src\Stimpi\Platform\OpenGLVertexArrayObject.cpp">
       <Filter>Stimpi\Platform</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Platform\Web\WebPlatformUtils.cpp">
+      <Filter>Stimpi\Platform\Web</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Platform\Windows\WindowsPlatformUtils.cpp">
       <Filter>Stimpi\Platform\Windows</Filter>
