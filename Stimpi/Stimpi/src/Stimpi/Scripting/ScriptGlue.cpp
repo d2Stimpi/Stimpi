@@ -20,10 +20,13 @@
 
 #include "mono/metadata/appdomain.h"
 #include "mono/metadata/reflection.h"
+#include "mono/metadata/class.h"
+#include "mono/metadata/object.h"
+#include "mono/utils/mono-publib.h"
 
 #include <glm/glm.hpp>
 
-#define ST_ADD_INTERNAL_CALL(Name)	mono_add_internal_call("Stimpi.InternalCalls::" #Name, Name);
+#define ST_ADD_INTERNAL_CALL(Name)	mono_add_internal_call("Stimpi.InternalCalls::" #Name, (const void*)Name);
 
 namespace Stimpi
 {

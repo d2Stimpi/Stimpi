@@ -21,6 +21,14 @@
 #include "mono/metadata/attrdefs.h"
 #include "mono/metadata/mono-gc.h"
 #include "mono/metadata/mono-config.h"
+#include "mono/metadata/class.h"
+#include "mono/metadata/image.h"
+#include "mono/metadata/loader.h"
+#include "mono/metadata/metadata.h"
+#include "mono/metadata/object.h"
+#include "mono/metadata/reflection.h"
+#include "mono/utils/mono-error.h"
+#include "mono/utils/mono-publib.h"
 
 /** TODO: fix issues:
  *  - Component adds a Script -> Script needs to be instantiated and so. Atm it won't be "active" before scene is reloaded
