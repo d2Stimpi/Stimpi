@@ -65,7 +65,7 @@ namespace Stimpi
 		static void Shutdown();
 
 		static void LoadAssembly();
-		static void LoadAssetAsseblies();
+		static void LoadAssetAssemblies();
 		static void UnloadAssembly();
 		static void LoadClassesFromAssembly(MonoAssembly* assembly);
 		static void LoadClassesFromAssetAssembly(AssetAssembly* assetAssembly);
@@ -322,5 +322,17 @@ namespace Stimpi
 		std::string m_Name;
 		MonoMethod* m_GetMethod;
 		MonoMethod* m_SetMethod;
+	};
+
+	// Keeps a C# object alive, and at the same address, while C++ uses it
+	class ScopedGCHandle
+	{
+	public:
+		ScopedGCHandle(void* obj);
+		~ScopedGCHandle();
+		ScopedGCHandle(const ScopedGCHandle&) = delete;
+		ScopedGCHandle& operator=(const ScopedGCHandle&) = delete;
+	private:
+		uint32_t m_Handle;
 	};
 }

@@ -30,21 +30,6 @@
 
 namespace Stimpi
 {
-	/* Local helper classes */
-
-	// Keeps a C# object alive, and at the same address, while C++ uses it
-	class ScopedGCHandle
-	{
-	public:
-		ScopedGCHandle(void* obj) : m_Handle(mono_gchandle_new((MonoObject*)obj, true)) {}
-		~ScopedGCHandle() { mono_gchandle_free(m_Handle); }
-		ScopedGCHandle(const ScopedGCHandle&) = delete;
-		ScopedGCHandle& operator=(const ScopedGCHandle&) = delete;
-	private:
-		uint32_t m_Handle;
-	};
-
-
 #pragma region Component
 
 	static std::unordered_map<MonoType*, std::function<bool(Entity)>> s_EntityHasComponentFucntions;

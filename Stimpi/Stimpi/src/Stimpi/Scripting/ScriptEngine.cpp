@@ -356,7 +356,7 @@ namespace Stimpi
 		InitMono();
 		LoadAssembly();
 
-		LoadAssetAsseblies();
+		LoadAssetAssemblies();
 
 		Utils::PrintAssemblyTypes(s_Data->m_CoreAssembly);
 		Utils::PrintAssemblyTypes(s_Data->m_ClientAssembly);
@@ -458,17 +458,22 @@ namespace Stimpi
 	}
 
 
-	void ScriptEngine::LoadAssetAsseblies()
+	void ScriptEngine::LoadAssetAssemblies()
 	{
+		if (!std::filesystem::exists(s_Data->m_AssetsScriptPath))
+			return;
+
 		for (auto& directoryEntry : std::filesystem::directory_iterator(s_Data->m_AssetsScriptPath))
 		{
 			const auto& path = directoryEntry.path();
+			if (path.extension() != ".dll")
+				continue;
+
 			auto relativePath = std::filesystem::relative(path, ResourceManager::GetAssetsPath());
 			std::string filenameStr = relativePath.filename().string();
+			auto assetAssembly = std::make_shared<AssetAssembly>();
 
 			ST_CORE_INFO("Loading Asset script - {}", filenameStr);
-
-			auto assetAssembly = std::make_shared<AssetAssembly>();
 			assetAssembly->m_Assembly = LoadMonoAssembly(path.string());
 			if (assetAssembly->m_Assembly)
 			{
@@ -530,7 +535,7 @@ namespace Stimpi
 		LoadClassesFromAssembly(s_Data->m_ClientAssembly);
 
 		LoadInternalClasses();
-		LoadAssetAsseblies();
+		LoadAssetAssemblies();
 
 		// Recreate base Entity ScpritClass because CoreAssembly changed
 		s_Data->m_EntityClass = ScriptClass("Stimpi", "Entity", s_Data->m_CoreAssembly);
@@ -843,6 +848,7 @@ namespace Stimpi
 		if (instance == nullptr)
 			ST_CORE_ERROR("[ScriptClass] Error instantiating class instance");
 
+		ScopedGCHandle handle(instance);
 		// Call parameterless constructor
 		mono_runtime_object_init(instance);
 
@@ -1666,6 +1672,15 @@ namespace Stimpi
 			void* param = (void*)dataObject->GetMonoObject();
 			mono_runtime_invoke(m_SetMethod, ownerObject->GetMonoObject(), &param, nullptr);
 		}
+	}
+
+	ScopedGCHandle::ScopedGCHandle(void* obj) 
+		: m_Handle(mono_gchandle_new((MonoObject*)obj, true))
+	{}
+
+	ScopedGCHandle::~ScopedGCHandle()
+	{ 
+		mono_gchandle_free(m_Handle);
 	}
 
 }
