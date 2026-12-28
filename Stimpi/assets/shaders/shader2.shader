@@ -38,7 +38,7 @@ void main()
 		//if (tf < 0) tf = 0;
 		//if (tf > 1) tf = 1;
 
-		if (tf == 0)
+		if (tf == 0.0)
 			uv = TexCoord;
 		else
 			uv = TexCoord / vec2(tf, 1.0);

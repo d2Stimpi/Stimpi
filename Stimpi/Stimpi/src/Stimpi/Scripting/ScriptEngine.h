@@ -65,7 +65,7 @@ namespace Stimpi
 		static void Shutdown();
 
 		static void LoadAssembly();
-		static void LoadAssetAsseblies();
+		static void LoadAssetAssemblies();
 		static void UnloadAssembly();
 		static void LoadClassesFromAssembly(MonoAssembly* assembly);
 		static void LoadClassesFromAssetAssembly(AssetAssembly* assetAssembly);
@@ -155,7 +155,16 @@ namespace Stimpi
 		MonoObject* Instantiate();
 
 		MonoMethod* GetMethod(const std::string& methodName, int parameterCount);
-		void* InvokeMethod(MonoObject* instance, MonoMethod* method, void** params);
+		void InvokeMethod(MonoObject* instance, MonoMethod* method, void** params);
+
+		// Copies the returned value to outValue. Returns false and leaves outValue unchanged if the method threw
+		// an exception or doesn't return a T. Only for value types: bool, int, structs...
+		template <typename T>
+		bool InvokeMethod(MonoObject* instance, MonoMethod* method, void** params, T& outValue)
+		{
+			static_assert(std::is_trivially_copyable_v<T> && !std::is_pointer_v<T>, "InvokeMethod can only return value types");
+			return InvokeMethodWithResult(instance, method, params, &outValue, sizeof(T));
+		}
 
 		std::string GetFullName() { return fmt::format("{}.{}", m_Namespace, m_Name); }
 		std::string& GetNamespace() { return m_Namespace; }
@@ -166,6 +175,8 @@ namespace Stimpi
 
 		std::shared_ptr<ScriptProperty> GetPropertyByName(const std::string& propName);
 	private:
+		bool InvokeMethodWithResult(MonoObject* instance, MonoMethod* method, void** params, void* outValue, size_t outSize);
+
 		void LoadFields();
 		void LoadProperties();
 
@@ -207,7 +218,15 @@ namespace Stimpi
 		bool GetScriptOrderAttributeValue(uint32_t* value);
 
 		// Custom method invocation - for non-Entity scripts
-		void* InvokeMethod(std::string methodName, int parameterCount = 0, void** params = nullptr);
+		void InvokeMethod(std::string methodName, int parameterCount = 0, void** params = nullptr);
+
+		// Same as above, see ScriptClass::InvokeMethod for outValue. Also returns false if the method doesn't exist
+		template <typename T>
+		bool InvokeMethod(const std::string& methodName, int parameterCount, void** params, T& outValue)
+		{
+			MonoMethod* method = m_ScriptClass->GetMethod(methodName, parameterCount);
+			return method && m_ScriptClass->InvokeMethod(GetMonoInstance(), method, params, outValue);
+		}
 
 	private:
 		std::shared_ptr<ScriptClass> m_ScriptClass;
@@ -303,5 +322,17 @@ namespace Stimpi
 		std::string m_Name;
 		MonoMethod* m_GetMethod;
 		MonoMethod* m_SetMethod;
+	};
+
+	// Keeps a C# object alive, and at the same address, while C++ uses it
+	class ScopedGCHandle
+	{
+	public:
+		ScopedGCHandle(void* obj);
+		~ScopedGCHandle();
+		ScopedGCHandle(const ScopedGCHandle&) = delete;
+		ScopedGCHandle& operator=(const ScopedGCHandle&) = delete;
+	private:
+		uint32_t m_Handle;
 	};
 }

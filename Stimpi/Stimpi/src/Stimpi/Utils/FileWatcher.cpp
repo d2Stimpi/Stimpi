@@ -31,7 +31,7 @@ namespace Stimpi
 			}); it != s_Data.m_WatcherEntries.end())
 		{
 			ST_CORE_INFO("FileWatcher - Remove watcher for path: {}", (*it).m_WatchPath);
-			ShellUtils::ChangeNotifyDegister((*it).m_Handle);
+			ShellUtils::ChangeNotifyUnregister((*it).m_Handle);
 			
 			s_Data.m_WatcherEntries.erase(it);
 		}

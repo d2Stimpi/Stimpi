@@ -7,11 +7,32 @@
 
 namespace Stimpi
 {
+#ifdef ST_PLATFORM_WEB
+	// Shaders are written for desktop OpenGL (#version 330 core), WebGL2 needs GLSL ES 3.00 and a default float precision
+	static std::string ConvertToGLSLES(const std::string& code)
+	{
+		size_t begin = code.find("#version");
+		if (begin == std::string::npos)
+			return code;
+
+		size_t end = code.find('\n', begin);
+		if (end == std::string::npos)
+			return code;
+
+		// #line keeps the line numbers in compile errors the same as in the shader file
+		return "#version 300 es\nprecision highp float;\n#line 2" + code.substr(end);
+	}
+#endif
+
 	OpenGLShader::OpenGLShader(ShaderInfo info, VertexShaderData vsd, FragmentShaderData fsd)
 		: Shader(info), m_ID(0)
 	{
 		// Compiling of shader code
 		unsigned int vertexShader, fragmentShader;
+#ifdef ST_PLATFORM_WEB
+		vsd = ConvertToGLSLES(vsd);
+		fsd = ConvertToGLSLES(fsd);
+#endif
 		const char* cstrVertexShaderCode = vsd.c_str();
 		const char* cstrFragmentShaderCode = fsd.c_str();
 		// Vertex Shader
@@ -39,7 +60,7 @@ namespace Stimpi
 
 	OpenGLShader::~OpenGLShader()
 	{
-		glDeleteShader(m_ID);
+		glDeleteProgram(m_ID);
 	}
 
 	unsigned int OpenGLShader::GetShaderID()
@@ -91,7 +112,7 @@ namespace Stimpi
 	{
 		int success;
 		char infoLog[1024];
-		if (type != "PROGRAM")
+		if (type != "Program")
 		{
 			glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
 			if (!success)

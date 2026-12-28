@@ -4,6 +4,8 @@
 #include "Stimpi/Core/ProjectSerializer.h"
 #include "Stimpi/VisualScripting/ExecTreeRegistry.h"
 
+#define EDITOR_OVERRIDE_FALLBACK
+
 namespace Stimpi
 {
 	ProjectConfig Project::m_Config;
@@ -39,8 +41,17 @@ namespace Stimpi
 	{
 		m_Config = ProjectSerializer::Deserialize(projectFilePath);
 
+		// The saved ProjectDir is absolute. If it doesn't exist here (web build, another PC), use the project file's own folder
+		if (!std::filesystem::exists(m_Config.m_ProjectDir))
+		{
+			m_Config.m_ProjectDir = std::filesystem::absolute(projectFilePath).lexically_normal().parent_path();
+			ST_CORE_INFO("ProjectDir not found, using {}", m_Config.m_ProjectDir.string());
+		}
+
+#ifndef EDITOR_OVERRIDE_FALLBACK
 		// Loading AssetRegistry only makes sense in Editor mode
 		if (Runtime::GetRuntimeMode() == RuntimeMode::EDITOR)
+#endif
 		{
 			std::filesystem::path registry = GetResourcesDir() / GetProjectRegistryName();
 			GetEditorAssetManager()->DeserializeAssetRegistry(registry);
@@ -52,7 +63,7 @@ namespace Stimpi
 
 	void Project::UpdateDefaultSortingLayerIndex()
 	{
-		std::string& defaultName = Project::GetDefaultSortingLayerName();
+		std::string defaultName = Project::GetDefaultSortingLayerName();
 
 		for (auto& layer : m_Config.m_SortingLayers)
 		{
@@ -68,10 +79,16 @@ namespace Stimpi
 	{
 		if (m_AssetManager == nullptr)
 		{
+#ifndef EDITOR_OVERRIDE_FALLBACK 
 			if (Runtime::GetRuntimeMode() == RuntimeMode::EDITOR)
 				m_AssetManager = std::make_shared<AssetManagerEditor>();
 			else // RuntimeMode::APPLICATION
 				m_AssetManager = std::make_shared<AssetManagerRuntime>();
+#else
+			// TODO: Temporary override to fallback to AssetManagerEditor until AssetManagerRuntime is implemented
+			ST_CORE_WARN("Regardless of GetRuntimeMode() - always use AssetManagerEditor!");
+			m_AssetManager = std::make_shared<AssetManagerEditor>();
+#endif
 		}
 
 		return m_AssetManager;

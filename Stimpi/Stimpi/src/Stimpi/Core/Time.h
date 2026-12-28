@@ -2,7 +2,8 @@
 
 #include "Stimpi/Core/Core.h"
 
-#define DEFAULT_FPS	60
+#define DEFAULT_FPS				60
+#define DEFAULT_MAX_DELTA_TIME	100
 
 namespace Stimpi
 {
@@ -15,7 +16,7 @@ namespace Stimpi
 		static Time* Instance();
 
 		//Return time that past since last frame and the one preceding it
-		float DeltaTime() { return m_DeltaTime; }
+		float DeltaTime() { return m_DeltaTime > (float)DEFAULT_MAX_DELTA_TIME ? DEFAULT_MAX_DELTA_TIME : m_DeltaTime; }
 		float TimeScale() { return m_TimeScale; }
 		void SetTimeScale(float scale) { m_TimeScale = scale; }
 		void SetFPS(int fps) { m_Fps = fps; m_FpsTime = 1000.0f / m_Fps; }

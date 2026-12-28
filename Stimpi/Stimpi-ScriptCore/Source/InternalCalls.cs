@@ -118,7 +118,7 @@ namespace Stimpi
         [MethodImplAttribute(MethodImplOptions.InternalCall)]
         public extern static bool RigidBody2DComponent_GetTransform(uint entityID, out Vector2 outPosition, out float outAngle);
         [MethodImplAttribute(MethodImplOptions.InternalCall)]
-        public extern static bool RigidBody2DComponent_SetTransform(uint entityID, ref Vector2 position, ref float angle);
+        public extern static bool RigidBody2DComponent_SetTransform(uint entityID, ref Vector2 position, float angle);
         [MethodImplAttribute(MethodImplOptions.InternalCall)]
         public extern static bool RigidBody2DComponent_InitializePhysics2DBody(uint entityID);
         [MethodImplAttribute(MethodImplOptions.InternalCall)]
@@ -143,7 +143,7 @@ namespace Stimpi
         [MethodImplAttribute(MethodImplOptions.InternalCall)]
         public extern static bool BoxCollider2DComponent_GetDensity(uint entityID, out float outDensity);
         [MethodImplAttribute(MethodImplOptions.InternalCall)]
-        public extern static bool BoxCollider2DComponent_SetDensiry(uint entityID, float density);
+        public extern static bool BoxCollider2DComponent_SetDensity(uint entityID, float density);
         [MethodImplAttribute(MethodImplOptions.InternalCall)]
         public extern static bool BoxCollider2DComponent_GetFriction(uint entityID, out float outFriction);
         [MethodImplAttribute(MethodImplOptions.InternalCall)]
@@ -169,7 +169,7 @@ namespace Stimpi
         [MethodImplAttribute(MethodImplOptions.InternalCall)]
         public extern static bool CameraComponent_GetZoom(uint entityID, out float zoom);
         [MethodImplAttribute(MethodImplOptions.InternalCall)]
-        public extern static bool CameraComponent_SetZoom(uint entityID, ref float zoom);
+        public extern static bool CameraComponent_SetZoom(uint entityID, float zoom);
 
         /* Input - Keyboard */
         [MethodImplAttribute(MethodImplOptions.InternalCall)]

@@ -4,6 +4,8 @@ project "Sandbox-Script"
 	language "C#"
 	dotnetframework "4.7.2"
 	
+    removeplatforms { "Web" }
+	
 	targetdir ("../resources/scripts")
 	objdir ("../resources/scripts/intermediates")
 	

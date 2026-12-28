@@ -5,6 +5,7 @@
 #include "Stimpi/Core/Core.h"
 #include "Stimpi/Core/UUID.h"
 #include "Stimpi/Utils/FilePath.h"
+#include "Stimpi/Utils/TypeName.h"
 #include "Stimpi/Scene/Scene.h"
 #include "Stimpi/Utils/YamlUtils.h"
 
@@ -72,9 +73,7 @@ namespace Stimpi
 		template <typename TComponent>
 		void SetAssetDataValue(TComponent& component)
 		{
-			std::string_view typeName = typeid(TComponent).name();
-			size_t pos = typeName.find_last_of(':');
-			std::string_view componentName = typeName.substr(pos + 1);
+			std::string_view componentName = GetShortTypeName<TComponent>();
 			YAML::Node entityList = m_Data["EntityList"];
 
 			if (entityList.IsDefined())
@@ -92,7 +91,8 @@ namespace Stimpi
 						out << YAML::EndMap;
 						data = YAML::Load(out.c_str());
 
-						YamlUtils::NodeReplace(entityNode[componentName], data[componentName]);
+						YAML::Node oldNode = entityNode[componentName];	// Refers to the same data, not a copy
+						YamlUtils::NodeReplace(oldNode, data[componentName]);
 
 						break;
 					}
@@ -103,9 +103,7 @@ namespace Stimpi
 		template <typename TComponent>
 		bool HasComponent()
 		{
-			std::string_view typeName = typeid(TComponent).name();
-			size_t pos = typeName.find_last_of(':');
-			std::string_view componentName = typeName.substr(pos + 1);
+			std::string_view componentName = GetShortTypeName<TComponent>();
 			YAML::Node entityList = m_Data["EntityList"];
 
 			if (entityList.IsDefined())
@@ -117,6 +115,7 @@ namespace Stimpi
 						return true;
 				}
 			}
+			return false;
 		}
 
 		// Asset

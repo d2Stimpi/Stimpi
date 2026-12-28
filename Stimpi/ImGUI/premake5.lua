@@ -4,6 +4,8 @@ project "ImGUI"
 	architecture "x64"
 	language "C++"
 	
+    removeplatforms { "Web" }
+	
 	targetdir ("../bin/" .. outputdir .. "/%{prj.name}")
 	objdir ("../bin-int/" .. outputdir .. "/%{prj.name}")
 	

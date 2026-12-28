@@ -1,9 +1,12 @@
 #pragma once
 
+#define GLM_ENABLE_EXPERIMENTAL
+#include <glm/gtx/string_cast.hpp>
+
 #include <spdlog/spdlog.h>
 #include <spdlog/fmt/ostr.h>
 #include <memory>
-#include <assert.h>
+#include <cassert>
 #include <glm/glm.hpp>
 
 #include "Core/Core.h"

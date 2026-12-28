@@ -58,7 +58,7 @@ namespace Stimpi
 		    case RigidBody2DComponent::BodyType::KINEMATIC: return b2_kinematicBody;
 		}
 
-		ST_CORE_ASSERT(false, "Unknown physics body type");
+		ST_CORE_ASSERT_MSG(false, "Unknown physics body type");
 		return b2_staticBody;
 	}
 

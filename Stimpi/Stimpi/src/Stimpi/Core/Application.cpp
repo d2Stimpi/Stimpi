@@ -13,6 +13,10 @@
 #include "Stimpi/Scripting/ScriptEngine.h"
 #include "Stimpi/VisualScripting/NNodeMethodRegistry.h"
 
+#ifdef ST_PLATFORM_WEB
+	#include <emscripten.h>
+#endif
+
 namespace Stimpi
 {
 	Application::Application()
@@ -46,22 +50,34 @@ namespace Stimpi
 	{
 		ST_CORE_INFO("Application Run!");
 
+#ifdef ST_PLATFORM_WEB
+		// The browser must not be blocked: it calls the function once per screen refresh, and Run returns immediately
+		Time::Instance()->FrameBegin();
+		emscripten_set_main_loop_arg([](void* arg)
+		{
+			auto* app = static_cast<Application*>(arg);
+
+			// The browser sets the frame rate, so a frame lasts from one call to the next
+			Time::Instance()->FrameEnd();
+			Time::Instance()->FrameBegin();
+
+			app->RunFrame();
+
+			if (!app->m_Running)
+			{
+				emscripten_cancel_main_loop();
+				ScriptEngine::Shutdown();
+			}
+		}, this, 0, false);
+#else
 		while (m_Running)
 		{
 			// Time measure - Start of frame
 			Time::Instance()->FrameBegin();
-			Timestep ts = Time::Instance()->DeltaTime();
 
-			// Read and consume all events
-			ProcessEvents();
+			RunFrame();
 
-			m_LayerStack.Update(ts);
-
-			// Clear all KeyboardEvents this game loop
-			InputManager::Instance()->ClearEvents();
-			
 			// Time measure - End of frame
-
 			Time::Instance()->FPSCapDelay();
 			Time::Instance()->FrameEnd();
 
@@ -69,6 +85,7 @@ namespace Stimpi
 		};
 
 		ScriptEngine::Shutdown();
+#endif
 	}
 
 	void Application::Stop()
@@ -93,6 +110,19 @@ namespace Stimpi
 	}
 
 	/* Private methods */
+	void Application::RunFrame()
+	{
+		Timestep ts = Time::Instance()->DeltaTime();
+
+		// Read and consume all events
+		ProcessEvents();
+
+		m_LayerStack.Update(ts);
+
+		// Clear all KeyboardEvents this game loop
+		InputManager::Instance()->ClearEvents();
+	}
+
 	void Application::ProcessEvents()
 	{
 		Event* event;

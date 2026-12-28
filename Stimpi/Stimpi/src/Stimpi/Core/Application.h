@@ -23,6 +23,7 @@ namespace Stimpi
 		void PushOverlay(Layer* layer);
 		void PopLayer(Layer* layer);
 	private:
+		void RunFrame();
 		void ProcessEvents();
 	protected:
 		std::unique_ptr<Window> m_Window;

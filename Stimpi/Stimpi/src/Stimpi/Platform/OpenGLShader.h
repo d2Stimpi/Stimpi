@@ -2,7 +2,7 @@
 
 #include "Stimpi/Graphics/Shader.h"
 
-#include <glad/glad.h>
+#include "Stimpi/Platform/OpenGLTypes.h"
 #include <glm/gtc/type_ptr.hpp>
 
 namespace Stimpi

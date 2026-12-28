@@ -21,6 +21,14 @@
 #include "mono/metadata/attrdefs.h"
 #include "mono/metadata/mono-gc.h"
 #include "mono/metadata/mono-config.h"
+#include "mono/metadata/class.h"
+#include "mono/metadata/image.h"
+#include "mono/metadata/loader.h"
+#include "mono/metadata/metadata.h"
+#include "mono/metadata/object.h"
+#include "mono/metadata/reflection.h"
+#include "mono/utils/mono-error.h"
+#include "mono/utils/mono-publib.h"
 
 /** TODO: fix issues:
  *  - Component adds a Script -> Script needs to be instantiated and so. Atm it won't be "active" before scene is reloaded
@@ -348,7 +356,7 @@ namespace Stimpi
 		InitMono();
 		LoadAssembly();
 
-		LoadAssetAsseblies();
+		LoadAssetAssemblies();
 
 		Utils::PrintAssemblyTypes(s_Data->m_CoreAssembly);
 		Utils::PrintAssemblyTypes(s_Data->m_ClientAssembly);
@@ -411,18 +419,22 @@ namespace Stimpi
 			}
 		};
 
+#if ST_SCRIPT_HOT_RELOAD
 		FileWatcher::AddWatcher(s_Data->m_CoreScirptPath, s_Data->m_OnScriptUpdated);
 		FileWatcher::AddWatcher(s_Data->m_ClientScirptPath, s_Data->m_OnScriptUpdated);
 		FileWatcher::AddWatcher(s_Data->m_AssetsScriptPath, s_Data->m_OnAssetScriptsUpdated);
+#endif
 	}
 
 	void ScriptEngine::Shutdown()
 	{
 		ShutdownMono();
 
+#if ST_SCRIPT_HOT_RELOAD
 		FileWatcher::RemoveWatcher(s_Data->m_CoreScirptPath);
 		FileWatcher::RemoveWatcher(s_Data->m_ClientScirptPath);
 		FileWatcher::RemoveWatcher(s_Data->m_AssetsScriptPath);
+#endif
 
 		delete s_Data;
 		s_Data = nullptr;
@@ -431,9 +443,13 @@ namespace Stimpi
 	void ScriptEngine::LoadAssembly()
 	{
 		// Create an App Domain
+#if ST_SCRIPT_HOT_RELOAD
 		s_Data->m_AppDomain = mono_domain_create_appdomain("StimpiScriptRuntime", nullptr);
 		mono_domain_set(s_Data->m_AppDomain, true);
-
+#else
+		s_Data->m_AppDomain = s_Data->m_RootDomain;
+		ST_CORE_INFO("[ScriptEngine] This version of build does not support Hot Reload feature!");
+#endif 
 		s_Data->m_CoreAssembly = LoadMonoAssembly(GetCoreScriptPath().string());
 		s_Data->m_CoreAssemblyImage = mono_assembly_get_image(s_Data->m_CoreAssembly);
 		// Load Client Assembly
@@ -442,27 +458,40 @@ namespace Stimpi
 	}
 
 
-	void ScriptEngine::LoadAssetAsseblies()
+	void ScriptEngine::LoadAssetAssemblies()
 	{
+		if (!std::filesystem::exists(s_Data->m_AssetsScriptPath))
+			return;
+
 		for (auto& directoryEntry : std::filesystem::directory_iterator(s_Data->m_AssetsScriptPath))
 		{
 			const auto& path = directoryEntry.path();
+			if (path.extension() != ".dll")
+				continue;
+
 			auto relativePath = std::filesystem::relative(path, ResourceManager::GetAssetsPath());
 			std::string filenameStr = relativePath.filename().string();
+			auto assetAssembly = std::make_shared<AssetAssembly>();
 
 			ST_CORE_INFO("Loading Asset script - {}", filenameStr);
-
-			auto assetAssembly = std::make_shared<AssetAssembly>();
 			assetAssembly->m_Assembly = LoadMonoAssembly(path.string());
-			assetAssembly->m_AssemblyImage = mono_assembly_get_image(assetAssembly->m_Assembly);
+			if (assetAssembly->m_Assembly)
+			{
+				assetAssembly->m_AssemblyImage = mono_assembly_get_image(assetAssembly->m_Assembly);
 
-			LoadClassesFromAssetAssembly(assetAssembly.get());
-			s_Data->m_AssetAssemblies[filenameStr] = assetAssembly;
+				LoadClassesFromAssetAssembly(assetAssembly.get());
+				s_Data->m_AssetAssemblies[filenameStr] = assetAssembly;
+			}
+			else
+			{
+				ST_CORE_ERROR("[ScriptEngine] Failed to load assembly {}, skipping.", filenameStr);
+			}
 		}
 	}
 
 	void ScriptEngine::UnloadAssembly()
 	{
+#if ST_SCRIPT_HOT_RELOAD
 		if (s_Data->m_AppDomain != nullptr)
 		{
 			mono_domain_set(s_Data->m_RootDomain, true);
@@ -486,10 +515,14 @@ namespace Stimpi
 			s_Data->m_ClassNames.clear();
 			s_Data->m_Classes.clear();
 		}
+#else
+		ST_CORE_WARN("[ScriptEngine] UnloadAssembly is not implemented in this build version");
+#endif
 	}
 
 	void ScriptEngine::ReloadAssembly()
 	{
+#if ST_SCRIPT_HOT_RELOAD
 		// TODO: manage all .dll files in a folder
 		MakeInstanceDataSnapshot();
 
@@ -502,7 +535,7 @@ namespace Stimpi
 		LoadClassesFromAssembly(s_Data->m_ClientAssembly);
 
 		LoadInternalClasses();
-		LoadAssetAsseblies();
+		LoadAssetAssemblies();
 
 		// Recreate base Entity ScpritClass because CoreAssembly changed
 		s_Data->m_EntityClass = ScriptClass("Stimpi", "Entity", s_Data->m_CoreAssembly);
@@ -511,7 +544,9 @@ namespace Stimpi
 		ScriptGlue::RegisterComponents();
 
 		CreateScriptInstances();
-
+#else
+		ST_CORE_WARN("[ScriptEngine] ReloadAssembly is not implemented in this build version");
+#endif
 	}
 
 	void ScriptEngine::ReloadAssetAssembly(const std::filesystem::path& assetPath)
@@ -730,9 +765,14 @@ namespace Stimpi
 
 	void ScriptEngine::InitMono()
 	{
+#ifdef ST_PLATFORM_WEB
+		// .NET has already started Mono, and it can only be started once
+		MonoDomain* rootDomain = mono_get_root_domain();
+#else
 		mono_set_assemblies_path(MONO_LIB_PATH);
 
 		MonoDomain* rootDomain = mono_jit_init("StimpiJitRuntime");
+#endif
 		ST_CORE_ASSERT_MSG(rootDomain == nullptr, "Invalid Mono JIT Domain");
 
 		// Store the root domain pointer
@@ -741,13 +781,29 @@ namespace Stimpi
 
 	void ScriptEngine::ShutdownMono()
 	{
+#ifndef ST_PLATFORM_WEB	// On the web Mono belongs to .NET
 		mono_jit_cleanup(s_Data->m_RootDomain);
+#endif
 		s_Data->m_AppDomain = nullptr;
 		s_Data->m_RootDomain = nullptr;
 	}
 
 	MonoAssembly* ScriptEngine::LoadMonoAssembly(const std::string& assemblyPath)
 	{
+#ifdef ST_PLATFORM_WEB
+		// The script DLLs are part of the .NET app (see StimpiWeb.csproj). Loading them from bytes would create
+		// a second copy of their types, and aborts the runtime in AOT builds
+		std::string assemblyName = std::filesystem::path(assemblyPath).stem().string();
+		MonoImageOpenStatus loadStatus = MONO_IMAGE_OK;
+		MonoAssemblyName* monoName = mono_assembly_name_new(assemblyName.c_str());
+		MonoAssembly* loadedAssembly = mono_assembly_load(monoName, nullptr, &loadStatus);
+		mono_assembly_name_free(monoName);
+
+		if (loadedAssembly == nullptr)
+			ST_CORE_ERROR("Failed to load script assembly {}, is it referenced in StimpiWeb.csproj?", assemblyName);
+
+		return loadedAssembly;
+#else
 		uint32_t fileSize = 0;
 		char* fileData = FileSystem::ReadBytes(assemblyPath, &fileSize);
 
@@ -769,6 +825,7 @@ namespace Stimpi
 		delete[] fileData;
 
 		return assembly;
+#endif
 	}	
 
 	MonoClass* ScriptEngine::GetClassInAssembly(MonoAssembly* assembly, const char* namespaceName, const char* className)
@@ -791,6 +848,7 @@ namespace Stimpi
 		if (instance == nullptr)
 			ST_CORE_ERROR("[ScriptClass] Error instantiating class instance");
 
+		ScopedGCHandle handle(instance);
 		// Call parameterless constructor
 		mono_runtime_object_init(instance);
 
@@ -1140,21 +1198,43 @@ namespace Stimpi
 		return monoMethod;
 	}
 
-	void* ScriptClass::InvokeMethod(MonoObject* instance, MonoMethod* method, void** params)
+	void ScriptClass::InvokeMethod(MonoObject* instance, MonoMethod* method, void** params)
 	{
 		MonoObject* exception = nullptr;
-		MonoObject* returnObj = nullptr;
-		void* retVal = nullptr;
-		returnObj = mono_runtime_invoke(method, instance, params, &exception);
-		if (returnObj)
-			retVal = mono_object_unbox(returnObj);
+		mono_runtime_invoke(method, instance, params, &exception);
 
 		if (exception)
 		{
 			mono_print_unhandled_exception(exception);
 		}
+	}
 
-		return retVal;
+	bool ScriptClass::InvokeMethodWithResult(MonoObject* instance, MonoMethod* method, void** params, void* outValue, size_t outSize)
+	{
+		MonoObject* exception = nullptr;
+		MonoObject* returnObj = mono_runtime_invoke(method, instance, params, &exception);
+
+		if (exception)
+		{
+			mono_print_unhandled_exception(exception);
+			return false;
+		}
+
+		if (returnObj == nullptr)
+			return false;
+
+		// Unboxing anything but a value type aborts the Mono runtime
+		MonoClass* returnClass = mono_object_get_class(returnObj);
+		if (!mono_class_is_valuetype(returnClass) || mono_class_value_size(returnClass, nullptr) != (int32_t)outSize)
+		{
+			ST_CORE_ERROR("[ScriptClass: {}] Method {} returns {}, which doesn't match the requested type",
+				m_Name, mono_method_get_name(method), mono_class_get_name(returnClass));
+			return false;
+		}
+
+		// Copy the value right away: nothing keeps returnObj alive, so the GC can free it on the next allocation
+		memcpy(outValue, mono_object_unbox(returnObj), outSize);
+		return true;
 	}
 
 	MonoClassField* ScriptClass::GetMonoField(const std::string& fieldName)
@@ -1266,11 +1346,7 @@ namespace Stimpi
 		bool result = true;
 		void* param = &collision;
 		if (m_OnCollisionPreSolve)
-		{
-			void* res = m_ScriptClass->InvokeMethod(m_Instance->GetMonoObject(), m_OnCollisionPreSolve, &param);
-			if (res)
-				result = *(bool*)res;
-		}
+			m_ScriptClass->InvokeMethod(m_Instance->GetMonoObject(), m_OnCollisionPreSolve, &param, result);
 
 		return result;
 	}
@@ -1312,18 +1388,15 @@ namespace Stimpi
 
 	bool ScriptInstance::HasScriptOrderAttribute()
 	{
+		bool result = false;
 		if (s_Data->m_AttributeLookup)
 		{
 			void* param;
 			param = ScriptEngine::GetMonoReflectionType(m_Instance->GetMonoType());
-			void* res = s_Data->m_AttributeLookup->InvokeMethod(s_HasScriptOrderAttribute, 1, &param);
-			if (res)
-			{
-				return *(bool*)res;
-			}
+			s_Data->m_AttributeLookup->InvokeMethod(s_HasScriptOrderAttribute, 1, &param, result);
 		}
 
-		return false;
+		return result;
 	}
 
 	/**
@@ -1331,31 +1404,27 @@ namespace Stimpi
 	 */
 	bool ScriptInstance::GetScriptOrderAttributeValue(uint32_t* value)
 	{
+		bool result = false;
 		*value = 0;
 		if (s_Data->m_AttributeLookup)
 		{
 			void* params[2];
 			params[0] = ScriptEngine::GetMonoReflectionType(m_Instance->GetMonoType());
 			params[1] = value;
-			void* res = s_Data->m_AttributeLookup->InvokeMethod(s_GetScriptOrderAttributeValue, 2, params);
-			if (res)
-			{
-				return *(bool*)res;
-			}
+			s_Data->m_AttributeLookup->InvokeMethod(s_GetScriptOrderAttributeValue, 2, params, result);
 		}
 
-		return false;
+		return result;
 	}
 
 	// This causes a small leak, looking up method all the time. Use only for testing stuff
-	void* ScriptInstance::InvokeMethod(std::string methodName, int parameterCount, void** params)
+	void ScriptInstance::InvokeMethod(std::string methodName, int parameterCount, void** params)
 	{
 		MonoMethod* method = m_ScriptClass->GetMethod(methodName, parameterCount);
 		if (method)
 		{
-			return m_ScriptClass->InvokeMethod(m_Instance->GetMonoObject(), method, params);
+			m_ScriptClass->InvokeMethod(m_Instance->GetMonoObject(), method, params);
 		}
-		return nullptr;
 	}
 
 	/* ======== ScriptObject ======== */
@@ -1556,19 +1625,16 @@ namespace Stimpi
 
 	bool ScriptField::IsSerializable()
 	{
+		bool result = false;
 		if (s_Data->m_AttributeLookup)
 		{
 			void* attrParam[2];
 			attrParam[0] = ScriptEngine::GetMonoReflectionType(m_ParentObject->GetMonoType());
 			attrParam[1] = ScriptEngine::CreateMonoString(m_Name);
-			void* res = s_Data->m_AttributeLookup->InvokeMethod("s_HasSerializeFieldAttribute", 2, attrParam);
-			if (res)
-			{
-				return *(bool*)res;
-			}
+			s_Data->m_AttributeLookup->InvokeMethod(s_HasSerializeFieldAttribute, 2, attrParam, result);
 		}
 
-		return false;
+		return result;
 	}
 
 	/* ======== ScriptProperty ======== */
@@ -1606,6 +1672,15 @@ namespace Stimpi
 			void* param = (void*)dataObject->GetMonoObject();
 			mono_runtime_invoke(m_SetMethod, ownerObject->GetMonoObject(), &param, nullptr);
 		}
+	}
+
+	ScopedGCHandle::ScopedGCHandle(void* obj) 
+		: m_Handle(mono_gchandle_new((MonoObject*)obj, true))
+	{}
+
+	ScopedGCHandle::~ScopedGCHandle()
+	{ 
+		mono_gchandle_free(m_Handle);
 	}
 
 }

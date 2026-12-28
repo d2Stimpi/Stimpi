@@ -29,7 +29,7 @@ void main()
 {
 	vec2 locationWithinTexel = fract(TexCoord);
 	vec2 interpolationAmount = clamp(locationWithinTexel / u_TexelsPerPixel,
-          0, .5) + clamp((locationWithinTexel - 1) / u_TexelsPerPixel + .5, 0, .5);
+          0.0, .5) + clamp((locationWithinTexel - 1.0) / u_TexelsPerPixel + .5, 0.0, .5);
 	vec2 finalTextureCoords = (floor(TexCoord) +
           interpolationAmount) / u_TexelSize.zw;
 	FragColor = texture(u_texture, finalTextureCoords);

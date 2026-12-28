@@ -30,11 +30,13 @@ namespace Stimpi
 
 		ThreadPool(uint32_t poolSize)
 		{
+#ifndef ST_PLATFORM_WEB	// No threads on the web, AddTask runs the task directly
 			for (int i = 0; i < poolSize; i++)
 			{
 				auto thread = ThreadWorker(this, i);
 				m_Threads.emplace_back(std::move(thread));
 			}
+#endif
 		}
 
 		~ThreadPool()
@@ -55,6 +57,9 @@ namespace Stimpi
 			// Encapsulate in shared ptr in order to be able to copy ctr / assign
 			auto taskPtr = std::make_shared<std::packaged_task<decltype(t(args...))()>>(func);
 
+#ifdef ST_PLATFORM_WEB
+			(*taskPtr)();
+#else
 			// Wrap the task pointer into a void lambda
 			auto wrapperFunc = [taskPtr]() { (*taskPtr)(); };
 
@@ -62,6 +67,7 @@ namespace Stimpi
 			m_TaskQueue.push(wrapperFunc);
 			// Wake up one thread if it is waiting
 			m_ConditionVariable.notify_one();
+#endif
 
 			// Return future from promise
 			return taskPtr->get_future();

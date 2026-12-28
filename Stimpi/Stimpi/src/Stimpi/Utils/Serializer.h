@@ -2,10 +2,10 @@
 
 #include <yaml-cpp/yaml.h>
 
+#include "Stimpi/Scene/Entity.h"
+
 namespace Stimpi
 {
-	class Entity;
-
 	class DataBuilder
 	{
 	public:

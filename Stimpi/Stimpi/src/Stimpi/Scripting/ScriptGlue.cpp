@@ -6,6 +6,7 @@
 #include "Stimpi/Core/WindowManager.h"
 #include "Stimpi/Core/KeyCodes.h"
 #include "Stimpi/Core/Project.h"
+#include "Stimpi/Utils/TypeName.h"
 
 #include "Stimpi/Scene/Component.h"
 #include "Stimpi/Scene/SceneManager.h"
@@ -19,10 +20,13 @@
 
 #include "mono/metadata/appdomain.h"
 #include "mono/metadata/reflection.h"
+#include "mono/metadata/class.h"
+#include "mono/metadata/object.h"
+#include "mono/utils/mono-publib.h"
 
 #include <glm/glm.hpp>
 
-#define ST_ADD_INTERNAL_CALL(Name)	mono_add_internal_call("Stimpi.InternalCalls::" #Name, Name);
+#define ST_ADD_INTERNAL_CALL(Name)	mono_add_internal_call("Stimpi.InternalCalls::" #Name, (const void*)Name);
 
 namespace Stimpi
 {
@@ -39,9 +43,7 @@ namespace Stimpi
 	template <typename TComponent>
 	static void RegisterComponent()
 	{
-		std::string_view typeName = typeid(TComponent).name();
-		size_t pos = typeName.find_last_of(':');
-		std::string_view componentName = typeName.substr(pos + 1);
+		std::string_view componentName = GetShortTypeName<TComponent>();
 		std::string managedName = fmt::format("Stimpi.{}", componentName);
 
 		MonoType* monoType = mono_reflection_type_from_name(managedName.data(), ScriptEngine::GetCoreAssemblyImage());
@@ -127,6 +129,7 @@ namespace Stimpi
 			uint32_t size = entites.size();
 			MonoClass* klass = mono_class_from_mono_type(monoType); // C# - Entity class
 			MonoArray* monoArray = mono_array_new(ScriptEngine::GetAppDomain(), klass, size);
+			ScopedGCHandle arrayHandle(monoArray);
 			MonoReflectionType* monoReflectionType = mono_type_get_object(ScriptEngine::GetAppDomain(), monoType);
 			uint32_t i = 0;
 			for (auto& entity : entites)
@@ -134,6 +137,7 @@ namespace Stimpi
 				MonoObject* exception = nullptr;
 				MonoObject* returnObj = nullptr;
 				MonoObject* object = mono_object_new(ScriptEngine::GetAppDomain(), mono_class_from_mono_type(monoType));
+				ScopedGCHandle objectHandle(object);
 				mono_runtime_object_init(object);
 				// Find constructor method to initialize Entity ID
 				MonoMethod* monoMethod = mono_class_get_method_from_name(klass, ".ctor", 1);
@@ -143,10 +147,11 @@ namespace Stimpi
 				{
 					mono_print_unhandled_exception(exception);
 				}
-				mono_array_set(monoArray, MonoObject*, i++, object);
+				mono_array_setref(monoArray, i++, object);
 			}
 			return monoArray;
 		}
+		return nullptr;
 	}
 
 	static bool Entity_Remove(uint32_t entityID)
@@ -1543,17 +1548,19 @@ namespace Stimpi
 				uint32_t size = collision->m_Contacts.size();
 				MonoClass* klass = mono_class_from_mono_type(monoType); // C# - ContactPoint struct
 				MonoArray* monoArray = mono_array_new(ScriptEngine::GetAppDomain(), klass, size);
+				ScopedGCHandle arrayHandle(monoArray);
 				MonoReflectionType* monoReflectionType = mono_type_get_object(ScriptEngine::GetAppDomain(), monoType);
 				uint32_t i = 0;
 				for (auto& contact : collision->m_Contacts)
 				{
 					MonoObject* object = mono_object_new(ScriptEngine::GetAppDomain(), mono_class_from_mono_type(monoType));
+					ScopedGCHandle objectHandle(object);
 					mono_runtime_object_init(object);
 					MonoClassField* point1Field = mono_class_get_field_from_name(klass, "Point");
 					mono_field_set_value(object, point1Field, &contact.m_Point);
 					MonoClassField* pointImpactVelocty = mono_class_get_field_from_name(klass, "ImpactVelocty");
 					mono_field_set_value(object, pointImpactVelocty, &contact.m_ImpactVelocity);
-					mono_array_set(monoArray, MonoObject*, i++, object);
+					mono_array_setref(monoArray, i++, object);
 				}
 				return monoArray;
 			}

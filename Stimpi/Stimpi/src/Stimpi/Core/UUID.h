@@ -2,7 +2,7 @@
 
 #include "Stimpi/Core/Core.h"
 
-#include <xhash>
+#include <functional>
 
 #define INVALID_UUID	0
 
@@ -15,7 +15,7 @@ namespace Stimpi
 	public:
 		UUID();
 		UUID(UUIDType uuid);
-		UUID(UUID& uuid) = default;
+		UUID(const UUID& uuid) = default;
 
 		operator UUIDType() const { return m_UUID; }
 

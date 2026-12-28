@@ -3,6 +3,7 @@
 #include "Stimpi/Core/Core.h"
 
 #include <glm/glm.hpp>
+#include <list>
 
 #define PHYS_MAXCONTACTPOINTS	2
 
