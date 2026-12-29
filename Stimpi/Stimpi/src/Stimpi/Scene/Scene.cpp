@@ -617,7 +617,7 @@ namespace Stimpi
 				if (entitiy.HasComponent<QuadComponent>())
 				{
 					auto& quad = entitiy.GetComponent<QuadComponent>();
-					auto camPos = camera.m_Camera->GetPosition();
+					auto& camPos = camera.m_Camera->GetPosition();
 					camera.m_Camera->SetPosition({ quad.m_Position.x , quad.m_Position.y, camPos.z });
 				}
 			});

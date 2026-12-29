@@ -24,9 +24,9 @@ int main(int argc, char** argv)
 
 	testing::InitGoogleTest(&argc, argv);
 
-	RUN_ALL_TESTS();
+	int result = RUN_ALL_TESTS();
 
 	Stimpi::ScriptEngine::Shutdown();
 
-	return 1;
+	return result;
 }

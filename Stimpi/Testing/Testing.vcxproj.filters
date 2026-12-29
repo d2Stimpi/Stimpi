@@ -141,10 +141,10 @@
     <ClInclude Include="src\CmdStackTest.h">
       <Filter>src</Filter>
     </ClInclude>
-    <ClInclude Include="src\SceneTest\EntitySortingTest.h">
+    <ClInclude Include="src\SceneTest\SceneTestUtils.h">
       <Filter>src\SceneTest</Filter>
     </ClInclude>
-    <ClInclude Include="src\SceneTest\SceneTestUtils.h">
+    <ClInclude Include="src\SceneTest\SpacialHashGridTest.h">
       <Filter>src\SceneTest</Filter>
     </ClInclude>
     <ClInclude Include="src\Scripting\ScriptInternalCallsTest.h">
@@ -158,10 +158,10 @@
     <ClCompile Include="src\CmdStackTest.cpp">
       <Filter>src</Filter>
     </ClCompile>
-    <ClCompile Include="src\SceneTest\EntitySortingTest.cpp">
+    <ClCompile Include="src\SceneTest\SceneTestUtils.cpp">
       <Filter>src\SceneTest</Filter>
     </ClCompile>
-    <ClCompile Include="src\SceneTest\SceneTestUtils.cpp">
+    <ClCompile Include="src\SceneTest\SpacialHashGridTest.cpp">
       <Filter>src\SceneTest</Filter>
     </ClCompile>
     <ClCompile Include="src\Scripting\ScriptInternalCallsTest.cpp">
