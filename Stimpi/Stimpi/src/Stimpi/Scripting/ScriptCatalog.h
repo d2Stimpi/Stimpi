@@ -8,7 +8,7 @@ namespace Stimpi
 {
 	/**
 	 * Knows which assembly each Entity class is in, without keeping the assemblies loaded.
-	 * They are read in a temporary app domain.
+	 * They are read in a temporary app domain. Assemblies can use types of core and client, but not of each other.
 	 */
 	class ScriptCatalog
 	{

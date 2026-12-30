@@ -43,6 +43,10 @@ namespace Stimpi
 		MonoAssembly* GetAssembly(const std::filesystem::path& path);
 		// Also true if loading it failed
 		bool UsesAssembly(const std::filesystem::path& path) const { return m_Assemblies.find(path) != m_Assemblies.end(); }
+		// Loading it is tried again on the next use, if it failed before
+		void RetryAssembly(const std::filesystem::path& path);
+		// False if a class was loaded from another assembly than the one that is now in the catalog
+		bool MatchesCatalog() const;
 
 		// Class derived from Entity, by full name. Loads its assembly if needed
 		std::shared_ptr<ScriptClass> FindEntityClass(const std::string& fullName);

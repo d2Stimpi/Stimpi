@@ -55,14 +55,25 @@ namespace Stimpi
 	{
 		AppDomain temporaryDomain;
 
-		// Load all of them first, they can use each other's types
 		std::vector<std::pair<std::filesystem::path, MonoAssembly*>> assemblies;
 		for (auto& path : paths)
 		{
-			if (MonoAssembly* assembly = MonoUtils::LoadAssembly(path))
-				assemblies.emplace_back(path, assembly);
-			else if (path == paths.front())
-				return {};
+			MonoAssembly* assembly = MonoUtils::LoadAssembly(path);
+			if (assembly == nullptr)
+			{
+				if (path == paths.front())
+					return {};
+				continue;
+			}
+
+			// Mono returns the assembly it already has if the name is the same, ex: for a copy of a DLL
+			auto it = std::find_if(assemblies.begin(), assemblies.end(), [&](auto& item) { return item.second == assembly; });
+			if (it != assemblies.end())
+			{
+				ST_CORE_ERROR("[ScriptCatalog] {} is skipped, it has the same assembly name as {}", path.string(), it->first.string());
+				continue;
+			}
+			assemblies.emplace_back(path, assembly);
 		}
 
 		std::vector<AssemblyEntry> entries;

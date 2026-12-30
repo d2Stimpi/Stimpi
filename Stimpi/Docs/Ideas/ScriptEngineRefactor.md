@@ -1,6 +1,6 @@
 # ScriptEngine refactor: scene-owned script data
 
-Proposal, 30 December 2026, based on `main` at `2872949`. No engine code has been changed.
+Proposal, 30 December 2026, based on `main` at `2872949`. Sections 2 to 5 describe the code and design before the work started, section 6 has the status.
 
 Background: [ScriptEngine_Architecture.md](../ScriptEngine_Architecture.md) describes the current code. [ScriptEngine_Analysis.md](../ScriptEngine_Analysis.md) lists its known bugs; IDs such as M8 below refer to it.
 
@@ -255,23 +255,34 @@ Scripting/
 
 Each step should build, run and be committed on its own. Steps 1 to 4 prepare the code, 5 to 8 change the ownership, and 9 to 11 finish it.
 
+### Status
+
+Steps 1 to 9 are done on the branch `ScriptingRefactor`. Step 10 waits for the decision in section 7. Differences from the design in section 5:
+
+- `ScriptScope` only sets the scene. All scenes still share one domain, so the domain is not switched until step 10.
+- Replacing the domain when an asset DLL changes is already done, because a reload in the same domain keeps running the old code. It affects all scenes until step 10. A DLL that is not in use causes no reload.
+- If an *asset* DLL can't be read, the loaded version is kept. For core and client DLLs that still needs step 10: scripts are unavailable until the next good build, and their field values are kept.
+- `AppDomain` is a small class of its own, used by `ScriptDomain` and by the temporary domain of `ScriptCatalog`.
+- Asset DLLs can use types of core and client, but not of each other. No asset DLL does this today.
+- Renaming the misspelled functions (`RegisterFucntions`, `ScriptSeriaizer`, ...) is not done.
+
 ### Preparation
 
-- [ ] **1. Add safety tests.** The C# test runner in `Testing` already works. Add: spawn in `OnUpdate`, destroy an entity, play and stop twice, reload with field values kept, two scenes with the same entity ids. Some will fail today; mark them as known failures.
-- [ ] **2. Split the files, with no behaviour change.** Move the classes out of `ScriptEngine.cpp`, and split `ScriptGlue.cpp`. Keep renames of misspelled names in a separate commit.
-- [ ] **3. Add `InvokeChecked` and `GCHandle`.** One function for all `mono_runtime_invoke` calls that always catches and logs exceptions (M9). `GCHandle` is a move-only type that frees itself.
-- [ ] **4. Check assembly loads for null (M1).** Also free `fileData` on the error path of `LoadMonoAssembly`.
+- [x] **1. Add safety tests.** The C# test runner in `Testing` already works. Add: spawn in `OnUpdate`, destroy an entity, play and stop twice, reload with field values kept, two scenes with the same entity ids. Some will fail today; mark them as known failures.
+- [x] **2. Split the files, with no behaviour change.** Move the classes out of `ScriptEngine.cpp`, and split `ScriptGlue.cpp`. Keep renames of misspelled names in a separate commit.
+- [x] **3. Add `InvokeChecked` and `GCHandle`.** One function for all `mono_runtime_invoke` calls that always catches and logs exceptions (M9). `GCHandle` is a move-only type that frees itself.
+- [x] **4. Check assembly loads for null (M1).** Also free `fileData` on the error path of `LoadMonoAssembly`.
 
 ### Ownership
 
-- [ ] **5. Introduce `SceneScripts`.** Move the instance maps into it, still using one shared domain. `Scene` owns it. `ScriptEngine::OnScenePlay` and similar functions forward to it for now. Merge the maps into one collection with pending add and remove. **Fixes M8, H2 and M3.**
-- [ ] **6. Make it the only owner of instances.** Remove `m_ScriptInstance` from `ScriptComponent`, and update its serialization, `CopyEntity` and the inspector. Restore field values *before* `OnCreate`. **Fixes both open bugs in `KnownBugList.md`.**
-- [ ] **7. Add `ScriptScope`.** Replace the `GetActiveScene()` calls in the glue files. Remove `s_Data->m_Scene` and both `SceneManager` listeners.
-- [ ] **8. Introduce `ScriptDomain`.** Move the domain, assemblies, classes and component type maps into it. Still one domain, shared by all scenes through `shared_ptr`. On reload, destroy all instances before the domain unloads. **Fixes the GC handle bug.**
+- [x] **5. Introduce `SceneScripts`.** Move the instance maps into it, still using one shared domain. `Scene` owns it. `ScriptEngine::OnScenePlay` and similar functions forward to it for now. Merge the maps into one collection with pending add and remove. **Fixes M8, H2 and M3.**
+- [x] **6. Make it the only owner of instances.** Remove `m_ScriptInstance` from `ScriptComponent`, and update its serialization, `CopyEntity` and the inspector. Restore field values *before* `OnCreate`. **Fixes both open bugs in `KnownBugList.md`.**
+- [x] **7. Add `ScriptScope`.** Replace the `GetActiveScene()` calls in the glue files. Remove `s_Data->m_Scene` and both `SceneManager` listeners.
+- [x] **8. Introduce `ScriptDomain`.** Move the domain, assemblies, classes and component type maps into it. Still one domain, shared by all scenes through `shared_ptr`. On reload, destroy all instances before the domain unloads. **Fixes the GC handle bug.**
 
 ### Per-scene loading
 
-- [ ] **9. Add `ScriptCatalog`, and load asset DLLs on demand.** Point the inspector's class list at the catalog.
+- [x] **9. Add `ScriptCatalog`, and load asset DLLs on demand.** Point the inspector's class list at the catalog.
 - [ ] **10. Create one domain per scene.** This is a small change after step 8: `SceneScripts` asks for its own domain. Add selective reload, delayed file events and fallback to the old domain. Then remove the pool clearing from `DemoPlayer.OnCreate`, unless the web build still needs it (section 7). **Fixes asset script reload and the static leaks.**
 - [ ] **11. Replace the static `ScriptEngine` with `ScriptRuntime`.** `Application` owns it. Release the active scene and the prefab inspector's scene before it is destroyed. Delete `s_Data` and the forwarding functions.
 

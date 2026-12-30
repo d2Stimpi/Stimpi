@@ -219,13 +219,14 @@ namespace Stimpi
 		if (assetPath.extension() != ".dll")
 			return;
 
+		auto path = NormalizePath(assetPath);
 		if (IsAnyScenePlaying())
 		{
+			s_Data->m_Domain->RetryAssembly(path);	// Nothing of it is loaded, so it doesn't have to wait
 			s_Data->m_DeferreAsemblyReload = true;
 			return;
 		}
 
-		auto path = NormalizePath(assetPath);
 		if (!std::filesystem::exists(path))
 		{
 			s_Data->m_Catalog.Remove(path);
@@ -237,7 +238,7 @@ namespace Stimpi
 			return;
 		}
 
-		if (s_Data->m_Domain->UsesAssembly(path))
+		if (s_Data->m_Domain->UsesAssembly(path) || !s_Data->m_Domain->MatchesCatalog())
 		{
 			ReplaceDomain();
 		}

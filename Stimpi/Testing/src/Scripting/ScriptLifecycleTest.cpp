@@ -11,6 +11,9 @@
 #include <filesystem>
 #include <fstream>
 
+// The x64-NoDomain build can't reload scripts
+#define SKIP_WITHOUT_HOT_RELOAD()	if (!ST_SCRIPT_HOT_RELOAD) GTEST_SKIP() << "No hot reload in this build"
+
 namespace StimpiTest
 {
 	static std::string GetTempScenePath()
@@ -114,6 +117,8 @@ namespace StimpiTest
 
 	TEST_F(ScriptLifecycleTest, ReloadKeepsFieldValues)
 	{
+		SKIP_WITHOUT_HOT_RELOAD();
+
 		Entity owner = AddScript("ReferenceScript");
 		Entity target = m_Scene->CreateEntity("Target");
 		SetEntityField(owner, "Target", target);
@@ -135,6 +140,8 @@ namespace StimpiTest
 	// The file watcher can report a DLL that is still being written, and then once more when it is complete
 	TEST_F(ScriptLifecycleTest, FailedReloadKeepsFieldValues)
 	{
+		SKIP_WITHOUT_HOT_RELOAD();
+
 		Entity owner = AddScript("ReferenceScript");
 		Entity target = m_Scene->CreateEntity("Target");
 		SetEntityField(owner, "Target", target);
@@ -152,6 +159,8 @@ namespace StimpiTest
 
 	TEST_F(ScriptLifecycleTest, ReloadDoesNotLeakHandles)
 	{
+		SKIP_WITHOUT_HOT_RELOAD();
+
 		for (int i = 0; i < 10; i++)
 			AddScript("ReferenceScript");
 
@@ -164,26 +173,63 @@ namespace StimpiTest
 
 	TEST_F(ScriptLifecycleTest, AssetAssemblyIsLoadedOnFirstUse)
 	{
+		SKIP_WITHOUT_HOT_RELOAD();
+
 		ScriptEngine::ReloadAssembly();
-		auto domain = ScriptEngine::GetDomain().get();
+		std::weak_ptr<ScriptDomain> previousDomain = ScriptEngine::GetDomain();
 
 		// Listed for the inspector, but not loaded, so there is nothing to reload when it changes
 		auto& names = ScriptEngine::GetScriptClassNames();
 		EXPECT_NE(names.end(), std::find(names.begin(), names.end(), "StimpiTest.ReferenceScript"));
 		ScriptEngine::ReloadAssetAssembly(GetTestAssemblyPath());
-		EXPECT_EQ(domain, ScriptEngine::GetDomain().get());
+		EXPECT_FALSE(previousDomain.expired());
 
 		Entity owner = AddScript("ReferenceScript");
 		Entity target = m_Scene->CreateEntity("Target");
 		SetEntityField(owner, "Target", target);
-		std::weak_ptr<ScriptDomain> previousDomain = ScriptEngine::GetDomain();
 		ScriptEngine::ReloadAssetAssembly(GetTestAssemblyPath());
 		EXPECT_TRUE(previousDomain.expired());
 		EXPECT_EQ((uint32_t)target, GetEntityField(owner, "Target"));
 	}
 
+	// A class is first used while its DLL is half written, and again when the file is complete
+	TEST_F(ScriptLifecycleTest, FailedFirstUseIsRetriedWhilePlaying)
+	{
+		SKIP_WITHOUT_HOT_RELOAD();
+
+		ScriptEngine::ReloadAssembly();
+		m_Scene->OnScenePlay();
+		{
+			BrokenTestAssembly broken;
+			EXPECT_EQ(nullptr, GetInstance(AddScript("CountingScript")));
+		}
+		EXPECT_EQ(nullptr, GetInstance(AddScript("CountingScript")));
+
+		ScriptEngine::ReloadAssetAssembly(GetTestAssemblyPath());
+		EXPECT_NE(nullptr, GetInstance(AddScript("CountingScript")));
+		m_Scene->OnSceneStop();
+	}
+
+	TEST_F(ScriptLifecycleTest, CopyOfAnAssemblyIsSkipped)
+	{
+		SKIP_WITHOUT_HOT_RELOAD();
+
+		// Same assembly name as the client assembly
+		auto path = std::filesystem::temp_directory_path() / "StimpiTests" / "Sandbox-Script - Copy.dll";
+		std::filesystem::copy_file(ResourceManager::GetScriptsPath() / "Sandbox-Script.dll", path, std::filesystem::copy_options::overwrite_existing);
+		auto names = ScriptEngine::GetScriptClassNames();
+		std::weak_ptr<ScriptDomain> previousDomain = ScriptEngine::GetDomain();
+
+		ScriptEngine::ReloadAssetAssembly(path);
+		EXPECT_EQ(names, ScriptEngine::GetScriptClassNames());
+		EXPECT_FALSE(previousDomain.expired());
+		std::filesystem::remove(path);
+	}
+
 	TEST_F(ScriptLifecycleTest, BrokenAssetAssemblyKeepsThePreviousVersion)
 	{
+		SKIP_WITHOUT_HOT_RELOAD();
+
 		Entity entity = AddScript("CountingScript");
 		auto instance = GetInstance(entity).get();
 
@@ -194,6 +240,8 @@ namespace StimpiTest
 
 	TEST_F(ScriptLifecycleTest, AddedAssetAssemblyCreatesMissingInstances)
 	{
+		SKIP_WITHOUT_HOT_RELOAD();
+
 		Entity owner = AddScript("ReferenceScript");
 		Entity target = m_Scene->CreateEntity("Target");
 		SetEntityField(owner, "Target", target);
@@ -210,6 +258,8 @@ namespace StimpiTest
 
 	TEST_F(ScriptLifecycleTest, ReloadWaitsUntilTheSceneStops)
 	{
+		SKIP_WITHOUT_HOT_RELOAD();
+
 		Entity entity = AddScript("CountingScript");
 		std::weak_ptr<ScriptDomain> previousDomain = ScriptEngine::GetDomain();
 
@@ -227,6 +277,8 @@ namespace StimpiTest
 
 	TEST_F(ScriptLifecycleTest, ReloadIsAppliedAfterAPlayingSceneIsClosed)
 	{
+		SKIP_WITHOUT_HOT_RELOAD();
+
 		std::weak_ptr<ScriptDomain> previousDomain = ScriptEngine::GetDomain();
 		AddScript("CountingScript");
 		m_Scene->OnScenePlay();
@@ -583,6 +635,8 @@ namespace StimpiTest
 
 	TEST_F(ScriptLifecycleTest, ReloadKeepsFieldValuesInAllScenes)
 	{
+		SKIP_WITHOUT_HOT_RELOAD();
+
 		auto otherScene = std::make_unique<Scene>();
 		Entity owner = AddScript(otherScene.get(), "ReferenceScript");
 		Entity target = otherScene->CreateEntity("Target");

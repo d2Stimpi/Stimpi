@@ -10,6 +10,7 @@
 #include "Stimpi/Scripting/ScriptInstance.h"
 
 #include "mono/metadata/assembly.h"
+#include "mono/metadata/class.h"
 #include "mono/metadata/object.h"
 
 namespace Stimpi
@@ -49,6 +50,27 @@ namespace Stimpi
 
 		m_Assemblies[path] = assembly;
 		return assembly;
+	}
+
+	void ScriptDomain::RetryAssembly(const std::filesystem::path& path)
+	{
+		auto it = m_Assemblies.find(path);
+		if (it != m_Assemblies.end() && it->second == nullptr)
+			m_Assemblies.erase(it);
+	}
+
+	bool ScriptDomain::MatchesCatalog() const
+	{
+		for (auto& [fullName, scriptClass] : m_EntityClasses)
+		{
+			const std::filesystem::path* path = m_Catalog.FindAssembly(fullName);
+			auto it = path ? m_Assemblies.find(*path) : m_Assemblies.end();
+			if (it == m_Assemblies.end() || it->second == nullptr)
+				return false;
+			if (mono_assembly_get_image(it->second) != mono_class_get_image(scriptClass->GetMonoClass()))
+				return false;
+		}
+		return true;
 	}
 
 	std::shared_ptr<ScriptClass> ScriptDomain::FindEntityClass(const std::string& fullName)
