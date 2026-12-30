@@ -1,10 +1,12 @@
 #include "stpch.h"
 #include "Scripting/ScriptLifecycleTest.h"
 
+#include "Stimpi/Scene/ResourceManager.h"
 #include "Stimpi/Scene/SceneManager.h"
 #include "Stimpi/Scripting/ScriptEngine.h"
 
 #include <filesystem>
+#include <fstream>
 
 namespace StimpiTest
 {
@@ -71,6 +73,26 @@ namespace StimpiTest
 	{
 		// Entity.Create names the entity after its class
 		return (int)scene->FindAllEntitiesByName("StimpiTest." + className).size();
+	}
+
+	/* ======== Loading ======== */
+
+	TEST_F(ScriptLifecycleTest, InvalidAssembliesAreNotLoaded)
+	{
+		auto path = std::filesystem::temp_directory_path() / "StimpiInvalid.dll";
+		EXPECT_EQ(nullptr, ScriptEngine::LoadMonoAssembly((path.parent_path() / "StimpiMissing.dll").string()));
+
+		// Size of 0, a valid beginning cut off, and something else
+		std::ifstream coreFile(ResourceManager::GetScriptsPath() / "Stimpi-ScriptCore.dll", std::ios::binary);
+		std::string content((std::istreambuf_iterator<char>(coreFile)), std::istreambuf_iterator<char>());
+		ASSERT_FALSE(content.empty());
+
+		for (const std::string& invalid : { std::string(), content.substr(0, content.size() / 2), std::string("not a dll") })
+		{
+			std::ofstream(path, std::ios::binary) << invalid;
+			EXPECT_EQ(nullptr, ScriptEngine::LoadMonoAssembly(path.string())) << "size " << invalid.size();
+		}
+		std::filesystem::remove(path);
 	}
 
 	/* ======== Play and stop ======== */

@@ -137,25 +137,8 @@ namespace Stimpi
 		s_Data->m_PriorityEntityInstances.reserve(64);
 
 		InitMono();
-		LoadAssembly();
-
-		LoadAssetAssemblies();
-
-		MonoUtils::PrintAssemblyTypes(s_Data->m_CoreAssembly);
-		MonoUtils::PrintAssemblyTypes(s_Data->m_ClientAssembly);
-		LoadClassesFromAssembly(s_Data->m_CoreAssembly);
-		LoadClassesFromAssembly(s_Data->m_ClientAssembly);
-
-		/**
-		 * Load classes that are used internally for retrieving data from C#,
-		 * such as field Attributes.
-		 */
-		LoadInternalClasses();
-
-		s_Data->m_EntityClass = ScriptClass("Stimpi", "Entity", s_Data->m_CoreAssembly);
-
-		ScriptGlue::RegisterFucntions();
-		ScriptGlue::RegisterComponents();
+		ScriptGlue::RegisterFucntions();	// Once, Mono keeps them for every app domain
+		LoadScripts();
 		ScriptSeriaizer::RegisterSirializableTypes();
 
 		// Register Hot reload watcher
@@ -223,6 +206,38 @@ namespace Stimpi
 		s_Data = nullptr;
 	}
 
+	void ScriptEngine::LoadScripts()
+	{
+		LoadAssembly();
+
+		// Nothing works without the core assembly, scripts stay unavailable until the next successful reload
+		if (s_Data->m_CoreAssembly == nullptr)
+		{
+			ST_CORE_ERROR("[ScriptEngine] Failed to load {}, scripting is not available", s_CoreScriptName);
+			return;
+		}
+
+		// Classes used by the engine itself, ex: to read field attributes
+		LoadInternalClasses();
+		s_Data->m_EntityClass = ScriptClass("Stimpi", "Entity", s_Data->m_CoreAssembly);
+		ScriptGlue::RegisterComponents();
+
+		MonoUtils::PrintAssemblyTypes(s_Data->m_CoreAssembly);
+		LoadClassesFromAssembly(s_Data->m_CoreAssembly);
+
+		if (s_Data->m_ClientAssembly)
+		{
+			MonoUtils::PrintAssemblyTypes(s_Data->m_ClientAssembly);
+			LoadClassesFromAssembly(s_Data->m_ClientAssembly);
+		}
+		else
+		{
+			ST_CORE_ERROR("[ScriptEngine] Failed to load {}, its scripts are not available", s_ClientScriptName);
+		}
+
+		LoadAssetAssemblies();
+	}
+
 	void ScriptEngine::LoadAssembly()
 	{
 		// Create an App Domain
@@ -234,10 +249,10 @@ namespace Stimpi
 		ST_CORE_INFO("[ScriptEngine] This version of build does not support Hot Reload feature!");
 #endif 
 		s_Data->m_CoreAssembly = LoadMonoAssembly(GetCoreScriptPath().string());
-		s_Data->m_CoreAssemblyImage = mono_assembly_get_image(s_Data->m_CoreAssembly);
+		s_Data->m_CoreAssemblyImage = s_Data->m_CoreAssembly ? mono_assembly_get_image(s_Data->m_CoreAssembly) : nullptr;
 		// Load Client Assembly
 		s_Data->m_ClientAssembly = LoadMonoAssembly(GetClientScriptPath().string());
-		s_Data->m_ClientAssemblyImage = mono_assembly_get_image(s_Data->m_ClientAssembly);
+		s_Data->m_ClientAssemblyImage = s_Data->m_ClientAssembly ? mono_assembly_get_image(s_Data->m_ClientAssembly) : nullptr;
 	}
 
 
@@ -310,21 +325,7 @@ namespace Stimpi
 		MakeInstanceDataSnapshot();
 
 		UnloadAssembly();
-		LoadAssembly();
-
-		MonoUtils::PrintAssemblyTypes(s_Data->m_CoreAssembly);
-		MonoUtils::PrintAssemblyTypes(s_Data->m_ClientAssembly);
-		LoadClassesFromAssembly(s_Data->m_CoreAssembly);
-		LoadClassesFromAssembly(s_Data->m_ClientAssembly);
-
-		LoadInternalClasses();
-		LoadAssetAssemblies();
-
-		// Recreate base Entity ScpritClass because CoreAssembly changed
-		s_Data->m_EntityClass = ScriptClass("Stimpi", "Entity", s_Data->m_CoreAssembly);
-
-		ScriptGlue::RegisterFucntions();
-		ScriptGlue::RegisterComponents();
+		LoadScripts();
 
 		CreateScriptInstances();
 #else
@@ -336,13 +337,21 @@ namespace Stimpi
 	{
 		auto relativePath = std::filesystem::relative(assetPath, ResourceManager::GetAssetsPath());
 		std::string filenameStr = relativePath.filename().string();
+
+		// Keep the current version if the new one can't be loaded, ex: it is still being written
+		MonoAssembly* assembly = LoadMonoAssembly(assetPath.string());
+		if (assembly == nullptr)
+		{
+			ST_CORE_ERROR("[ScriptEngine] Failed to load assembly {}, skipping.", filenameStr);
+			return;
+		}
+
 		auto& assetAssembly = s_Data->m_AssetAssemblies[filenameStr];
-		
 		if (!assetAssembly) {
 			assetAssembly = std::make_shared<AssetAssembly>();
 		}
-		assetAssembly->m_Assembly = LoadMonoAssembly(assetPath.string());
-		assetAssembly->m_AssemblyImage = mono_assembly_get_image(assetAssembly->m_Assembly);
+		assetAssembly->m_Assembly = assembly;
+		assetAssembly->m_AssemblyImage = mono_assembly_get_image(assembly);
 
 		LoadClassesFromAssetAssembly(assetAssembly.get());
 	}
@@ -588,24 +597,23 @@ namespace Stimpi
 		return loadedAssembly;
 #else
 		uint32_t fileSize = 0;
-		char* fileData = FileSystem::ReadBytes(assemblyPath, &fileSize);
+		std::unique_ptr<char[]> fileData(FileSystem::ReadBytes(assemblyPath, &fileSize));
+		if (fileData == nullptr)
+			return nullptr;
 
 		// NOTE: We can't use this image for anything other than loading the assembly because this image doesn't have a reference to the assembly
 		MonoImageOpenStatus status;
-		MonoImage* image = mono_image_open_from_data_full(fileData, fileSize, 1, &status, 0);
+		MonoImage* image = mono_image_open_from_data_full(fileData.get(), fileSize, 1, &status, 0);
 
-		if (status != MONO_IMAGE_OK)
+		if (image == nullptr || status != MONO_IMAGE_OK)
 		{
 			const char* errorMessage = mono_image_strerror(status);
-			ST_CORE_ERROR("LoadCSharpAssembly error: {}", errorMessage);
+			ST_CORE_ERROR("Failed to load script assembly {}: {}", assemblyPath, errorMessage);
 			return nullptr;
 		}
 
 		MonoAssembly* assembly = mono_assembly_load_from_full(image, assemblyPath.c_str(), &status, 0);
 		mono_image_close(image);
-
-		// Don't forget to free the file data
-		delete[] fileData;
 
 		return assembly;
 #endif

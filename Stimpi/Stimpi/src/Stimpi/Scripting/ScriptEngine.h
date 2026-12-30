@@ -47,6 +47,7 @@ namespace Stimpi
 		static void Init();
 		static void Shutdown();
 
+		static void LoadScripts();	// All script assemblies and their classes, in a new app domain
 		static void LoadAssembly();
 		static void LoadAssetAssemblies();
 		static void UnloadAssembly();
@@ -106,6 +107,7 @@ namespace Stimpi
 		static MonoReflectionType* GetMonoReflectionType(MonoType* type);
 		static MonoString* CreateMonoString(const std::string& str);
 		static std::string GetStringFromMonoString(MonoString* monoString);
+		// Returns nullptr if the file is missing or not a valid assembly
 		static MonoAssembly* LoadMonoAssembly(const std::string& assemblyPath);
 		// Name includes the namespace and class, for example "Stimpi.InternalCalls::Entity_Remove"
 		static void AddInternalCall(const std::string& name, const void* function);
