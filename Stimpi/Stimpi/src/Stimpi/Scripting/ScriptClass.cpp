@@ -16,7 +16,7 @@ namespace Stimpi
 	ScriptClass::ScriptClass(const std::string& namespaceName, const std::string& className, MonoAssembly* monoAssembly)
 		: m_Namespace(namespaceName), m_Name(className)
 	{
-		m_Class = ScriptEngine::GetClassInAssembly(monoAssembly, namespaceName.c_str(), className.c_str());
+		m_Class = MonoUtils::FindClass(monoAssembly, namespaceName, className);
 		ST_CORE_ASSERT(!m_Class);
 
 		LoadFields();

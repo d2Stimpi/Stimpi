@@ -4,6 +4,8 @@
 #include "Stimpi/Scripting/MonoTypes.h"
 #include "Stimpi/Scripting/ScriptObject.h"
 
+#include <filesystem>
+
 // Set to true to log loaded types, fields and methods
 #define SCRIPTENGINE_DBG	(false)
 
@@ -18,13 +20,18 @@ namespace Stimpi
 		PUBLIC = (1 << 3)
 	};
 
-	class MonoUtils
+	class ST_API MonoUtils
 	{
 	public:
 		static void PrintAssemblyTypes(MonoAssembly* assembly);
 		static std::string MonoStringToUTF8(MonoString* monoString);
 		static uint8_t GetFieldAccessibility(MonoClassField* field);
 		static FieldType GetFieldTypeFromMonoType(uint32_t monoType);
+
+		// Loads the assembly into the current domain. Returns nullptr if the file is missing or not a valid assembly
+		static MonoAssembly* LoadAssembly(const std::filesystem::path& assemblyPath);
+		static MonoClass* FindClass(MonoAssembly* assembly, const std::string& namespaceName, const std::string& className);
+		static std::vector<MonoClass*> GetDerivedClasses(MonoAssembly* assembly, MonoClass* baseClass);
 
 		// All calls into C# go through here. An exception thrown by the method is logged, and false is returned.
 		// instance is null for static methods, outResult is only set on success.

@@ -304,6 +304,9 @@
     <ClInclude Include="src\Stimpi\Scene\Utils\SceneUtils.h">
       <Filter>Stimpi\Scene\Utils</Filter>
     </ClInclude>
+    <ClInclude Include="src\Stimpi\Scripting\AppDomain.h">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClInclude>
     <ClInclude Include="src\Stimpi\Scripting\GCHandle.h">
       <Filter>Stimpi\Scripting</Filter>
     </ClInclude>
@@ -320,6 +323,9 @@
       <Filter>Stimpi\Scripting</Filter>
     </ClInclude>
     <ClInclude Include="src\Stimpi\Scripting\ScriptClass.h">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Scripting\ScriptDomain.h">
       <Filter>Stimpi\Scripting</Filter>
     </ClInclude>
     <ClInclude Include="src\Stimpi\Scripting\ScriptEngine.h">
@@ -601,6 +607,9 @@
     <ClCompile Include="src\Stimpi\Scene\Utils\SceneUtils.cpp">
       <Filter>Stimpi\Scene\Utils</Filter>
     </ClCompile>
+    <ClCompile Include="src\Stimpi\Scripting\AppDomain.cpp">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClCompile>
     <ClCompile Include="src\Stimpi\Scripting\GCHandle.cpp">
       <Filter>Stimpi\Scripting</Filter>
     </ClCompile>
@@ -626,6 +635,9 @@
       <Filter>Stimpi\Scripting</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Scripting\ScriptClass.cpp">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Scripting\ScriptDomain.cpp">
       <Filter>Stimpi\Scripting</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Scripting\ScriptEngine.cpp">

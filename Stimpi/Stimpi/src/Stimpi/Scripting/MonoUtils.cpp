@@ -3,9 +3,11 @@
 
 #include "Stimpi/Log.h"
 #include "Stimpi/Scripting/GCHandle.h"
+#include "Stimpi/Utils/SystemUtils.h"
 
 #include "mono/metadata/appdomain.h"
 #include "mono/metadata/assembly.h"
+#include "mono/metadata/loader.h"
 #include "mono/metadata/attrdefs.h"
 #include "mono/metadata/class.h"
 #include "mono/metadata/image.h"
@@ -198,5 +200,73 @@ namespace Stimpi
 		}
 
 		return FieldType::UNKNOWN;
+	}
+
+	MonoAssembly* MonoUtils::LoadAssembly(const std::filesystem::path& assemblyPath)
+	{
+#ifdef ST_PLATFORM_WEB
+		// The script DLLs are part of the .NET app (see StimpiWeb.csproj). Loading them from bytes would create
+		// a second copy of their types, and aborts the runtime in AOT builds
+		std::string assemblyName = assemblyPath.stem().string();
+		MonoImageOpenStatus loadStatus = MONO_IMAGE_OK;
+		MonoAssemblyName* monoName = mono_assembly_name_new(assemblyName.c_str());
+		MonoAssembly* loadedAssembly = mono_assembly_load(monoName, nullptr, &loadStatus);
+		mono_assembly_name_free(monoName);
+
+		if (loadedAssembly == nullptr)
+			ST_CORE_ERROR("Failed to load script assembly {}, is it referenced in StimpiWeb.csproj?", assemblyName);
+
+		return loadedAssembly;
+#else
+		uint32_t fileSize = 0;
+		std::unique_ptr<char[]> fileData(FileSystem::ReadBytes(assemblyPath.string(), &fileSize));
+		if (fileData == nullptr)
+			return nullptr;
+
+		// NOTE: We can't use this image for anything other than loading the assembly because this image doesn't have a reference to the assembly
+		MonoImageOpenStatus status;
+		MonoImage* image = mono_image_open_from_data_full(fileData.get(), fileSize, 1, &status, 0);
+
+		if (image == nullptr || status != MONO_IMAGE_OK)
+		{
+			const char* errorMessage = mono_image_strerror(status);
+			ST_CORE_ERROR("Failed to load script assembly {}: {}", assemblyPath.string(), errorMessage);
+			return nullptr;
+		}
+
+		MonoAssembly* assembly = mono_assembly_load_from_full(image, assemblyPath.string().c_str(), &status, 0);
+		mono_image_close(image);
+
+		return assembly;
+#endif
+	}
+
+	MonoClass* MonoUtils::FindClass(MonoAssembly* assembly, const std::string& namespaceName, const std::string& className)
+	{
+		return mono_class_from_name(mono_assembly_get_image(assembly), namespaceName.c_str(), className.c_str());
+	}
+
+	std::vector<MonoClass*> MonoUtils::GetDerivedClasses(MonoAssembly* assembly, MonoClass* baseClass)
+	{
+		std::vector<MonoClass*> classes;
+
+		MonoImage* image = mono_assembly_get_image(assembly);
+		const MonoTableInfo* typeDefinitionsTable = mono_image_get_table_info(image, MONO_TABLE_TYPEDEF);
+		int32_t numTypes = mono_table_info_get_rows(typeDefinitionsTable);
+		for (int32_t i = 0; i < numTypes; i++)
+		{
+			uint32_t cols[MONO_TYPEDEF_SIZE];
+			mono_metadata_decode_row(typeDefinitionsTable, i, cols, MONO_TYPEDEF_SIZE);
+
+			const char* nameSpace = mono_metadata_string_heap(image, cols[MONO_TYPEDEF_NAMESPACE]);
+			const char* name = mono_metadata_string_heap(image, cols[MONO_TYPEDEF_NAME]);
+
+			// Nested classes are not found by name, they can't be used as scripts
+			MonoClass* monoClass = mono_class_from_name(image, nameSpace, name);
+			if (monoClass && monoClass != baseClass && mono_class_is_subclass_of(monoClass, baseClass, false))
+				classes.push_back(monoClass);
+		}
+
+		return classes;
 	}
 }

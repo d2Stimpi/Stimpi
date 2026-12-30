@@ -7,6 +7,7 @@
 namespace Stimpi
 {
 	class Scene;
+	class ScriptDomain;
 	class ScriptInstance;
 
 	/**
@@ -60,6 +61,8 @@ namespace Stimpi
 		Scene* m_Scene;
 		bool m_Playing = false;
 
+		// Set while there are instances. Declared first, so that they are destroyed before the domain is unloaded
+		std::shared_ptr<ScriptDomain> m_Domain;
 		std::unordered_map<uint32_t, std::shared_ptr<ScriptInstance>> m_Instances;	// by entity ID
 		std::vector<UpdateEntry> m_UpdateList;	// Sorted by ScriptOrder, then by creation
 		std::vector<UpdateEntry> m_NewEntries;	// Not in m_UpdateList yet

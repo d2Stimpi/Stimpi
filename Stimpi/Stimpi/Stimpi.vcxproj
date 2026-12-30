@@ -399,12 +399,14 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClInclude Include="src\Stimpi\Scene\SceneSerializer.h" />
     <ClInclude Include="src\Stimpi\Scene\ScriptableEntity.h" />
     <ClInclude Include="src\Stimpi\Scene\Utils\SceneUtils.h" />
+    <ClInclude Include="src\Stimpi\Scripting\AppDomain.h" />
     <ClInclude Include="src\Stimpi\Scripting\GCHandle.h" />
     <ClInclude Include="src\Stimpi\Scripting\Glue\Glue.h" />
     <ClInclude Include="src\Stimpi\Scripting\MonoTypes.h" />
     <ClInclude Include="src\Stimpi\Scripting\MonoUtils.h" />
     <ClInclude Include="src\Stimpi\Scripting\SceneScripts.h" />
     <ClInclude Include="src\Stimpi\Scripting\ScriptClass.h" />
+    <ClInclude Include="src\Stimpi\Scripting\ScriptDomain.h" />
     <ClInclude Include="src\Stimpi\Scripting\ScriptEngine.h" />
     <ClInclude Include="src\Stimpi\Scripting\ScriptGlue.h" />
     <ClInclude Include="src\Stimpi\Scripting\ScriptGlueTypes.h" />
@@ -500,6 +502,7 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClCompile Include="src\Stimpi\Scene\SceneManager.cpp" />
     <ClCompile Include="src\Stimpi\Scene\SceneSerializer.cpp" />
     <ClCompile Include="src\Stimpi\Scene\Utils\SceneUtils.cpp" />
+    <ClCompile Include="src\Stimpi\Scripting\AppDomain.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\GCHandle.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\Glue\ContainersGlue.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\Glue\EntityGlue.cpp" />
@@ -509,6 +512,7 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClCompile Include="src\Stimpi\Scripting\MonoUtils.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\SceneScripts.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\ScriptClass.cpp" />
+    <ClCompile Include="src\Stimpi\Scripting\ScriptDomain.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\ScriptEngine.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\ScriptGlue.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\ScriptInstance.cpp" />

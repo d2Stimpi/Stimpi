@@ -6,6 +6,7 @@
 #include "Stimpi/Debug/Statistics.h"
 #include "Stimpi/Scene/Component.h"
 #include "Stimpi/Scene/Scene.h"
+#include "Stimpi/Scripting/ScriptDomain.h"
 #include "Stimpi/Scripting/ScriptEngine.h"
 #include "Stimpi/Scripting/ScriptInstance.h"
 #include "Stimpi/Scripting/ScriptSerializer.h"
@@ -29,7 +30,8 @@ namespace Stimpi
 
 		// Copy, scripts can add and remove components
 		const ScriptComponent component = entity.GetComponent<ScriptComponent>();
-		auto scriptClass = ScriptEngine::GetScriptClassByName(component.m_ScriptName);
+		m_Domain = ScriptEngine::GetDomain();
+		auto scriptClass = m_Domain ? m_Domain->FindEntityClass(component.m_ScriptName) : nullptr;
 		if (scriptClass == nullptr)
 		{
 			ST_CORE_ERROR("[SceneScripts] Failed to create a script instance, invalid class name: {}", component.m_ScriptName);
@@ -119,6 +121,7 @@ namespace Stimpi
 			SaveFields(item.second->GetEntity());
 
 		m_Instances.clear();
+		m_Domain.reset();
 		m_UpdateListChanged = true;
 	}
 

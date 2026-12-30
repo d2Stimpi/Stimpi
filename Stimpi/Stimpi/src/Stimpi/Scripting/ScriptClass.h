@@ -34,6 +34,7 @@ namespace Stimpi
 		// Same as above, for methods that return a string
 		bool InvokeMethod(MonoObject* instance, MonoMethod* method, void** params, std::string& outValue);
 
+		MonoClass* GetMonoClass() const { return m_Class; }
 		std::string GetFullName() { return fmt::format("{}.{}", m_Namespace, m_Name); }
 		std::string& GetNamespace() { return m_Namespace; }
 		std::string& GetName() { return m_Name; }

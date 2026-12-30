@@ -16,29 +16,33 @@ namespace Stimpi
 {
 	/* ======== Component ======== */
 
-	static std::unordered_map<MonoType*, std::function<bool(Entity)>> s_EntityHasComponentFucntions;
-	static std::unordered_map<MonoType*, std::function<void(Entity)>> s_EntityAddComponentFucntions;
-	static std::unordered_map<MonoType*, std::function<void(Entity)>> s_EntityRemoveComponentFucntions;
-
 	/* Components */
 	template <typename TComponent>
-	static void RegisterComponent()
+	static void RegisterComponent(MonoImage* coreImage, ComponentTypeMap& componentTypes)
 	{
 		std::string_view componentName = GetShortTypeName<TComponent>();
 		std::string managedName = fmt::format("Stimpi.{}", componentName);
 
-		MonoType* monoType = mono_reflection_type_from_name(managedName.data(), ScriptEngine::GetCoreAssemblyImage());
+		MonoType* monoType = mono_reflection_type_from_name(managedName.data(), coreImage);
 		if (monoType != nullptr)
 		{
-			s_EntityHasComponentFucntions[monoType] = [](Entity entity) { return entity.HasComponent<TComponent>(); };
-			s_EntityAddComponentFucntions[monoType] = [](Entity entity) { entity.AddComponent<TComponent>(); };
-			s_EntityRemoveComponentFucntions[monoType] = [](Entity entity) { entity.RemoveComponent<TComponent>(); };
+			componentTypes[monoType] = {
+				[](Entity entity) { return entity.HasComponent<TComponent>(); },
+				[](Entity entity) { entity.AddComponent<TComponent>(); },
+				[](Entity entity) { entity.RemoveComponent<TComponent>(); }
+			};
 		}
 		else
 		{
 			ST_CORE_TRACE("{} not registerd - not found in C#", managedName);
 		}
+	}
 
+	static const ComponentFunctions* FindComponentFunctions(MonoReflectionType* componentType)
+	{
+		auto functions = ScriptEngine::GetDomain()->FindComponent(mono_reflection_type_get_type(componentType));
+		ST_CORE_ASSERT_MSG(functions == nullptr, "Component not registerd");
+		return functions;
 	}
 
 	static bool Entity_HasComponent(uint32_t entityID, MonoReflectionType* componentType)
@@ -48,23 +52,19 @@ namespace Stimpi
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
 
-		MonoType* managedType = mono_reflection_type_get_type(componentType);
-		ST_CORE_ASSERT_MSG(s_EntityHasComponentFucntions.find(managedType) == s_EntityHasComponentFucntions.end(), "Component not registerd");
-		return s_EntityHasComponentFucntions.at(managedType)(entity);
+		return FindComponentFunctions(componentType)->m_Has(entity);
 	}
 
 	static bool Entity_AddComponent(uint32_t entityID, MonoReflectionType* componentType)
 	{
-
 		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
 
-		MonoType* managedType = mono_reflection_type_get_type(componentType);
-		ST_CORE_ASSERT_MSG(s_EntityHasComponentFucntions.find(managedType) == s_EntityHasComponentFucntions.end(), "Component not registerd");
-		s_EntityAddComponentFucntions.at(managedType)(entity);
-		return s_EntityHasComponentFucntions.at(managedType)(entity);
+		auto functions = FindComponentFunctions(componentType);
+		functions->m_Add(entity);
+		return functions->m_Has(entity);
 	}
 
 	static bool Entity_RemoveComponent(uint32_t entityID, MonoReflectionType* componentType)
@@ -74,10 +74,9 @@ namespace Stimpi
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
 
-		MonoType* managedType = mono_reflection_type_get_type(componentType);
-		ST_CORE_ASSERT_MSG(s_EntityHasComponentFucntions.find(managedType) == s_EntityHasComponentFucntions.end(), "Component not registerd");
-		s_EntityRemoveComponentFucntions.at(managedType)(entity);
-		return !s_EntityHasComponentFucntions.at(managedType)(entity);
+		auto functions = FindComponentFunctions(componentType);
+		functions->m_Remove(entity);
+		return !functions->m_Has(entity);
 	}
 
 	MonoArray* CreateEntityArray(const std::vector<Entity>& entities)
@@ -246,16 +245,16 @@ namespace Stimpi
 		ST_ADD_INTERNAL_CALL(TagComponent_GetString);
 	}
 
-	void ScriptGlue::RegisterComponents()
+	void ScriptGlue::RegisterComponents(MonoImage* coreImage, ComponentTypeMap& componentTypes)
 	{
-		RegisterComponent<TagComponent>();
-		RegisterComponent<QuadComponent>();
-		RegisterComponent<CircleComponent>();
-		RegisterComponent<SpriteComponent>();
-		RegisterComponent<SortingGroupComponent>();
-		RegisterComponent<CameraComponent>();
-		RegisterComponent<RigidBody2DComponent>();
-		RegisterComponent<BoxCollider2DComponent>();
-		RegisterComponent<AnimatedSpriteComponent>();
+		RegisterComponent<TagComponent>(coreImage, componentTypes);
+		RegisterComponent<QuadComponent>(coreImage, componentTypes);
+		RegisterComponent<CircleComponent>(coreImage, componentTypes);
+		RegisterComponent<SpriteComponent>(coreImage, componentTypes);
+		RegisterComponent<SortingGroupComponent>(coreImage, componentTypes);
+		RegisterComponent<CameraComponent>(coreImage, componentTypes);
+		RegisterComponent<RigidBody2DComponent>(coreImage, componentTypes);
+		RegisterComponent<BoxCollider2DComponent>(coreImage, componentTypes);
+		RegisterComponent<AnimatedSpriteComponent>(coreImage, componentTypes);
 	}
 }

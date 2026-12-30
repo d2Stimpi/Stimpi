@@ -218,10 +218,7 @@ namespace Stimpi
 
 				if (ImGui::MenuItem("Test Custom Script"))
 				{
-					ScriptEngine::LoadCustomClassesFromCoreAssembly({ 
-						{ "Stimpi", "ClassCompiler" }
-					});
-					auto scriptClass = ScriptEngine::GetClassByClassIdentifier({ "Stimpi", "ClassCompiler" });
+					auto scriptClass = ScriptEngine::GetClass("Stimpi", "ClassCompiler");
 					if (scriptClass)
 					{
 						auto scriptInstance = ScriptInstance(scriptClass);
@@ -244,10 +241,7 @@ namespace Stimpi
 						ST_CORE_INFO("Field {}, serializable: {}", field->GetName(), field->IsSerializable());
 					}*/
 
-					ScriptEngine::LoadCustomClassesFromCoreAssembly({
-						{ "Stimpi", "AttributeLookup" }
-						});
-					auto scriptClass = ScriptEngine::GetClassByClassIdentifier({ "Stimpi", "AttributeLookup" });
+					auto scriptClass = ScriptEngine::GetClass("Stimpi", "AttributeLookup");
 					if (scriptClass)
 					{
 						auto scriptInstance = ScriptInstance(scriptClass);

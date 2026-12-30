@@ -4,6 +4,7 @@
 
 #include "Stimpi/Scene/ResourceManager.h"
 #include "Stimpi/Scene/SceneManager.h"
+#include "Stimpi/Scripting/MonoUtils.h"
 #include "Stimpi/Scripting/SceneScripts.h"
 #include "Stimpi/Scripting/ScriptEngine.h"
 
@@ -86,7 +87,7 @@ namespace StimpiTest
 	TEST_F(ScriptLifecycleTest, InvalidAssembliesAreNotLoaded)
 	{
 		auto path = std::filesystem::temp_directory_path() / "StimpiInvalid.dll";
-		EXPECT_EQ(nullptr, ScriptEngine::LoadMonoAssembly((path.parent_path() / "StimpiMissing.dll").string()));
+		EXPECT_EQ(nullptr, MonoUtils::LoadAssembly(path.parent_path() / "StimpiMissing.dll"));
 
 		// Size of 0, a valid beginning cut off, and something else
 		std::string content = ReadFile(ResourceManager::GetScriptsPath() / "Stimpi-ScriptCore.dll");
@@ -95,7 +96,7 @@ namespace StimpiTest
 		for (const std::string& invalid : { std::string(), content.substr(0, content.size() / 2), std::string("not a dll") })
 		{
 			WriteFile(path, invalid);
-			EXPECT_EQ(nullptr, ScriptEngine::LoadMonoAssembly(path.string())) << "size " << invalid.size();
+			EXPECT_EQ(nullptr, MonoUtils::LoadAssembly(path)) << "size " << invalid.size();
 		}
 		std::filesystem::remove(path);
 	}
@@ -107,7 +108,9 @@ namespace StimpiTest
 		SetEntityField(owner, "Target", target);
 		auto previous = GetInstance(owner)->GetScriptClass();
 
+		std::weak_ptr<ScriptDomain> previousDomain = ScriptEngine::GetDomain();
 		ScriptEngine::ReloadAssembly();
+		EXPECT_TRUE(previousDomain.expired());
 
 		ASSERT_NE(nullptr, GetInstance(owner));
 		EXPECT_NE(previous, GetInstance(owner)->GetScriptClass());
