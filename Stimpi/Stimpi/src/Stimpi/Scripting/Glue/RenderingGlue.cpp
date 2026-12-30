@@ -6,9 +6,10 @@
 #include "Stimpi/Core/Project.h"
 #include "Stimpi/Scene/Component.h"
 #include "Stimpi/Scene/EntityManager.h"
-#include "Stimpi/Scene/SceneManager.h"
+#include "Stimpi/Scene/Scene.h"
 #include "Stimpi/Scene/Utils/SceneUtils.h"
 #include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptScope.h"
 
 namespace Stimpi
 {
@@ -17,7 +18,7 @@ namespace Stimpi
 	static bool QuadComponent_GetPosition(uint32_t entityID, glm::vec2* outPosition)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -35,7 +36,7 @@ namespace Stimpi
 	static bool QuadComponent_SetPosition(uint32_t entityID, glm::vec2* position)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -54,7 +55,7 @@ namespace Stimpi
 	static bool QuadComponent_GetSize(uint32_t entityID, glm::vec2* outSize)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -71,7 +72,7 @@ namespace Stimpi
 	static bool QuadComponent_SetSize(uint32_t entityID, glm::vec2* size)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -89,7 +90,7 @@ namespace Stimpi
 	static bool QuadComponent_GetRotation(uint32_t entityID, float* outRotation)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -106,7 +107,7 @@ namespace Stimpi
 	static bool QuadComponent_SetRotation(uint32_t entityID, float* rotation)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -126,7 +127,7 @@ namespace Stimpi
 	static bool SpriteComponent_GetColor(uint32_t entityID, glm::vec4* outColor)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -143,7 +144,7 @@ namespace Stimpi
 	static bool SpriteComponent_SetColor(uint32_t entityID, glm::vec4* color)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -161,7 +162,7 @@ namespace Stimpi
 	static bool SpriteComponent_SetDisable(uint32_t entityID, bool disable)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -181,7 +182,7 @@ namespace Stimpi
 	static bool SortingGroupComponent_GetSortingLayerName(uint32_t entityID, MonoString** outLayerName)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -199,7 +200,7 @@ namespace Stimpi
 	static bool SortingGroupComponent_SetSortingLayerName(uint32_t entityID, MonoString* layerName)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -227,7 +228,7 @@ namespace Stimpi
 	static bool AnimatedSpriteComponent_IsAnimationSet(uint32_t entityID, bool* isSet)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -245,7 +246,7 @@ namespace Stimpi
 	static bool AnimatedSpriteComponent_AnimStart(uint32_t entityID)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -266,7 +267,7 @@ namespace Stimpi
 	static bool AnimatedSpriteComponent_AnimPause(uint32_t entityID)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -287,7 +288,7 @@ namespace Stimpi
 	static bool AnimatedSpriteComponent_AnimStop(uint32_t entityID)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -308,7 +309,7 @@ namespace Stimpi
 	static bool AnimatedSpriteComponent_GetAnimState(uint32_t entityID, int* outState)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -329,7 +330,7 @@ namespace Stimpi
 	static bool AnimatedSpriteComponent_Play(uint32_t entityID, MonoString* animationName)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -350,7 +351,7 @@ namespace Stimpi
 	static bool AnimatedSpriteComponent_PlayIndex(uint32_t entityID, int index)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -369,7 +370,7 @@ namespace Stimpi
 	static bool AnimatedSpriteComponent_Stop(uint32_t entityID)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -387,7 +388,7 @@ namespace Stimpi
 	static bool AnimatedSpriteComponent_Pause(uint32_t entityID)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -405,7 +406,7 @@ namespace Stimpi
 	static bool AnimatedSpriteComponent_AddAnimation(uint32_t entityID, MonoString* assetName)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -429,7 +430,7 @@ namespace Stimpi
 	static bool AnimatedSpriteComponent_GetLooping(uint32_t entityID, bool* looping)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -447,7 +448,7 @@ namespace Stimpi
 	static bool AnimatedSpriteComponent_SetLooping(uint32_t entityID, bool looping)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -465,7 +466,7 @@ namespace Stimpi
 	static bool AnimatedSpriteComponent_IsPlaying(uint32_t entityID, MonoString* animationName, bool* isPlaying)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -491,7 +492,7 @@ namespace Stimpi
 	static bool AnimatedSpriteComponent_GetWrapMode(uint32_t entityID, int* outWrapeMode)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -510,7 +511,7 @@ namespace Stimpi
 	static bool AnimatedSpriteComponent_SetWrapMode(uint32_t entityID, int wrapeMode)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -529,7 +530,7 @@ namespace Stimpi
 	static bool AnimatedSpriteComponent_GetPlaybackSpeed(uint32_t entityID, float* playbackSpeed)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -551,7 +552,7 @@ namespace Stimpi
 	static bool AnimatedSpriteComponent_SetPlaybackSpeed(uint32_t entityID, float playbackSpeed)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -570,7 +571,7 @@ namespace Stimpi
 	static bool AnimatedSpriteComponent_SetMaterial(uint32_t entityID, MonoString* materialName)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -590,7 +591,7 @@ namespace Stimpi
 	static bool AnimatedSpriteComponent_GetUseCustomMaterial(uint32_t entityID, bool* useCustomMaterial)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -608,7 +609,7 @@ namespace Stimpi
 	static bool AnimatedSpriteComponent_SetUseCustomMaterial(uint32_t entityID, bool useCustomMaterial)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -628,7 +629,7 @@ namespace Stimpi
 	static bool CameraComponent_GetIsMain(uint32_t entityID, bool* isMain)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -646,7 +647,7 @@ namespace Stimpi
 	static bool CameraComponent_SetIsMain(uint32_t entityID, bool isMain)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -666,7 +667,7 @@ namespace Stimpi
 	static bool CameraComponent_GetZoom(uint32_t entityID, float* zoom)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -685,7 +686,7 @@ namespace Stimpi
 	static bool CameraComponent_SetZoom(uint32_t entityID, float zoom)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);

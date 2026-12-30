@@ -4,6 +4,7 @@
 #include "Stimpi/Scene/Scene.h"
 #include "Stimpi/Scene/SceneManager.h"
 #include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptScope.h"
 
 #include <SDL.h>
 #include <gtest/gtest.h>
@@ -32,7 +33,7 @@ namespace StimpiTest
 
 	static uint32_t TestScene_CreateEntity(MonoString* name)
 	{
-		return SceneManager::Instance()->GetActiveScene()->CreateEntity(ScriptEngine::GetStringFromMonoString(name));
+		return ScriptScope::GetScene()->CreateEntity(ScriptEngine::GetStringFromMonoString(name));
 	}
 
 	/* Tests */
@@ -49,7 +50,7 @@ namespace StimpiTest
 	public:
 		CSharpTest(const std::string& testName) : m_TestName(testName) {}
 
-		// Script calls use the active scene, give each test an empty one
+		// Give each test an empty scene
 		void SetUp() override
 		{
 			SceneManager::Instance()->NewScene();
@@ -57,6 +58,7 @@ namespace StimpiTest
 
 		void TestBody() override
 		{
+			ScriptScope scope(SceneManager::Instance()->GetActiveScene());
 			void* params[] = { ScriptEngine::CreateMonoString(m_TestName) };
 			std::string error;
 			ASSERT_TRUE(InvokeTestRunner("Run", 1, params, error)) << "TestRunner.Run failed";

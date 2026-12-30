@@ -39,6 +39,7 @@ namespace Stimpi
 	};
 
 	struct AssetAssembly;
+	class SceneScripts;
 
 	class ST_API ScriptEngine
 	{
@@ -77,8 +78,12 @@ namespace Stimpi
 		static MonoImage* GetCoreAssemblyImage();
 		static MonoDomain* GetAppDomain();
 
-		// A new app domain may be needed after the scene stopped, if the scripts changed while it was running
+		// Reloads the scripts if they changed while a scene was playing
 		static void OnSceneStop();
+
+		// Called by SceneScripts, instances of all scenes are created again on a reload
+		static void AddSceneScripts(SceneScripts* sceneScripts);
+		static void RemoveSceneScripts(SceneScripts* sceneScripts);
 
 		// Instance of a class that doesn't belong to an Entity
 		static std::shared_ptr<ScriptInstance> CreateScriptInstance(const std::string& className);
@@ -106,6 +111,8 @@ namespace Stimpi
 		static uint32_t GetGCHandleCount();
 
 	private:
+		static bool IsAnyScenePlaying();
+
 		static void InitMono();
 		static void ShutdownMono();
 

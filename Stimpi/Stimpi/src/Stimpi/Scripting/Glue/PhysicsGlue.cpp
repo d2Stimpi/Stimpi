@@ -4,10 +4,11 @@
 #include "Stimpi/Log.h"
 #include "Stimpi/Scene/Component.h"
 #include "Stimpi/Scene/EntityManager.h"
-#include "Stimpi/Scene/SceneManager.h"
+#include "Stimpi/Scene/Scene.h"
 #include "Stimpi/Scripting/GCHandle.h"
 #include "Stimpi/Scripting/MonoUtils.h"
 #include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptScope.h"
 
 #include "box2d/b2_body.h"
 #include "box2d/b2_math.h"
@@ -19,7 +20,7 @@ namespace Stimpi
 	static bool RigidBody2DComponent_GetRigidBodyType(uint32_t entityID, int* outType)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -36,7 +37,7 @@ namespace Stimpi
 	static bool RigidBody2DComponent_SetRigidBodyType(uint32_t entityID, int type)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -54,7 +55,7 @@ namespace Stimpi
 	static bool RigidBody2DComponent_GetFixedRotation(uint32_t entityID, bool* outFixedRotation)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -71,7 +72,7 @@ namespace Stimpi
 	static bool RigidBody2DComponent_SetFixedRotation(uint32_t entityID, bool fixedRotation)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -89,7 +90,7 @@ namespace Stimpi
 	static bool RigidBody2DComponent_GetTransform(uint32_t entityID, glm::vec2* outPosition, float* outAngle)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -111,7 +112,7 @@ namespace Stimpi
 	bool RigidBody2DComponent_SetTransform(uint32_t entityID, glm::vec2* position, float angle)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -128,7 +129,7 @@ namespace Stimpi
 	static bool RigidBody2DComponent_InitializePhysics2DBody(uint32_t entityID)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -150,7 +151,7 @@ namespace Stimpi
 	static bool RigidBody2DComponent_SetDisabled(uint32_t entityID, bool enabled)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -171,7 +172,7 @@ namespace Stimpi
 	static bool RigidBody2DComponent_IsDisabled(uint32_t entityID, bool* outEnabled)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -195,7 +196,7 @@ namespace Stimpi
 	static bool BoxCollider2DComponent_GetShape(uint32_t entityID, int* outShape)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -213,7 +214,7 @@ namespace Stimpi
 	static bool BoxCollider2DComponent_SetShape(uint32_t entityID, int shape)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -231,7 +232,7 @@ namespace Stimpi
 	static bool BoxCollider2DComponent_GetOffset(uint32_t entityID, glm::vec2* outOffset)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -249,7 +250,7 @@ namespace Stimpi
 	static bool BoxCollider2DComponent_SetOffset(uint32_t entityID, glm::vec2* offset)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -267,7 +268,7 @@ namespace Stimpi
 	static bool BoxCollider2DComponent_GetSize(uint32_t entityID, glm::vec2* outSize)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -285,7 +286,7 @@ namespace Stimpi
 	static bool BoxCollider2DComponent_SetSize(uint32_t entityID, glm::vec2* size)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -303,7 +304,7 @@ namespace Stimpi
 	static bool BoxCollider2DComponent_GetDensity(uint32_t entityID, float* outDensity)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -321,7 +322,7 @@ namespace Stimpi
 	static bool BoxCollider2DComponent_SetDensity(uint32_t entityID, float density)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -339,7 +340,7 @@ namespace Stimpi
 	static bool BoxCollider2DComponent_GetFriction(uint32_t entityID, float* outFriction)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -357,7 +358,7 @@ namespace Stimpi
 	static bool BoxCollider2DComponent_SetFriction(uint32_t entityID, float friction)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -375,7 +376,7 @@ namespace Stimpi
 	static bool BoxCollider2DComponent_GetRestitution(uint32_t entityID, float* outRestitution)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -393,7 +394,7 @@ namespace Stimpi
 	static bool BoxCollider2DComponent_SetRestitution(uint32_t entityID, float restitution)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -411,7 +412,7 @@ namespace Stimpi
 	static bool BoxCollider2DComponent_GetRestitutionThreshold(uint32_t entityID, float* outRestitutionThreshold)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -429,7 +430,7 @@ namespace Stimpi
 	static bool BoxCollider2DComponent_SetRestitutionThreshold(uint32_t entityID, float restitutionThreshold)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -447,7 +448,7 @@ namespace Stimpi
 	static bool BoxCollider2DComponent_GetGroupIndex(uint32_t entityID, int16_t* outGroupIndex)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -465,7 +466,7 @@ namespace Stimpi
 	static bool BoxCollider2DComponent_SetGroupIndex(uint32_t entityID, int16_t groupIndex)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -486,7 +487,7 @@ namespace Stimpi
 	static bool Physics_ApplyForce(uint32_t entityID, glm::vec2* force, glm::vec2* point, bool wake)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -506,7 +507,7 @@ namespace Stimpi
 	static bool Physics_ApplyForceCenter(uint32_t entityID, glm::vec2* force, bool wake)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -526,7 +527,7 @@ namespace Stimpi
 	static bool Physics_ApplyLinearImpulse(uint32_t entityID, glm::vec2* impulse, glm::vec2* point, bool wake)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -546,7 +547,7 @@ namespace Stimpi
 	static bool Physics_ApplyLinearImpulseCenter(uint32_t entityID, glm::vec2* impulse, bool wake)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -565,7 +566,7 @@ namespace Stimpi
 	static bool Physics_GetLinearVelocity(uint32_t entityID, glm::vec2* velocity)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -585,7 +586,7 @@ namespace Stimpi
 	static bool Physics_SetLinearVelocity(uint32_t entityID, glm::vec2* velocity)
 	{
 		bool hasComponent = false;
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -606,7 +607,7 @@ namespace Stimpi
 
 	static bool Collision_GetImpactVelocity(uint32_t entityID, uint32_t otherID, glm::vec2* velocity)
 	{
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 
 		Collision* collision = Physics::FindCollision(entityID, otherID);
@@ -621,7 +622,7 @@ namespace Stimpi
 
 	static MonoArray* Collision_GetContacts(uint32_t entityID, uint32_t otherID)
 	{
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 
 		//Collision* collision = Physics::FindCollision(entityID, otherID);

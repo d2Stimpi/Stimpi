@@ -33,6 +33,7 @@ namespace Stimpi
 		void OnPlay();
 		void OnUpdate(Timestep ts);
 		void OnStop();
+		bool IsPlaying() const { return m_Playing; }	// Also true if the scene is paused
 
 		// Destroys the entity after the scripts are updated, safe to call from a script
 		void RemoveEntityAfterUpdate(uint32_t entityID);

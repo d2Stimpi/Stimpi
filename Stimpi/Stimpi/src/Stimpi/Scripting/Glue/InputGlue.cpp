@@ -1,11 +1,12 @@
 #include "stpch.h"
 #include "Stimpi/Scripting/Glue/Glue.h"
+#include "Stimpi/Scripting/ScriptScope.h"
 
 #include "Stimpi/Log.h"
 #include "Stimpi/Core/InputManager.h"
 #include "Stimpi/Core/KeyCodes.h"
 #include "Stimpi/Core/WindowManager.h"
-#include "Stimpi/Scene/SceneManager.h"
+#include "Stimpi/Scene/Scene.h"
 #include "Stimpi/Scene/Utils/SceneUtils.h"
 
 namespace Stimpi
@@ -42,7 +43,7 @@ namespace Stimpi
 
 	static bool Input_GetMousePosition(glm::vec2* outPosition)
 	{
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto camera = scene->GetRenderCamera();
 		ST_CORE_ASSERT(!camera);

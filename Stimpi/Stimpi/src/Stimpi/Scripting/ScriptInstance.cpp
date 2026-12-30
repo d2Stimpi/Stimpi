@@ -4,6 +4,7 @@
 #include "Stimpi/Log.h"
 #include "Stimpi/Scripting/MonoUtils.h"
 #include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptScope.h"
 
 #include "mono/metadata/object.h"
 #include "mono/metadata/reflection.h"
@@ -13,6 +14,7 @@ namespace Stimpi
 	ScriptInstance::ScriptInstance(std::shared_ptr<ScriptClass> scriptClass, Entity entity)
 		: m_ScriptClass(scriptClass), m_Entity(entity)
 	{
+		ScriptScope scope(m_Entity.GetScene());
 		m_Instance = std::make_shared<ScriptObject>(m_ScriptClass->Instantiate());
 		m_Constructor = ScriptEngine::GetEntityBaseClass().GetMethod(".ctor", 1);
 		m_OnCreateMethod = m_ScriptClass->GetMethod("OnCreate", 0);
@@ -44,12 +46,14 @@ namespace Stimpi
 
 	void ScriptInstance::InvokeOnCreate()
 	{
+		ScriptScope scope(m_Entity.GetScene());
 		if (m_OnCreateMethod)
 			m_ScriptClass->InvokeMethod(m_Instance->GetMonoObject(), m_OnCreateMethod, nullptr);
 	}
 
 	void ScriptInstance::InvokeOnUpdate(float ts)
 	{
+		ScriptScope scope(m_Entity.GetScene());
 		void* param = &ts;
 		if (m_OnUpdateMethod)
 			m_ScriptClass->InvokeMethod(m_Instance->GetMonoObject(), m_OnUpdateMethod, &param);
@@ -57,6 +61,7 @@ namespace Stimpi
 
 	void ScriptInstance::InvokeOnCollisionBegin(Collision collision)
 	{
+		ScriptScope scope(m_Entity.GetScene());
 		void* param = &collision;
 		if (m_OnCollisionBegin)
 			m_ScriptClass->InvokeMethod(m_Instance->GetMonoObject(), m_OnCollisionBegin, &param);
@@ -64,6 +69,7 @@ namespace Stimpi
 
 	void ScriptInstance::InvokeOnCollisionEnd(Collision collision)
 	{
+		ScriptScope scope(m_Entity.GetScene());
 		void* param = &collision;
 		if (m_OnCollisionEnd)
 			m_ScriptClass->InvokeMethod(m_Instance->GetMonoObject(), m_OnCollisionEnd, &param);
@@ -71,6 +77,7 @@ namespace Stimpi
 
 	bool ScriptInstance::InvokeOnCollisionPreSolve(Collision collision)
 	{
+		ScriptScope scope(m_Entity.GetScene());
 		bool result = true;
 		void* param = &collision;
 		if (m_OnCollisionPreSolve)
@@ -81,6 +88,7 @@ namespace Stimpi
 
 	void ScriptInstance::InvokeOnCollisionPostSolve(Collision collision)
 	{
+		ScriptScope scope(m_Entity.GetScene());
 		void* param = &collision;
 		if (m_OnCollisionPostSolve)
 			m_ScriptClass->InvokeMethod(m_Instance->GetMonoObject(), m_OnCollisionPostSolve, &param);

@@ -9,7 +9,6 @@
 #include "Stimpi/Utils/FileWatcher.h"
 
 #include "Stimpi/Scene/ResourceManager.h"
-#include "Stimpi/Scene/SceneManager.h"
 #include "Stimpi/Scene/Component.h"
 
 #include "Stimpi/Scripting/GCHandle.h"
@@ -73,8 +72,6 @@ namespace Stimpi
 		std::vector<std::string> m_ScriptClassNames;
 		std::unordered_map<std::string, std::shared_ptr<ScriptClass>> m_EntityClasses;
 
-		std::shared_ptr<Scene> m_Scene;	// Active scene
-
 		// Custom Non-Entity classes
 		std::vector<std::string> m_ClassNames;
 		std::unordered_map<std::string, std::shared_ptr<ScriptClass>> m_Classes;
@@ -99,6 +96,10 @@ namespace Stimpi
 	};
 
 	static ScriptEngineData* s_Data;
+
+	// Scripts of all existing scenes, they add and remove themselves. Not in s_Data, scenes can outlive it
+	static std::vector<SceneScripts*> s_SceneScripts;
+
 	static std::string s_CoreScriptName = "Stimpi-ScriptCore.dll";
 
 	static std::string s_ClientScriptName = "Sandbox-Script.dll";
@@ -107,13 +108,6 @@ namespace Stimpi
 	void ScriptEngine::Init()
 	{
 		s_Data = new ScriptEngineData;
-		s_Data->m_Scene = SceneManager::Instance()->GetActiveSceneRef();
-
-		OnSceneChangedListener onScneeChanged = [&]() {
-			s_Data->m_Scene = SceneManager::Instance()->GetActiveSceneRef();
-		};
-
-		SceneManager::Instance()->RegisterOnSceneChangeListener(onScneeChanged);
 
 		// Note: full absolute path required for file watcher
 		s_Data->m_CoreScirptPath = std::filesystem::absolute(ResourceManager::GetScriptsPath()) / s_CoreScriptName;
@@ -129,7 +123,7 @@ namespace Stimpi
 		s_Data->m_OnScriptUpdated = [](SystemShellEvent* event)
 		{
 			ST_CORE_INFO("ScriptEngine - sh event {}", (int)event->GetType());
-			if (s_Data->m_Scene->GetRuntimeState() == RuntimeState::STOPPED)
+			if (!IsAnyScenePlaying())
 			{
 				// TODO: check double event trigger on copy/paste?
 				// Missing script fields init after reload of dlls (when scene is loaded, fields are populated)
@@ -178,6 +172,11 @@ namespace Stimpi
 
 	void ScriptEngine::Shutdown()
 	{
+		// Scenes can outlive Mono
+		for (SceneScripts* sceneScripts : s_SceneScripts)
+			sceneScripts->SaveAndDestroyInstances();
+		s_Data->m_AttributeLookup.reset();
+
 		ShutdownMono();
 
 #if ST_SCRIPT_HOT_RELOAD
@@ -336,14 +335,13 @@ namespace Stimpi
 	void ScriptEngine::ReloadAssembly()
 	{
 #if ST_SCRIPT_HOT_RELOAD
-		SceneScripts* sceneScripts = s_Data->m_Scene ? s_Data->m_Scene->GetScripts() : nullptr;
-		if (sceneScripts)
+		for (SceneScripts* sceneScripts : s_SceneScripts)
 			sceneScripts->SaveAndDestroyInstances();
 
 		UnloadAssembly();
 		LoadScripts();
 
-		if (sceneScripts)
+		for (SceneScripts* sceneScripts : s_SceneScripts)
 			sceneScripts->RecreateInstances();
 #else
 		ST_CORE_WARN("[ScriptEngine] ReloadAssembly is not implemented in this build version");
@@ -671,12 +669,27 @@ namespace Stimpi
 		return s_Data->m_AppDomain;
 	}
 
+	void ScriptEngine::AddSceneScripts(SceneScripts* sceneScripts)
+	{
+		s_SceneScripts.push_back(sceneScripts);
+	}
+
+	void ScriptEngine::RemoveSceneScripts(SceneScripts* sceneScripts)
+	{
+		s_SceneScripts.erase(std::remove(s_SceneScripts.begin(), s_SceneScripts.end(), sceneScripts), s_SceneScripts.end());
+	}
+
+	bool ScriptEngine::IsAnyScenePlaying()
+	{
+		return std::any_of(s_SceneScripts.begin(), s_SceneScripts.end(), [](SceneScripts* scripts) { return scripts->IsPlaying(); });
+	}
+
 	void ScriptEngine::OnSceneStop()
 	{
-		if (s_Data->m_DeferreAsemblyReload)
+		if (s_Data->m_DeferreAsemblyReload && !IsAnyScenePlaying())
 		{
-			ReloadAssembly();
 			s_Data->m_DeferreAsemblyReload = false;
+			ReloadAssembly();
 		}
 	}
 

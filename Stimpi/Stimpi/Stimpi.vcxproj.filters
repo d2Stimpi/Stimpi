@@ -337,6 +337,9 @@
     <ClInclude Include="src\Stimpi\Scripting\ScriptObject.h">
       <Filter>Stimpi\Scripting</Filter>
     </ClInclude>
+    <ClInclude Include="src\Stimpi\Scripting\ScriptScope.h">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClInclude>
     <ClInclude Include="src\Stimpi\Scripting\ScriptSerializer.h">
       <Filter>Stimpi\Scripting</Filter>
     </ClInclude>
@@ -635,6 +638,9 @@
       <Filter>Stimpi\Scripting</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Scripting\ScriptObject.cpp">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Scripting\ScriptScope.cpp">
       <Filter>Stimpi\Scripting</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Scripting\ScriptSerializer.cpp">

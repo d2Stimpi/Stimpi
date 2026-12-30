@@ -4,11 +4,12 @@
 
 #include "Stimpi/Log.h"
 #include "Stimpi/Scene/Component.h"
-#include "Stimpi/Scene/SceneManager.h"
+#include "Stimpi/Scene/Scene.h"
 #include "Stimpi/Scripting/GCHandle.h"
 #include "Stimpi/Scripting/MonoUtils.h"
 #include "Stimpi/Scripting/SceneScripts.h"
 #include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptScope.h"
 #include "Stimpi/Utils/TypeName.h"
 
 namespace Stimpi
@@ -42,7 +43,7 @@ namespace Stimpi
 
 	static bool Entity_HasComponent(uint32_t entityID, MonoReflectionType* componentType)
 	{
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -55,7 +56,7 @@ namespace Stimpi
 	static bool Entity_AddComponent(uint32_t entityID, MonoReflectionType* componentType)
 	{
 
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -68,7 +69,7 @@ namespace Stimpi
 
 	static bool Entity_RemoveComponent(uint32_t entityID, MonoReflectionType* componentType)
 	{
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);
@@ -106,7 +107,7 @@ namespace Stimpi
 
 	static uint32_t Entity_FindEntityByName(MonoString* name)
 	{
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		
 		char* nameCStr = mono_string_to_utf8(name);
@@ -121,7 +122,7 @@ namespace Stimpi
 
 	static MonoArray* Entity_FindAllEntitiesByName(MonoString* name)
 	{
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 
 		char* nameCStr = mono_string_to_utf8(name);
@@ -133,7 +134,7 @@ namespace Stimpi
 
 	static bool Entity_Remove(uint32_t entityID)
 	{
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
@@ -146,7 +147,7 @@ namespace Stimpi
 
 	static bool Entity_IsValidEntityID(uint32_t entityID)
 	{
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		return scene->IsEntityValid(entity);
@@ -167,7 +168,7 @@ namespace Stimpi
 
 	static uint32_t Entity_Instantiate(uint32_t entityID, glm::vec2* position, float* rotation)
 	{
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 
 		auto entity = scene->CopyEntity(Entity((entt::entity)entityID, scene));
@@ -178,7 +179,7 @@ namespace Stimpi
 
 	static uint32_t Entity_InstantiatePrefab(AssetHandle prefabHandle, glm::vec2* position, float* rotation)
 	{
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 
 		auto entity = scene->CreateEntity(prefabHandle);
@@ -189,7 +190,7 @@ namespace Stimpi
 
 	static MonoObject* GetScriptInstace(uint32_t entityID)
 	{
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 
 		auto instance = scene->GetScripts()->GetInstance(entityID);
@@ -198,7 +199,7 @@ namespace Stimpi
 
 	static MonoObject* CreateScriptInstance(MonoString* name)
 	{
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 
 		char* nameCStr = mono_string_to_utf8(name);
@@ -217,7 +218,7 @@ namespace Stimpi
 
 	static void TagComponent_GetString(uint32_t entityID, MonoString** outTag)
 	{
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		ST_CORE_ASSERT(!entity);

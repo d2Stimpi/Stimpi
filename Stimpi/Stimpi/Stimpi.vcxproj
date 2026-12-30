@@ -410,6 +410,7 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClInclude Include="src\Stimpi\Scripting\ScriptGlueTypes.h" />
     <ClInclude Include="src\Stimpi\Scripting\ScriptInstance.h" />
     <ClInclude Include="src\Stimpi\Scripting\ScriptObject.h" />
+    <ClInclude Include="src\Stimpi\Scripting\ScriptScope.h" />
     <ClInclude Include="src\Stimpi\Scripting\ScriptSerializer.h" />
     <ClInclude Include="src\Stimpi\Utils\FilePath.h" />
     <ClInclude Include="src\Stimpi\Utils\FileWatcher.h" />
@@ -512,6 +513,7 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClCompile Include="src\Stimpi\Scripting\ScriptGlue.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\ScriptInstance.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\ScriptObject.cpp" />
+    <ClCompile Include="src\Stimpi\Scripting\ScriptScope.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\ScriptSerializer.cpp" />
     <ClCompile Include="src\Stimpi\Utils\FilePath.cpp" />
     <ClCompile Include="src\Stimpi\Utils\FileWatcher.cpp" />

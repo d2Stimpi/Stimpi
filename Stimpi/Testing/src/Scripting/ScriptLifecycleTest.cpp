@@ -432,7 +432,7 @@ namespace StimpiTest
 		ASSERT_NE(nullptr, GetInstance(entity));
 	}
 
-	TEST_F(ScriptLifecycleTest, DISABLED_ScriptCallsUseTheirOwnScene)
+	TEST_F(ScriptLifecycleTest, ScriptCallsUseTheirOwnScene)
 	{
 		auto otherScene = std::make_unique<Scene>();
 		m_Scene->CreateEntity("Offset");	// so that the ids differ between the scenes
@@ -449,5 +449,18 @@ namespace StimpiTest
 		EXPECT_EQ((uint32_t)target, GetField<uint32_t>(otherFinder, "FoundID"));
 		otherScene->OnSceneStop();
 		m_Scene->OnSceneStop();
+	}
+
+	TEST_F(ScriptLifecycleTest, ReloadKeepsFieldValuesInAllScenes)
+	{
+		auto otherScene = std::make_unique<Scene>();
+		Entity owner = AddScript(otherScene.get(), "ReferenceScript");
+		Entity target = otherScene->CreateEntity("Target");
+		SetEntityField(owner, "Target", target);
+
+		ScriptEngine::ReloadAssembly();
+
+		ASSERT_NE(nullptr, GetInstance(owner));
+		EXPECT_EQ((uint32_t)target, GetEntityField(owner, "Target"));
 	}
 }

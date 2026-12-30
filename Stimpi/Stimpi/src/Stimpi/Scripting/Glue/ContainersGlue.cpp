@@ -1,17 +1,18 @@
 #include "stpch.h"
 #include "Stimpi/Scripting/Glue/Glue.h"
+#include "Stimpi/Scripting/ScriptScope.h"
 
 #include "Stimpi/Log.h"
 #include "Stimpi/Scene/Component.h"
-#include "Stimpi/Scene/SceneManager.h"
+#include "Stimpi/Scene/Scene.h"
 
 namespace Stimpi
 {
-	/* All methods use the grid of the active scene */
+	/* All methods use the grid of the calling script's scene */
 
 	static bool SpacialHashGrid_Insert(uint32_t entityID)
 	{
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		if (!scene->IsEntityValid(entity))
@@ -24,7 +25,7 @@ namespace Stimpi
 
 	static bool SpacialHashGrid_Update(uint32_t entityID)
 	{
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
 		if (!scene->IsEntityValid(entity))
@@ -37,7 +38,7 @@ namespace Stimpi
 
 	static bool SpacialHashGrid_Remove(uint32_t entityID)
 	{
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 
 		return scene->GetSpacialHashGrid()->Remove(scene->GetEntityByHandle((entt::entity)entityID));
@@ -45,7 +46,7 @@ namespace Stimpi
 
 	static void SpacialHashGrid_Clear()
 	{
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 
 		scene->GetSpacialHashGrid()->Clear();
@@ -53,7 +54,7 @@ namespace Stimpi
 
 	static MonoArray* SpacialHashGrid_FindNearby(glm::vec2* location, glm::vec2* bounds)
 	{
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 
 		return CreateEntityArray(scene->GetSpacialHashGrid()->FindNearby(*location, bounds));
@@ -61,7 +62,7 @@ namespace Stimpi
 
 	static uint32_t SpacialHashGrid_FindClosest(glm::vec2* location, uint32_t excludeID)
 	{
-		auto scene = SceneManager::Instance()->GetActiveScene();
+		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
 
 		return scene->GetSpacialHashGrid()->FindClosest(*location, scene->GetEntityByHandle((entt::entity)excludeID));

@@ -15,9 +15,13 @@ namespace Stimpi
 	SceneScripts::SceneScripts(Scene* scene)
 		: m_Scene(scene)
 	{
+		ScriptEngine::AddSceneScripts(this);
 	}
 
-	SceneScripts::~SceneScripts() = default;
+	SceneScripts::~SceneScripts()
+	{
+		ScriptEngine::RemoveSceneScripts(this);
+	}
 
 	std::shared_ptr<ScriptInstance> SceneScripts::CreateInstance(Entity entity)
 	{
