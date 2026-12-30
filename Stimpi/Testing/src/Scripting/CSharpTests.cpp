@@ -80,6 +80,7 @@ namespace StimpiTest
 		}
 
 		ScriptEngine::AddInternalCall("StimpiTest.TestScene::TestScene_CreateEntity", (const void*)TestScene_CreateEntity);
+		ScriptEngine::LoadClassesFromAssembly(assembly);	// Entity scripts used by ScriptLifecycleTest
 		s_TestRunner = std::make_unique<ScriptClass>("StimpiTest", "TestRunner", assembly);
 
 		std::string allNames;

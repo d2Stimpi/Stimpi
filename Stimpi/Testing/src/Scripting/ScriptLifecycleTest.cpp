@@ -1,0 +1,305 @@
+#include "stpch.h"
+#include "Scripting/ScriptLifecycleTest.h"
+
+#include "Stimpi/Scene/SceneManager.h"
+#include "Stimpi/Scripting/ScriptEngine.h"
+
+#include <filesystem>
+
+namespace StimpiTest
+{
+	static std::string GetTempScenePath()
+	{
+		return (std::filesystem::temp_directory_path() / "StimpiScriptLifecycleTest.d2s").string();
+	}
+
+	void ScriptLifecycleTest::SetUp()
+	{
+		ScriptEngine::ClearScriptInstances();
+		SceneManager::Instance()->NewScene();
+		m_Scene = SceneManager::Instance()->GetActiveScene();
+	}
+
+	Entity ScriptLifecycleTest::AddScript(Scene* scene, const std::string& className, const std::string& name)
+	{
+		Entity entity = scene->CreateEntity(name);
+		entity.AddComponent<ScriptComponent>("StimpiTest." + className);
+		return entity;
+	}
+
+	std::shared_ptr<ScriptInstance> ScriptLifecycleTest::GetInstance(Entity entity)
+	{
+		return ScriptEngine::GetScriptInstance(entity);
+	}
+
+	void ScriptLifecycleTest::SetEntityField(Entity entity, const std::string& fieldName, Entity value)
+	{
+		auto object = GetInstance(entity)->GetInstance()->GetFieldAsObject(fieldName, true);
+		ASSERT_NE(object, nullptr);
+		uint32_t id = value;
+		object->SetFieldValue("ID", &id);
+	}
+
+	uint32_t ScriptLifecycleTest::GetEntityField(Entity entity, const std::string& fieldName)
+	{
+		uint32_t id = 0;
+		auto instance = GetInstance(entity);
+		auto object = instance ? instance->GetInstance()->GetFieldAsObject(fieldName, false) : nullptr;
+		if (object)
+			object->GetFieldValue("ID", &id);
+		return id;
+	}
+
+	void ScriptLifecycleTest::SaveScene()
+	{
+		SceneManager::Instance()->SaveScene(GetTempScenePath());
+	}
+
+	void ScriptLifecycleTest::LoadScene()
+	{
+		SceneManager::Instance()->LoadScene(GetTempScenePath());
+		m_Scene = SceneManager::Instance()->GetActiveScene();
+	}
+
+	void ScriptLifecycleTest::RunFrames(Scene* scene, int count)
+	{
+		for (int i = 0; i < count; i++)
+			scene->OnUpdate(1.0f / 60.0f);
+	}
+
+	int ScriptLifecycleTest::CountByScript(Scene* scene, const std::string& className)
+	{
+		// Entity.Create names the entity after its class
+		return (int)scene->FindAllEntitiesByName("StimpiTest." + className).size();
+	}
+
+	/* ======== Play and stop ======== */
+
+	TEST_F(ScriptLifecycleTest, PlayCallsCreateOnceAndUpdateEachFrame)
+	{
+		Entity entity = AddScript("CountingScript");
+		EXPECT_EQ(0, GetField<int>(entity, "Creates"));
+
+		m_Scene->OnScenePlay();
+		RunFrames(3);
+
+		EXPECT_EQ(1, GetField<int>(entity, "Creates"));
+		EXPECT_EQ(3, GetField<int>(entity, "Updates"));
+		m_Scene->OnSceneStop();
+	}
+
+	TEST_F(ScriptLifecycleTest, SecondPlayStartsFromSavedScene)
+	{
+		AddScript("CountingScript", "Counter");
+
+		for (int i = 0; i < 2; i++)
+		{
+			SaveScene();
+			m_Scene->OnScenePlay();
+			RunFrames(2);
+
+			Entity entity = m_Scene->FindentityByName("Counter");
+			EXPECT_EQ(1, GetField<int>(entity, "Creates"));
+			EXPECT_EQ(2, GetField<int>(entity, "Updates"));
+
+			m_Scene->OnSceneStop();
+			LoadScene();
+		}
+
+		EXPECT_EQ(0, GetField<int>(m_Scene->FindentityByName("Counter"), "Creates"));
+	}
+
+	TEST_F(ScriptLifecycleTest, EntityReferenceSurvivesSaveAndLoad)
+	{
+		Entity owner = AddScript("ReferenceScript", "Owner");
+		Entity target = m_Scene->CreateEntity("Target");
+		SetEntityField(owner, "Target", target);
+
+		SaveScene();
+		LoadScene();
+
+		uint32_t loadedTarget = m_Scene->FindentityByName("Target");
+		EXPECT_NE(0u, loadedTarget);
+		EXPECT_EQ(loadedTarget, GetEntityField(m_Scene->FindentityByName("Owner"), "Target"));
+	}
+
+	TEST_F(ScriptLifecycleTest, ExceptionDoesNotStopOtherScripts)
+	{
+		Entity throwing = AddScript("ThrowingScript");
+		Entity counting = AddScript("CountingScript");
+
+		m_Scene->OnScenePlay();
+		RunFrames(3);
+
+		EXPECT_EQ(3, GetField<int>(throwing, "Updates"));
+		EXPECT_EQ(3, GetField<int>(counting, "Updates"));
+		m_Scene->OnSceneStop();
+	}
+
+	// Lower priority values first, scripts without the attribute last
+	TEST_F(ScriptLifecycleTest, DISABLED_ScriptOrderSortsUpdates)
+	{
+		std::vector<Entity> unordered, first, second;
+		for (int i = 0; i < 5; i++)
+		{
+			unordered.push_back(AddScript("UnorderedScript"));
+			second.push_back(AddScript("SecondScript"));
+			first.push_back(AddScript("FirstScript"));
+		}
+
+		m_Scene->OnScenePlay();
+		RunFrames(1);
+
+		int previous = 0;
+		for (auto* group : { &first, &second, &unordered })
+		{
+			for (Entity entity : *group)
+			{
+				// Within a group: the order in which the entities were created
+				int order = GetField<int>(entity, "Order");
+				EXPECT_GT(order, previous);
+				previous = order;
+			}
+		}
+		m_Scene->OnSceneStop();
+	}
+
+	/* ======== Spawn and destroy ======== */
+
+	TEST_F(ScriptLifecycleTest, DISABLED_SpawnInUpdate)
+	{
+		Entity spawner = AddScript("SpawnInUpdateScript");
+		Entity other = AddScript("CountingScript");
+
+		m_Scene->OnScenePlay();
+		RunFrames(3);
+
+		EXPECT_EQ(200, GetField<int>(spawner, "Spawned"));
+		EXPECT_EQ(3, GetField<int>(spawner, "Updates"));
+		EXPECT_EQ(3, GetField<int>(other, "Updates"));
+
+		// Spawned entities are updated from the next frame on
+		auto spawned = m_Scene->FindAllEntitiesByName("StimpiTest.CountingScript");
+		ASSERT_EQ(200u, spawned.size());
+		for (Entity entity : spawned)
+		{
+			ASSERT_EQ(1, GetField<int>(entity, "Creates"));
+			ASSERT_EQ(2, GetField<int>(entity, "Updates"));
+		}
+		m_Scene->OnSceneStop();
+	}
+
+	TEST_F(ScriptLifecycleTest, DISABLED_SpawnInCreate)
+	{
+		Entity spawner = AddScript("SpawnInCreateScript");
+		Entity other = AddScript("CountingScript");
+
+		m_Scene->OnScenePlay();
+		RunFrames(2);
+
+		EXPECT_EQ(1, GetField<int>(spawner, "Creates"));
+		EXPECT_EQ(200, GetField<int>(spawner, "Spawned"));
+		EXPECT_EQ(1, GetField<int>(other, "Creates"));
+
+		auto spawned = m_Scene->FindAllEntitiesByName("StimpiTest.CountingScript");
+		ASSERT_EQ(200u, spawned.size());
+		for (Entity entity : spawned)
+		{
+			ASSERT_EQ(1, GetField<int>(entity, "Creates"));
+			ASSERT_EQ(2, GetField<int>(entity, "Updates"));
+		}
+		m_Scene->OnSceneStop();
+	}
+
+	TEST_F(ScriptLifecycleTest, DestroySelfInUpdate)
+	{
+		AddScript("DestroySelfScript", "Doomed");
+		Entity other = AddScript("CountingScript");
+
+		m_Scene->OnScenePlay();
+		RunFrames(2);
+
+		EXPECT_FALSE(m_Scene->FindentityByName("Doomed"));
+		EXPECT_EQ(2, GetField<int>(other, "Updates"));
+		m_Scene->OnSceneStop();
+	}
+
+	TEST_F(ScriptLifecycleTest, DISABLED_DestroySelfWithScriptOrder)
+	{
+		AddScript("OrderedDestroySelfScript", "Doomed");
+
+		m_Scene->OnScenePlay();
+		RunFrames(2);
+
+		EXPECT_FALSE(m_Scene->FindentityByName("Doomed"));
+		m_Scene->OnSceneStop();
+	}
+
+	TEST_F(ScriptLifecycleTest, DISABLED_DestroyEntityWithoutScript)
+	{
+		Entity destroyer = AddScript("DestroyTargetScript");
+		m_Scene->CreateEntity("Target");
+
+		m_Scene->OnScenePlay();
+		RunFrames(3);
+
+		EXPECT_FALSE(m_Scene->FindentityByName("Target"));
+		EXPECT_EQ(1, GetField<int>(destroyer, "Destroyed"));
+		m_Scene->OnSceneStop();
+	}
+
+	TEST_F(ScriptLifecycleTest, DISABLED_InstantiateRestoresFieldsBeforeCreate)
+	{
+		Entity target = m_Scene->CreateEntity("Target");
+		Entity source = AddScript("ReferenceScript", "Source");
+		SetEntityField(source, "Target", target);
+		Entity spawner = AddScript("InstantiateScript");
+		SetEntityField(spawner, "Source", source);
+
+		m_Scene->OnScenePlay();
+		RunFrames(1);
+
+		Entity copy = { (entt::entity)GetField<uint32_t>(spawner, "CopyID"), m_Scene };
+		ASSERT_TRUE(copy && m_Scene->IsEntityValid(copy));
+		EXPECT_EQ((uint32_t)target, GetEntityField(copy, "Target"));
+		EXPECT_EQ((uint32_t)target, GetField<uint32_t>(copy, "TargetInCreate"));
+		m_Scene->OnSceneStop();
+	}
+
+	/* ======== More than one scene ======== */
+
+	TEST_F(ScriptLifecycleTest, DISABLED_ScenesDoNotShareInstances)
+	{
+		auto otherScene = std::make_unique<Scene>();
+		Entity entity = AddScript("CountingScript");
+		Entity otherEntity = AddScript(otherScene.get(), "ReferenceScript");
+		ASSERT_EQ((uint32_t)entity, (uint32_t)otherEntity);	// EnTT ids start at the same value in each scene
+
+		ASSERT_NE(nullptr, GetInstance(entity));
+		EXPECT_EQ("StimpiTest.CountingScript", GetInstance(entity)->GetScriptClass()->GetFullName());
+		ASSERT_NE(nullptr, GetInstance(otherEntity));
+		EXPECT_EQ("StimpiTest.ReferenceScript", GetInstance(otherEntity)->GetScriptClass()->GetFullName());
+
+		otherScene.reset();
+		ASSERT_NE(nullptr, GetInstance(entity));
+	}
+
+	TEST_F(ScriptLifecycleTest, DISABLED_ScriptCallsUseTheirOwnScene)
+	{
+		auto otherScene = std::make_unique<Scene>();
+		m_Scene->CreateEntity("Offset");	// so that the ids differ between the scenes
+		Entity finder = AddScript("FindByNameScript");
+		Entity otherFinder = AddScript(otherScene.get(), "FindByNameScript");
+		Entity target = otherScene->CreateEntity("OnlyInOneScene");
+
+		m_Scene->OnScenePlay();
+		otherScene->OnScenePlay();
+		RunFrames(m_Scene, 1);
+		RunFrames(otherScene.get(), 1);
+
+		EXPECT_EQ(0u, GetField<uint32_t>(finder, "FoundID"));
+		EXPECT_EQ((uint32_t)target, GetField<uint32_t>(otherFinder, "FoundID"));
+		otherScene->OnSceneStop();
+		m_Scene->OnSceneStop();
+	}
+}
