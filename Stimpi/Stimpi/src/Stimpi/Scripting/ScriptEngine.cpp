@@ -8,6 +8,7 @@
 #include "Stimpi/Scene/ResourceManager.h"
 #include "Stimpi/Scene/Component.h"
 
+#include "Stimpi/Scripting/AppDomain.h"
 #include "Stimpi/Scripting/GCHandle.h"
 #include "Stimpi/Scripting/MonoUtils.h"
 #include "Stimpi/Scripting/SceneScripts.h"
@@ -62,6 +63,7 @@ namespace Stimpi
 		// Files that changed since the last reload, see OnScriptFileChanged
 		std::set<std::filesystem::path> m_ChangedFiles;
 		std::chrono::steady_clock::time_point m_LastFileChange;
+		int m_FailedReloads = 0;	// Since the last file change
 		bool m_DeferreAsemblyReload = false;	// Reload assembly if script change was detected and scene was running
 	};
 
@@ -72,6 +74,8 @@ namespace Stimpi
 
 	// A DLL is written in several steps, and each one is reported. Wait until there are no more changes
 	static constexpr std::chrono::milliseconds s_FileChangeDelay{ 200 };
+	// A file can still be locked after the last change, ex: by a virus scanner. That is not reported when it ends
+	static constexpr int s_MaxFailedReloads = 5;
 
 	static std::string s_CoreScriptName = "Stimpi-ScriptCore.dll";
 
@@ -184,50 +188,57 @@ namespace Stimpi
 		return s_Data->m_ToolDomain;
 	}
 
-	void ScriptEngine::ReloadAssembly()
+	bool ScriptEngine::ReloadAssembly()
 	{
 #if ST_SCRIPT_HOT_RELOAD
+		if (IsAnyScenePlaying())
+		{
+			s_Data->m_DeferreAsemblyReload = true;
+			return true;
+		}
+
 		if (!BuildCatalog())
 		{
 			ST_CORE_ERROR("[ScriptEngine] Failed to read the core or client scripts, the previous version is kept");
-			return;
+			return false;
 		}
 
 		s_Data->m_ToolDomain.reset();
 		for (SceneScripts* sceneScripts : s_SceneScripts)
 			sceneScripts->Reload();
+		return true;
 #else
 		ST_CORE_WARN("[ScriptEngine] ReloadAssembly is not implemented in this build version");
+		return false;
 #endif
 	}
 
-	void ScriptEngine::ReloadAssetAssembly(const std::filesystem::path& assetPath)
+	bool ScriptEngine::ReloadAssetAssembly(const std::filesystem::path& assetPath)
 	{
 #if ST_SCRIPT_HOT_RELOAD
 		if (assetPath.extension() != ".dll")
-			return;
+			return true;
 
 		auto path = NormalizePath(assetPath);
 		if (IsAnyScenePlaying())
 		{
 			for (SceneScripts* sceneScripts : s_SceneScripts)
 			{
-				if (auto& domain = sceneScripts->GetDomain())
-					domain->RetryAssembly(path);	// Nothing of it is loaded, so it doesn't have to wait
+				// If loading it failed, there is nothing to unload and entities are waiting for their script
+				auto& domain = sceneScripts->GetDomain();
+				if (domain && domain->RetryAssembly(path))
+					sceneScripts->CreateMissingInstances();
 			}
 			s_Data->m_DeferreAsemblyReload = true;
-			return;
+			return true;
 		}
 
-		if (!std::filesystem::exists(path))
+		bool updated = std::filesystem::exists(path) ? s_Data->m_Catalog.Update(path) : s_Data->m_Catalog.Remove(path);
+		if (!updated)
 		{
-			s_Data->m_Catalog.Remove(path);
-		}
-		else if (!s_Data->m_Catalog.Update(path))
-		{
-			// Ex: it is still being written. The version that is already loaded stays in use
-			ST_CORE_ERROR("[ScriptEngine] Failed to read {}, the previous version is kept", path.string());
-			return;
+			// Ex: it, core or client is still being written. The version that is already loaded stays in use
+			ST_CORE_ERROR("[ScriptEngine] Failed to reload {}, the previous version is kept", path.string());
+			return false;
 		}
 
 		if (s_Data->m_ToolDomain && s_Data->m_ToolDomain->UsesAssembly(path))
@@ -241,8 +252,10 @@ namespace Stimpi
 			else
 				sceneScripts->CreateMissingInstances();	// Entities could be waiting for one of its classes
 		}
+		return true;
 #else
 		ST_CORE_WARN("[ScriptEngine] ReloadAssetAssembly is not implemented in this build version");
+		return false;
 #endif
 	}
 
@@ -330,6 +343,16 @@ namespace Stimpi
 	{
 		s_Data->m_ChangedFiles.insert(NormalizePath(path));
 		s_Data->m_LastFileChange = std::chrono::steady_clock::now();
+		s_Data->m_FailedReloads = 0;
+	}
+
+	void ScriptEngine::RetryReload(const std::filesystem::path& path)
+	{
+		if (s_Data->m_FailedReloads < s_MaxFailedReloads)
+		{
+			s_Data->m_ChangedFiles.insert(path);
+			s_Data->m_LastFileChange = std::chrono::steady_clock::now();
+		}
 	}
 
 	void ScriptEngine::ApplyPendingReload()
@@ -348,18 +371,28 @@ namespace Stimpi
 
 			if (!s_Data->m_DeferreAsemblyReload || IsAnyScenePlaying())
 			{
+				std::vector<std::filesystem::path> failed;
 				for (auto& path : files)
 				{
-					if (path != s_Data->m_CoreScirptPath && path != s_Data->m_ClientScirptPath)
-						ReloadAssetAssembly(path);
+					if (path != s_Data->m_CoreScirptPath && path != s_Data->m_ClientScirptPath && !ReloadAssetAssembly(path))
+						failed.push_back(path);
 				}
+
+				if (!failed.empty())
+					s_Data->m_FailedReloads++;
+				for (auto& path : failed)
+					RetryReload(path);
 			}
 		}
 
 		if (s_Data->m_DeferreAsemblyReload && !IsAnyScenePlaying())
 		{
 			s_Data->m_DeferreAsemblyReload = false;
-			ReloadAssembly();
+			if (!ReloadAssembly())
+			{
+				s_Data->m_FailedReloads++;
+				RetryReload(s_Data->m_CoreScirptPath);
+			}
 		}
 	}
 
@@ -425,5 +458,10 @@ namespace Stimpi
 	uint32_t ScriptEngine::GetGCHandleCount()
 	{
 		return GCHandle::GetCount();
+	}
+
+	uint32_t ScriptEngine::GetAppDomainCount()
+	{
+		return AppDomain::GetCount();
 	}
 }

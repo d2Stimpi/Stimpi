@@ -19,6 +19,8 @@ namespace Stimpi
 		AppDomain(const AppDomain&) = delete;
 		AppDomain& operator=(const AppDomain&) = delete;
 
+		// Domains that exist, including those that failed to unload
+		static uint32_t GetCount();
 		MonoDomain* Get() const { return m_Domain; }
 
 	private:

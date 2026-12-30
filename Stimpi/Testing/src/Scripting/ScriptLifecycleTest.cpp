@@ -207,14 +207,16 @@ namespace StimpiTest
 
 		ScriptEngine::ReloadAssembly();
 		m_Scene->OnScenePlay();
+		Entity entity;
 		{
 			BrokenTestAssembly broken;
-			EXPECT_EQ(nullptr, GetInstance(AddScript("CountingScript")));
+			entity = AddScript("CountingScript");
+			EXPECT_EQ(nullptr, GetInstance(entity));
 		}
-		EXPECT_EQ(nullptr, GetInstance(AddScript("CountingScript")));
 
 		ScriptEngine::ReloadAssetAssembly(GetTestAssemblyPath());
-		EXPECT_NE(nullptr, GetInstance(AddScript("CountingScript")));
+		ASSERT_NE(nullptr, GetInstance(entity));
+		EXPECT_EQ(1, GetField<int>(entity, "Creates"));
 		m_Scene->OnSceneStop();
 	}
 
@@ -311,11 +313,49 @@ namespace StimpiTest
 		std::weak_ptr<ScriptDomain> previousDomain = m_Scene->GetScripts()->GetDomain();
 
 		ScriptEngine::OnScriptFileChanged(GetTestAssemblyPath());
+		std::this_thread::sleep_for(std::chrono::milliseconds(150));
+		ScriptEngine::OnScriptFileChanged(GetTestAssemblyPath());
+		std::this_thread::sleep_for(std::chrono::milliseconds(100));
 		ScriptEngine::ApplyPendingReload();
 		EXPECT_FALSE(previousDomain.expired());
 
+		std::this_thread::sleep_for(std::chrono::milliseconds(150));
+		ScriptEngine::ApplyPendingReload();
+		EXPECT_TRUE(previousDomain.expired());
+	}
+
+	// Ex: the file is locked for longer, there is no file event when that ends
+	TEST_F(ScriptLifecycleTest, FailedReloadIsTriedAgain)
+	{
+		SKIP_WITHOUT_HOT_RELOAD();
+
+		AddScript("CountingScript");
+		std::weak_ptr<ScriptDomain> previousDomain = m_Scene->GetScripts()->GetDomain();
+		{
+			BrokenTestAssembly broken;
+			ScriptEngine::OnScriptFileChanged(GetTestAssemblyPath());
+			std::this_thread::sleep_for(std::chrono::milliseconds(250));
+			ScriptEngine::ApplyPendingReload();
+			EXPECT_FALSE(previousDomain.expired());
+		}
+
 		std::this_thread::sleep_for(std::chrono::milliseconds(250));
 		ScriptEngine::ApplyPendingReload();
+		EXPECT_TRUE(previousDomain.expired());
+	}
+
+	TEST_F(ScriptLifecycleTest, FullReloadWaitsUntilTheSceneStops)
+	{
+		SKIP_WITHOUT_HOT_RELOAD();
+
+		Entity entity = AddScript("CountingScript");
+		std::weak_ptr<ScriptDomain> previousDomain = m_Scene->GetScripts()->GetDomain();
+		m_Scene->OnScenePlay();
+		ScriptEngine::ReloadAssembly();
+		EXPECT_FALSE(previousDomain.expired());
+		EXPECT_EQ(1, GetField<int>(entity, "Creates"));
+
+		m_Scene->OnSceneStop();
 		EXPECT_TRUE(previousDomain.expired());
 	}
 
@@ -331,7 +371,7 @@ namespace StimpiTest
 			std::filesystem::copy_file(ResourceManager::GetScriptsPath() / path.filename(), path, std::filesystem::copy_options::overwrite_existing);
 
 		ScriptCatalog catalog;
-		ASSERT_TRUE(catalog.Build(core, client, {}));
+		ASSERT_TRUE(catalog.Build(core, client, { GetTestAssemblyPath() }));
 		auto names = catalog.GetClassNames();
 		ASSERT_FALSE(names.empty());
 
@@ -339,10 +379,12 @@ namespace StimpiTest
 		{
 			std::string content = ReadFile(path);
 			WriteFile(path, content.substr(0, content.size() / 2));
-			EXPECT_FALSE(catalog.Build(core, client, {}));
+			EXPECT_FALSE(catalog.Build(core, client, { GetTestAssemblyPath() }));
+			EXPECT_FALSE(catalog.Update(GetTestAssemblyPath()));
+			EXPECT_FALSE(catalog.Remove(GetTestAssemblyPath()));
 			EXPECT_EQ(names, catalog.GetClassNames());
 			WriteFile(path, content);
-			EXPECT_TRUE(catalog.Build(core, client, {}));
+			EXPECT_TRUE(catalog.Update(GetTestAssemblyPath()));
 		}
 		std::filesystem::remove_all(folder);
 	}
@@ -750,6 +792,7 @@ namespace StimpiTest
 
 		EXPECT_EQ(nullptr, m_Scene->GetScripts()->GetDomain());	// no scripts, no domain
 		uint32_t handleCount = ScriptEngine::GetGCHandleCount();
+		uint32_t domainCount = ScriptEngine::GetAppDomainCount();
 
 		std::weak_ptr<ScriptDomain> domain;
 		for (int i = 0; i < 30; i++)
@@ -766,6 +809,7 @@ namespace StimpiTest
 
 		SceneManager::Instance()->NewScene();
 		EXPECT_EQ(handleCount, ScriptEngine::GetGCHandleCount());
+		EXPECT_EQ(domainCount, ScriptEngine::GetAppDomainCount());	// Mono unloaded them too
 	}
 
 	TEST_F(ScriptLifecycleTest, OnlyScenesThatUseTheAssemblyAreReloaded)

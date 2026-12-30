@@ -9,10 +9,18 @@
 
 namespace Stimpi
 {
+	static uint32_t s_DomainCount = 0;
+
+	uint32_t AppDomain::GetCount()
+	{
+		return s_DomainCount;
+	}
+
 	AppDomain::AppDomain()
 	{
 #if ST_SCRIPT_HOT_RELOAD
 		m_Domain = mono_domain_create_appdomain((char*)"StimpiScriptRuntime", nullptr);
+		s_DomainCount++;
 #else
 		m_Domain = mono_get_root_domain();
 #endif
@@ -31,6 +39,8 @@ namespace Stimpi
 		mono_domain_try_unload(m_Domain, &exception);
 		if (exception)
 			ST_CORE_ERROR("[AppDomain] Exception thrown when unloading the domain");
+		else
+			s_DomainCount--;
 #endif
 	}
 

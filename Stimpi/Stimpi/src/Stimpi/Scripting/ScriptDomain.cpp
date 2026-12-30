@@ -56,11 +56,14 @@ namespace Stimpi
 		return assembly;
 	}
 
-	void ScriptDomain::RetryAssembly(const std::filesystem::path& path)
+	bool ScriptDomain::RetryAssembly(const std::filesystem::path& path)
 	{
 		auto it = m_Assemblies.find(path);
-		if (it != m_Assemblies.end() && it->second == nullptr)
-			m_Assemblies.erase(it);
+		if (it == m_Assemblies.end() || it->second != nullptr)
+			return false;
+
+		m_Assemblies.erase(it);
+		return true;
 	}
 
 	bool ScriptDomain::MatchesCatalog() const

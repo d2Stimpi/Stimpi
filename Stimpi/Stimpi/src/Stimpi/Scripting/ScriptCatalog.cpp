@@ -15,16 +15,23 @@ namespace Stimpi
 		std::vector<std::filesystem::path> paths = { corePath, clientPath };
 		paths.insert(paths.end(), otherPaths.begin(), otherPaths.end());
 		std::vector<AssemblyEntry> entries = ReadAssemblies(paths);
-		for (auto& path : { corePath, clientPath })
-		{
-			if (Contains(m_Assemblies, path) && !Contains(entries, path))
-				return false;
-		}
+		if (!HasCoreAndClient(entries))
+			return false;
 
 		m_CorePath = corePath;
 		m_ClientPath = clientPath;
 		m_Assemblies = std::move(entries);
 		RefreshClasses();
+		return true;
+	}
+
+	bool ScriptCatalog::HasCoreAndClient(const std::vector<AssemblyEntry>& entries) const
+	{
+		for (auto& path : { m_CorePath, m_ClientPath })
+		{
+			if (Contains(m_Assemblies, path) && !Contains(entries, path))
+				return false;
+		}
 		return true;
 	}
 
@@ -36,7 +43,7 @@ namespace Stimpi
 	bool ScriptCatalog::Update(const std::filesystem::path& path)
 	{
 		std::vector<AssemblyEntry> entries = ReadAssemblies({ m_CorePath, m_ClientPath, path });
-		if (entries.empty() || entries.back().m_Path != path)
+		if (!HasCoreAndClient(entries) || !Contains(entries, path))
 			return false;
 
 		auto it = std::find_if(m_Assemblies.begin(), m_Assemblies.end(), [&](const AssemblyEntry& entry) { return entry.m_Path == path; });
@@ -49,11 +56,15 @@ namespace Stimpi
 		return true;
 	}
 
-	void ScriptCatalog::Remove(const std::filesystem::path& path)
+	bool ScriptCatalog::Remove(const std::filesystem::path& path)
 	{
+		if (!HasCoreAndClient(ReadAssemblies({ m_CorePath, m_ClientPath })))
+			return false;
+
 		m_Assemblies.erase(std::remove_if(m_Assemblies.begin(), m_Assemblies.end(),
 			[&](const AssemblyEntry& entry) { return entry.m_Path == path; }), m_Assemblies.end());
 		RefreshClasses();
+		return true;
 	}
 
 	const std::filesystem::path* ScriptCatalog::FindAssembly(const std::string& className) const

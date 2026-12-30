@@ -21,9 +21,10 @@ namespace Stimpi
 		static void Shutdown();
 
 		// Loads the scripts of all scenes again. Keeps the loaded ones if the core or client DLL can't be read
-		static void ReloadAssembly();
+		// Waits while a scene is playing. Returns false if reading them failed
+		static bool ReloadAssembly();
 		// Call when a DLL in the assets was changed, added or removed. Reloads only the scenes that use it
-		static void ReloadAssetAssembly(const std::filesystem::path& assetPath);
+		static bool ReloadAssetAssembly(const std::filesystem::path& assetPath);
 		// Adds an assembly with Entity scripts that is not part of the project. It is loaded again on each reload
 		static bool AddScriptAssembly(const std::filesystem::path& path);
 		static bool HasScriptClass(const std::string& className);	// Entity classes, by full name
@@ -67,6 +68,7 @@ namespace Stimpi
 		static uint64_t GetGCHeapSize();
 		static void ForceGCCollect();
 		static uint32_t GetGCHandleCount();
+		static uint32_t GetAppDomainCount();
 
 	private:
 		static bool IsAnyScenePlaying();
@@ -75,5 +77,6 @@ namespace Stimpi
 		static void ShutdownMono();
 
 		static bool BuildCatalog();
+		static void RetryReload(const std::filesystem::path& path);	// Gives up after a few failed reloads
 	};
 }
