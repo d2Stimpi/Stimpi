@@ -39,7 +39,8 @@ namespace Stimpi
 
 	PrefabInspectWindow::~PrefabInspectWindow()
 	{
-
+		// s_Context is static, but the scene has to be destroyed before the script runtime and the GL context
+		s_Context = {};
 	}
 
 	void PrefabInspectWindow::OnImGuiRender(Timestep ts)

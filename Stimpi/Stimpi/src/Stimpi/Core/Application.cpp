@@ -10,7 +10,8 @@
 #include "Stimpi/Core/Time.h"
 #include "Stimpi/Utils/ThreadPool.h"
 
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scene/SceneManager.h"
+#include "Stimpi/Scripting/ScriptRuntime.h"
 #include "Stimpi/VisualScripting/NNodeMethodRegistry.h"
 
 #ifdef ST_PLATFORM_WEB
@@ -26,7 +27,8 @@ namespace Stimpi
 
 	Application::~Application()
 	{
-
+		// Scenes have to be destroyed before the script runtime. The layers release theirs in ~LayerStack
+		SceneManager::Instance()->CloseScene();
 	}
 
 	void Application::Init()
@@ -36,8 +38,7 @@ namespace Stimpi
 
 		WindowManager::Instance()->SetActiveWindow(m_Window.get());
 
-		// Init ScriptEngine runtime
-		ScriptEngine::Init();
+		m_ScriptRuntime = std::make_unique<ScriptRuntime>();
 
 		// Create resource loader thread pool
 		ThreadPool::InitThreadPools();
@@ -66,7 +67,7 @@ namespace Stimpi
 			if (!app->m_Running)
 			{
 				emscripten_cancel_main_loop();
-				ScriptEngine::Shutdown();
+				delete app;	// Nothing else does it, see WebMain.cpp
 			}
 		}, this, 0, false);
 #else
@@ -83,8 +84,6 @@ namespace Stimpi
 
 			m_Window->SwapWindow();
 		};
-
-		ScriptEngine::Shutdown();
 #endif
 	}
 
@@ -116,7 +115,7 @@ namespace Stimpi
 
 		// Read and consume all events
 		ProcessEvents();
-		ScriptEngine::ApplyPendingReload();
+		m_ScriptRuntime->Update();
 
 		m_LayerStack.Update(ts);
 

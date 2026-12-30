@@ -2,7 +2,6 @@
 #include "Stimpi/Scripting/AppDomain.h"
 
 #include "Stimpi/Log.h"
-#include "Stimpi/Scripting/ScriptEngine.h"
 
 #include "mono/metadata/appdomain.h"
 #include "mono/metadata/mono-gc.h"

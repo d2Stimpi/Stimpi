@@ -10,7 +10,7 @@ namespace Stimpi
 	 * objects in the domain have to be released before that, and it must not be the current domain.
 	 * Without hot reload support (web, NoDomain) all instances share the root domain, and nothing is unloaded.
 	 */
-	class AppDomain
+	class ST_API AppDomain
 	{
 	public:
 		AppDomain();

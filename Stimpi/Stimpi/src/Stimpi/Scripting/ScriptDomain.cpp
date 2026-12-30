@@ -12,6 +12,7 @@
 #include "mono/metadata/assembly.h"
 #include "mono/metadata/class.h"
 #include "mono/metadata/object.h"
+#include "mono/metadata/reflection.h"
 
 namespace Stimpi
 {
@@ -131,5 +132,25 @@ namespace Stimpi
 	MonoImage* ScriptDomain::GetClientImage() const
 	{
 		return m_ClientAssembly ? mono_assembly_get_image(m_ClientAssembly) : nullptr;
+	}
+
+	MonoReflectionType* ScriptDomain::GetReflectionType(MonoType* type) const
+	{
+		return type ? mono_type_get_object(GetMonoDomain(), type) : nullptr;
+	}
+
+	MonoReflectionType* ScriptDomain::FindReflectionType(std::string typeName) const
+	{
+		for (MonoImage* image : { GetCoreImage(), GetClientImage() })
+		{
+			if (MonoType* type = image ? mono_reflection_type_from_name(typeName.data(), image) : nullptr)
+				return GetReflectionType(type);
+		}
+		return nullptr;
+	}
+
+	MonoString* ScriptDomain::CreateString(const std::string& str) const
+	{
+		return mono_string_new(GetMonoDomain(), str.c_str());
 	}
 }

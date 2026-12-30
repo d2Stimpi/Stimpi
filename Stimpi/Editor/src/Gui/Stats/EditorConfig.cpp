@@ -5,7 +5,9 @@
 #include "Stimpi/Core/Time.h"
 #include "Stimpi/Debug/Statistics.h"
 #include "Stimpi/Graphics/Renderer2D.h"
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/GCHandle.h"
+#include "Stimpi/Scripting/MonoUtils.h"
+#include "Stimpi/Scripting/ScriptRuntime.h"
 
 #include "ImGui/src/imgui.h"
 
@@ -63,18 +65,18 @@ namespace Stimpi
 				ImGui::Separator();
 				if (ImGui::CollapsingHeader("Mono Runtime##Global Stats", ImGuiTreeNodeFlags_DefaultOpen))
 				{
-					ImGui::Text("GC used size %ld", (long)ScriptEngine::GetGCUsedSize());
-					ImGui::Text("GC heap size %ld", (long)ScriptEngine::GetGCHeapSize());
-					ImGui::Text("GC handles %d", ScriptEngine::GetGCHandleCount());
+					ImGui::Text("GC used size %ld", (long)MonoUtils::GetGCUsedSize());
+					ImGui::Text("GC heap size %ld", (long)MonoUtils::GetGCHeapSize());
+					ImGui::Text("GC handles %d", GCHandle::GetCount());
 					// TODO: fix these actions - atm disabled
 					//ImGui::BeginDisabled();
 					if (ImGui::Button("GC Collect"))
 					{
-						ScriptEngine::ForceGCCollect();
+						MonoUtils::ForceGCCollect();
 					}
 					if (ImGui::Button("Reload Assembly"))
 					{
-						ScriptEngine::ReloadAssembly();
+						ScriptRuntime::Get().ReloadAssembly();
 					}
 					//ImGui::EndDisabled();
 				}

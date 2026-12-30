@@ -3,7 +3,7 @@
 
 #include "Stimpi/Log.h"
 #include "Stimpi/Scripting/MonoUtils.h"
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptDomain.h"
 #include "Stimpi/Scripting/ScriptScope.h"
 
 #include "mono/metadata/object.h"
@@ -16,7 +16,7 @@ namespace Stimpi
 	{
 		ScriptScope scope(m_Entity.GetScene());
 		m_Instance = std::make_shared<ScriptObject>(m_ScriptClass->Instantiate());
-		m_Constructor = ScriptEngine::GetEntityBaseClass().GetMethod(".ctor", 1);
+		m_Constructor = ScriptScope::GetDomain().GetEntityBaseClass().GetMethod(".ctor", 1);
 		m_OnCreateMethod = m_ScriptClass->GetMethod("OnCreate", 0);
 		m_OnUpdateMethod = m_ScriptClass->GetMethod("OnUpdate", 1);
 

@@ -257,15 +257,18 @@ Each step should build, run and be committed on its own. Steps 1 to 4 prepare th
 
 ### Status
 
-Steps 1 to 10 are done on the branch `ScriptingRefactor`. Step 11 is open. Decided for step 10: C# static data does not survive a scene change, each scene has its own domain. Differences from the design in section 5:
+All steps are done on the branch `ScriptingRefactor`. Decided for step 10: C# static data does not survive a scene change, each scene has its own domain. Differences from the design in section 5:
 
 - A scene creates its domain with its first script instance. A scene without scripts has none.
-- Code outside of a scene, such as editor tools, uses `ScriptEngine::GetToolDomain()`.
+- Code outside of a scene, such as editor tools, uses `ScriptRuntime::GetToolDomain()`.
 - C# objects can only be used inside a `ScriptScope`. Debug builds stop with an error if it is missing.
 - If a core or client DLL can't be read, all loaded scenes keep their old scripts. A scene that is opened in the meantime has no scripts until the next good build, and its field values are kept.
 - While any scene is playing, reloads of all scenes wait.
 - The pool clearing in `DemoPlayer.OnCreate` stays, the web build needs it because all scenes share one domain there.
 - Measured with `DemoScene` in a Debug build: creating a domain takes 2 ms and unloading it 10 ms, loading the whole scene about 240 ms.
+- `ScriptRuntime` doesn't assert that all scenes are gone when it is destroyed. It logs a warning and unloads their scripts.
+- Functions that work with one domain are members of `ScriptDomain`, reached through `ScriptScope::GetDomain()`. Mono helpers without a domain are in `MonoUtils`.
+- The list of deferred entity references in `ScriptSerializer.cpp` is still static. It is only used while a scene loads, and empty after that.
 - `AppDomain` is a small class of its own, used by `ScriptDomain` and by the temporary domain of `ScriptCatalog`.
 - Asset DLLs can use types of core and client, but not of each other. No asset DLL does this today.
 - Renaming the misspelled functions (`RegisterFucntions`, `ScriptSeriaizer`, ...) is not done.
@@ -288,7 +291,7 @@ Steps 1 to 10 are done on the branch `ScriptingRefactor`. Step 11 is open. Decid
 
 - [x] **9. Add `ScriptCatalog`, and load asset DLLs on demand.** Point the inspector's class list at the catalog.
 - [x] **10. Create one domain per scene.** This is a small change after step 8: `SceneScripts` asks for its own domain. Add selective reload, delayed file events and fallback to the old domain. Then remove the pool clearing from `DemoPlayer.OnCreate`, unless the web build still needs it (section 7). **Fixes asset script reload and the static leaks.**
-- [ ] **11. Replace the static `ScriptEngine` with `ScriptRuntime`.** `Application` owns it. Release the active scene and the prefab inspector's scene before it is destroyed. Delete `s_Data` and the forwarding functions.
+- [x] **11. Replace the static `ScriptEngine` with `ScriptRuntime`.** `Application` owns it. Release the active scene and the prefab inspector's scene before it is destroyed. Delete `s_Data` and the forwarding functions.
 
 **Good stopping points:** after step 7, two scenes can have scripts at the same time. After step 8, core and client reload is safe. Step 10 is the first one that changes how C# scripts behave.
 

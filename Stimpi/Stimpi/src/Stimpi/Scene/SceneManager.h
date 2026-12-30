@@ -30,6 +30,9 @@ namespace Stimpi
 		void SaveScene(const std::string& filePath);
 		void SaveScene(Scene* scene, const FilePath& filePath); //TODO: remove once scene registry is used
 
+		// Releases the active scene, for when the application is closed. Listeners are not called
+		void CloseScene() { m_ActiveScene.reset(); }
+
 		void LoadStartingScene(); // TODO: also populate SceneRegistry based on AssetRegistry
 
 		void RegisterOnSceneChangeListener(OnSceneChangedListener listener) { m_OnSceneChangeListeners.emplace_back(listener); }

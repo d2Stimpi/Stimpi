@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptInstance.h"
 
 namespace Stimpi
 {

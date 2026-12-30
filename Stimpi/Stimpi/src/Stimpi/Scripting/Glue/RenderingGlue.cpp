@@ -8,7 +8,7 @@
 #include "Stimpi/Scene/EntityManager.h"
 #include "Stimpi/Scene/Scene.h"
 #include "Stimpi/Scene/Utils/SceneUtils.h"
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptDomain.h"
 #include "Stimpi/Scripting/ScriptScope.h"
 
 namespace Stimpi
@@ -191,7 +191,7 @@ namespace Stimpi
 		if (hasComponent)
 		{
 			auto& sortingGroup = entity.GetComponent<SortingGroupComponent>();
-			*outLayerName = mono_string_new(ScriptEngine::GetAppDomain(), sortingGroup.m_SortingLayerName.c_str());
+			*outLayerName = ScriptScope::GetDomain().CreateString(sortingGroup.m_SortingLayerName);
 		}
 
 		return hasComponent;

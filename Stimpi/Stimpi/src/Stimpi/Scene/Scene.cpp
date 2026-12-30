@@ -25,7 +25,7 @@
 #include "Stimpi/Debug/Statistics.h"
 
 #include "Stimpi/Scripting/SceneScripts.h"
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptRuntime.h"
 
 // TODO: eventually decouple the scene from these includes
 // they should be behind a wrapper interface/class
@@ -776,7 +776,8 @@ namespace Stimpi
 			});
 		
 		m_Scripts->OnStop();
-		ScriptEngine::ApplyPendingReload();
+		if (ScriptRuntime::Exists())
+			ScriptRuntime::Get().Update();
 	}
 
 	/* ======== Physics ======== */

@@ -6,6 +6,9 @@
 #include "Stimpi/Scripting/MonoTypes.h"
 
 #include <filesystem>
+#include <map>
+#include <memory>
+#include <unordered_map>
 
 namespace Stimpi
 {
@@ -28,7 +31,7 @@ namespace Stimpi
 	 * destroying it and creating a new one. Each scene with scripts has its own, so that C# static variables start
 	 * fresh in each scene. Without hot reload support (web, NoDomain) all scenes share one.
 	 */
-	class ScriptDomain
+	class ST_API ScriptDomain
 	{
 	public:
 		explicit ScriptDomain(const ScriptCatalog& catalog);
@@ -39,7 +42,7 @@ namespace Stimpi
 
 		// Returns false if the core assembly is missing, there are no script classes then.
 		bool LoadCore(const std::filesystem::path& corePath, const std::filesystem::path& clientPath);
-		// Loads the assembly if it isn't loaded yet. Returns nullptr if it can't be loaded
+		// Loads the assembly if it isn't loaded yet, the path has to be the same each time. Returns nullptr if it can't be loaded
 		MonoAssembly* GetAssembly(const std::filesystem::path& path);
 		// Also true if loading it failed
 		bool UsesAssembly(const std::filesystem::path& path) const { return m_Assemblies.find(path) != m_Assemblies.end(); }
@@ -60,6 +63,11 @@ namespace Stimpi
 		MonoDomain* GetMonoDomain() const { return m_AppDomain.Get(); }
 		MonoImage* GetCoreImage() const;
 		MonoImage* GetClientImage() const;
+
+		// C# objects of this domain
+		MonoReflectionType* GetReflectionType(MonoType* type) const;
+		MonoReflectionType* FindReflectionType(std::string typeName) const;	// Of the core or client assembly
+		MonoString* CreateString(const std::string& str) const;
 
 	private:
 		AppDomain m_AppDomain;	// First, to be unloaded after everything else is destroyed

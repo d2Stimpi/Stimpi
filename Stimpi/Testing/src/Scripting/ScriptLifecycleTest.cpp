@@ -7,8 +7,11 @@
 #include "Stimpi/Scripting/MonoUtils.h"
 #include "Stimpi/Scripting/SceneScripts.h"
 #include "Stimpi/Scripting/ScriptCatalog.h"
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/AppDomain.h"
+#include "Stimpi/Scripting/GCHandle.h"
+#include "Stimpi/Scripting/ScriptRuntime.h"
 #include "Stimpi/Scripting/ScriptScope.h"
+#include "Stimpi/Utils/FileWatcher.h"
 
 #include <chrono>
 #include <filesystem>
@@ -131,7 +134,7 @@ namespace StimpiTest
 		auto previous = GetInstance(owner)->GetScriptClass();
 
 		std::weak_ptr<ScriptDomain> previousDomain = m_Scene->GetScripts()->GetDomain();
-		ScriptEngine::ReloadAssembly();
+		ScriptRuntime::Get().ReloadAssembly();
 		EXPECT_TRUE(previousDomain.expired());
 
 		ASSERT_NE(nullptr, GetInstance(owner));
@@ -154,11 +157,11 @@ namespace StimpiTest
 
 		{
 			BrokenTestAssembly broken;
-			ScriptEngine::ReloadAssembly();
+			ScriptRuntime::Get().ReloadAssembly();
 			EXPECT_EQ(nullptr, GetInstance(owner));
 		}
 
-		ScriptEngine::ReloadAssembly();
+		ScriptRuntime::Get().ReloadAssembly();
 		ASSERT_NE(nullptr, GetInstance(owner));
 		EXPECT_EQ((uint32_t)target, GetEntityField(owner, "Target"));
 	}
@@ -170,11 +173,11 @@ namespace StimpiTest
 		for (int i = 0; i < 10; i++)
 			AddScript("ReferenceScript");
 
-		ScriptEngine::ReloadAssembly();
-		uint32_t count = ScriptEngine::GetGCHandleCount();
+		ScriptRuntime::Get().ReloadAssembly();
+		uint32_t count = GCHandle::GetCount();
 		for (int i = 0; i < 3; i++)
-			ScriptEngine::ReloadAssembly();
-		EXPECT_EQ(count, ScriptEngine::GetGCHandleCount());
+			ScriptRuntime::Get().ReloadAssembly();
+		EXPECT_EQ(count, GCHandle::GetCount());
 	}
 
 	TEST_F(ScriptLifecycleTest, AssetAssemblyIsLoadedOnFirstUse)
@@ -187,15 +190,15 @@ namespace StimpiTest
 		ASSERT_FALSE(previousDomain.expired());
 
 		// Listed for the inspector, but not loaded, so there is nothing to reload when it changes
-		auto& names = ScriptEngine::GetScriptClassNames();
+		auto& names = ScriptRuntime::Get().GetCatalog().GetClassNames();
 		EXPECT_NE(names.end(), std::find(names.begin(), names.end(), "StimpiTest.ReferenceScript"));
-		ScriptEngine::ReloadAssetAssembly(GetTestAssemblyPath());
+		ScriptRuntime::Get().ReloadAssetAssembly(GetTestAssemblyPath());
 		EXPECT_FALSE(previousDomain.expired());
 
 		Entity owner = AddScript("ReferenceScript");
 		Entity target = m_Scene->CreateEntity("Target");
 		SetEntityField(owner, "Target", target);
-		ScriptEngine::ReloadAssetAssembly(GetTestAssemblyPath());
+		ScriptRuntime::Get().ReloadAssetAssembly(GetTestAssemblyPath());
 		EXPECT_TRUE(previousDomain.expired());
 		EXPECT_EQ((uint32_t)target, GetEntityField(owner, "Target"));
 	}
@@ -205,7 +208,7 @@ namespace StimpiTest
 	{
 		SKIP_WITHOUT_HOT_RELOAD();
 
-		ScriptEngine::ReloadAssembly();
+		ScriptRuntime::Get().ReloadAssembly();
 		m_Scene->OnScenePlay();
 		Entity entity;
 		{
@@ -214,7 +217,7 @@ namespace StimpiTest
 			EXPECT_EQ(nullptr, GetInstance(entity));
 		}
 
-		ScriptEngine::ReloadAssetAssembly(GetTestAssemblyPath());
+		ScriptRuntime::Get().ReloadAssetAssembly(GetTestAssemblyPath());
 		ASSERT_NE(nullptr, GetInstance(entity));
 		EXPECT_EQ(1, GetField<int>(entity, "Creates"));
 		m_Scene->OnSceneStop();
@@ -227,12 +230,12 @@ namespace StimpiTest
 		// Same assembly name as the client assembly
 		auto path = std::filesystem::temp_directory_path() / "StimpiTests" / "Sandbox-Script - Copy.dll";
 		std::filesystem::copy_file(ResourceManager::GetScriptsPath() / "Sandbox-Script.dll", path, std::filesystem::copy_options::overwrite_existing);
-		auto names = ScriptEngine::GetScriptClassNames();
+		auto names = ScriptRuntime::Get().GetCatalog().GetClassNames();
 		AddScript("CountingScript");
 		std::weak_ptr<ScriptDomain> previousDomain = m_Scene->GetScripts()->GetDomain();
 
-		ScriptEngine::ReloadAssetAssembly(path);
-		EXPECT_EQ(names, ScriptEngine::GetScriptClassNames());
+		ScriptRuntime::Get().ReloadAssetAssembly(path);
+		EXPECT_EQ(names, ScriptRuntime::Get().GetCatalog().GetClassNames());
 		EXPECT_FALSE(previousDomain.expired());
 		std::filesystem::remove(path);
 	}
@@ -245,7 +248,7 @@ namespace StimpiTest
 		auto instance = GetInstance(entity).get();
 
 		BrokenTestAssembly broken;
-		ScriptEngine::ReloadAssetAssembly(GetTestAssemblyPath());
+		ScriptRuntime::Get().ReloadAssetAssembly(GetTestAssemblyPath());
 		EXPECT_EQ(instance, GetInstance(entity).get());
 	}
 
@@ -258,11 +261,11 @@ namespace StimpiTest
 		SetEntityField(owner, "Target", target);
 		{
 			BrokenTestAssembly broken;
-			ScriptEngine::ReloadAssembly();
+			ScriptRuntime::Get().ReloadAssembly();
 			EXPECT_EQ(nullptr, GetInstance(owner));
 		}
 
-		ScriptEngine::ReloadAssetAssembly(GetTestAssemblyPath());
+		ScriptRuntime::Get().ReloadAssetAssembly(GetTestAssemblyPath());
 		ASSERT_NE(nullptr, GetInstance(owner));
 		EXPECT_EQ((uint32_t)target, GetEntityField(owner, "Target"));
 	}
@@ -276,7 +279,7 @@ namespace StimpiTest
 
 		m_Scene->OnScenePlay();
 		RunFrames(1);
-		ScriptEngine::ReloadAssetAssembly(GetTestAssemblyPath());
+		ScriptRuntime::Get().ReloadAssetAssembly(GetTestAssemblyPath());
 		RunFrames(1);
 		EXPECT_FALSE(previousDomain.expired());
 		EXPECT_EQ(2, GetField<int>(entity, "Updates"));
@@ -296,12 +299,12 @@ namespace StimpiTest
 		auto playingScene = std::make_unique<Scene>();
 		playingScene->OnScenePlay();
 
-		ScriptEngine::ReloadAssetAssembly(GetTestAssemblyPath());
-		ScriptEngine::ApplyPendingReload();	// Called by Application in each frame
+		ScriptRuntime::Get().ReloadAssetAssembly(GetTestAssemblyPath());
+		ScriptRuntime::Get().Update();	// Called by Application in each frame
 		EXPECT_FALSE(previousDomain.expired());
 
 		playingScene.reset();
-		ScriptEngine::ApplyPendingReload();
+		ScriptRuntime::Get().Update();
 		EXPECT_TRUE(previousDomain.expired());
 	}
 
@@ -312,16 +315,31 @@ namespace StimpiTest
 		AddScript("CountingScript");
 		std::weak_ptr<ScriptDomain> previousDomain = m_Scene->GetScripts()->GetDomain();
 
-		ScriptEngine::OnScriptFileChanged(GetTestAssemblyPath());
+		ScriptRuntime::Get().OnScriptFileChanged(GetTestAssemblyPath());
 		std::this_thread::sleep_for(std::chrono::milliseconds(150));
-		ScriptEngine::OnScriptFileChanged(GetTestAssemblyPath());
+		ScriptRuntime::Get().OnScriptFileChanged(GetTestAssemblyPath());
 		std::this_thread::sleep_for(std::chrono::milliseconds(100));
-		ScriptEngine::ApplyPendingReload();
+		ScriptRuntime::Get().Update();
 		EXPECT_FALSE(previousDomain.expired());
 
 		std::this_thread::sleep_for(std::chrono::milliseconds(150));
-		ScriptEngine::ApplyPendingReload();
+		ScriptRuntime::Get().Update();
 		EXPECT_TRUE(previousDomain.expired());
+	}
+
+	TEST_F(ScriptLifecycleTest, FileWatcherEventReloadsTheClientAssembly)
+	{
+		SKIP_WITHOUT_HOT_RELOAD();
+
+		AddScript("CountingScript");
+		std::weak_ptr<ScriptDomain> previousDomain = m_Scene->GetScripts()->GetDomain();
+
+		auto path = std::filesystem::weakly_canonical(std::filesystem::absolute(ResourceManager::GetScriptsPath() / "Sandbox-Script.dll"));
+		FileWatcher::ProcessShellEvent(std::make_shared<SystemShellEvent>(SystemShellEventType::SH_UPDATED, path.string(), ""));
+		std::this_thread::sleep_for(std::chrono::milliseconds(250));
+		ScriptRuntime::Get().Update();
+		EXPECT_TRUE(previousDomain.expired());
+		EXPECT_NE(nullptr, m_Scene->GetScripts()->GetDomain());
 	}
 
 	// Ex: the file is locked for longer, there is no file event when that ends
@@ -333,14 +351,14 @@ namespace StimpiTest
 		std::weak_ptr<ScriptDomain> previousDomain = m_Scene->GetScripts()->GetDomain();
 		{
 			BrokenTestAssembly broken;
-			ScriptEngine::OnScriptFileChanged(GetTestAssemblyPath());
+			ScriptRuntime::Get().OnScriptFileChanged(GetTestAssemblyPath());
 			std::this_thread::sleep_for(std::chrono::milliseconds(250));
-			ScriptEngine::ApplyPendingReload();
+			ScriptRuntime::Get().Update();
 			EXPECT_FALSE(previousDomain.expired());
 		}
 
 		std::this_thread::sleep_for(std::chrono::milliseconds(250));
-		ScriptEngine::ApplyPendingReload();
+		ScriptRuntime::Get().Update();
 		EXPECT_TRUE(previousDomain.expired());
 	}
 
@@ -351,7 +369,7 @@ namespace StimpiTest
 		Entity entity = AddScript("CountingScript");
 		std::weak_ptr<ScriptDomain> previousDomain = m_Scene->GetScripts()->GetDomain();
 		m_Scene->OnScenePlay();
-		ScriptEngine::ReloadAssembly();
+		ScriptRuntime::Get().ReloadAssembly();
 		EXPECT_FALSE(previousDomain.expired());
 		EXPECT_EQ(1, GetField<int>(entity, "Creates"));
 
@@ -393,7 +411,7 @@ namespace StimpiTest
 	{
 		auto path = std::filesystem::temp_directory_path() / "StimpiTests" / "InvalidAsset.dll";
 		WriteFile(path, "not a dll");
-		ScriptEngine::ReloadAssetAssembly(path);
+		ScriptRuntime::Get().ReloadAssetAssembly(path);
 
 		// Scripts still work
 		Entity entity = AddScript("CountingScript");
@@ -741,7 +759,7 @@ namespace StimpiTest
 		Entity target = otherScene->CreateEntity("Target");
 		SetEntityField(owner, "Target", target);
 
-		ScriptEngine::ReloadAssembly();
+		ScriptRuntime::Get().ReloadAssembly();
 
 		ASSERT_NE(nullptr, GetInstance(owner));
 		EXPECT_EQ((uint32_t)target, GetEntityField(owner, "Target"));
@@ -791,8 +809,8 @@ namespace StimpiTest
 		SKIP_WITHOUT_HOT_RELOAD();
 
 		EXPECT_EQ(nullptr, m_Scene->GetScripts()->GetDomain());	// no scripts, no domain
-		uint32_t handleCount = ScriptEngine::GetGCHandleCount();
-		uint32_t domainCount = ScriptEngine::GetAppDomainCount();
+		uint32_t handleCount = GCHandle::GetCount();
+		uint32_t domainCount = AppDomain::GetCount();
 
 		std::weak_ptr<ScriptDomain> domain;
 		for (int i = 0; i < 30; i++)
@@ -808,8 +826,8 @@ namespace StimpiTest
 		}
 
 		SceneManager::Instance()->NewScene();
-		EXPECT_EQ(handleCount, ScriptEngine::GetGCHandleCount());
-		EXPECT_EQ(domainCount, ScriptEngine::GetAppDomainCount());	// Mono unloaded them too
+		EXPECT_EQ(handleCount, GCHandle::GetCount());
+		EXPECT_EQ(domainCount, AppDomain::GetCount());	// Mono unloaded them too
 	}
 
 	TEST_F(ScriptLifecycleTest, OnlyScenesThatUseTheAssemblyAreReloaded)
@@ -822,7 +840,7 @@ namespace StimpiTest
 		std::weak_ptr<ScriptDomain> domain = m_Scene->GetScripts()->GetDomain();
 		std::weak_ptr<ScriptDomain> otherDomain = otherScene->GetScripts()->GetDomain();
 
-		ScriptEngine::ReloadAssetAssembly(GetTestAssemblyPath());
+		ScriptRuntime::Get().ReloadAssetAssembly(GetTestAssemblyPath());
 		EXPECT_FALSE(domain.expired());
 		EXPECT_TRUE(otherDomain.expired());
 	}

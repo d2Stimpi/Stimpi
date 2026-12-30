@@ -10,7 +10,7 @@
 #include "Stimpi/Scene/ResourceManager.h"
 #include "Stimpi/Scene/ScriptableEntity.h"
 #include "Stimpi/Scene/Camera.h"
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptInstance.h"
 #include "Stimpi/Scripting/ScriptSerializer.h"
 #include "Stimpi/Asset/AssetManager.h"
 

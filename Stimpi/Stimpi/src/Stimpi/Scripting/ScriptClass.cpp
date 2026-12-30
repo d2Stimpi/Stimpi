@@ -3,7 +3,9 @@
 
 #include "Stimpi/Log.h"
 #include "Stimpi/Scripting/MonoUtils.h"
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptDomain.h"
+#include "Stimpi/Scripting/ScriptInstance.h"
+#include "Stimpi/Scripting/ScriptScope.h"
 #include "Stimpi/Scripting/ScriptGlueTypes.h"
 
 #include "mono/metadata/appdomain.h"
@@ -86,7 +88,7 @@ namespace Stimpi
 		if (returnObj == nullptr || mono_object_get_class(returnObj) != mono_get_string_class())
 			return false;
 
-		outValue = ScriptEngine::GetStringFromMonoString((MonoString*)returnObj);
+		outValue = MonoUtils::MonoStringToUTF8((MonoString*)returnObj);
 		return true;
 	}
 
@@ -139,11 +141,11 @@ namespace Stimpi
 			return *m_ScriptOrder;
 
 		m_ScriptOrder = s_NoScriptOrder;
-		if (auto attributeLookup = ScriptEngine::GetAttributeLookup())
+		if (auto attributeLookup = ScriptScope::GetDomain().GetAttributeLookup())
 		{
 			bool hasOrder = false;
 			uint32_t order = 0;
-			void* params[2] = { ScriptEngine::GetMonoReflectionType(mono_class_get_type(m_Class)), &order };
+			void* params[2] = { ScriptScope::GetDomain().GetReflectionType(mono_class_get_type(m_Class)), &order };
 			if (attributeLookup->InvokeMethod(s_GetScriptOrderAttributeValue, 2, params, hasOrder) && hasOrder)
 				m_ScriptOrder = order;
 		}

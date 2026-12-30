@@ -4,7 +4,10 @@
 #include "Stimpi/Scene/Scene.h"
 #include "Stimpi/Scene/SceneManager.h"
 #include "Stimpi/Scripting/SceneScripts.h"
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/MonoUtils.h"
+#include "Stimpi/Scripting/ScriptClass.h"
+#include "Stimpi/Scripting/ScriptDomain.h"
+#include "Stimpi/Scripting/ScriptRuntime.h"
 #include "Stimpi/Scripting/ScriptScope.h"
 
 #include <SDL.h>
@@ -20,13 +23,13 @@ namespace StimpiTest
 
 	std::filesystem::path GetTestAssemblyPath()
 	{
-		return std::filesystem::temp_directory_path() / "StimpiTests" / s_TestAssemblyName;
+		return std::filesystem::weakly_canonical(std::filesystem::temp_directory_path()) / "StimpiTests" / s_TestAssemblyName;
 	}
 
 	// Uses the domain of the current ScriptScope
 	static bool InvokeTestRunner(const std::string& method, int parameterCount, void** params, std::string& result)
 	{
-		ScriptClass testRunner("StimpiTest", "TestRunner", ScriptEngine::GetScriptAssembly(GetTestAssemblyPath()));
+		ScriptClass testRunner("StimpiTest", "TestRunner", ScriptScope::GetDomain().GetAssembly(GetTestAssemblyPath()));
 		return testRunner.InvokeMethod(nullptr, testRunner.GetMethod(method, parameterCount), params, result);
 	}
 
@@ -34,7 +37,7 @@ namespace StimpiTest
 
 	static uint32_t TestScene_CreateEntity(MonoString* name)
 	{
-		return ScriptScope::GetScene()->CreateEntity(ScriptEngine::GetStringFromMonoString(name));
+		return ScriptScope::GetScene()->CreateEntity(MonoUtils::MonoStringToUTF8(name));
 	}
 
 	/* Tests */
@@ -61,7 +64,7 @@ namespace StimpiTest
 		{
 			SceneManager::Instance()->GetActiveScene()->GetScripts()->CreateDomain();
 			ScriptScope scope(SceneManager::Instance()->GetActiveScene());
-			void* params[] = { ScriptEngine::CreateMonoString(m_TestName) };
+			void* params[] = { ScriptScope::GetDomain().CreateString(m_TestName) };
 			std::string error;
 			ASSERT_TRUE(InvokeTestRunner("Run", 1, params, error)) << "TestRunner.Run failed";
 			if (!error.empty())
@@ -92,15 +95,15 @@ namespace StimpiTest
 		std::filesystem::copy_file(assemblyPath, GetTestAssemblyPath(), std::filesystem::copy_options::overwrite_existing, error);
 
 		// Also has the entity scripts used by ScriptLifecycleTest
-		if (error || !ScriptEngine::AddScriptAssembly(GetTestAssemblyPath()))
+		if (error || !ScriptRuntime::Get().AddScriptAssembly(GetTestAssemblyPath()))
 		{
 			s_LoadError = "Failed to load " + GetTestAssemblyPath().string() + " " + error.message();
 			return {};
 		}
 
-		ScriptEngine::AddInternalCall("StimpiTest.TestScene::TestScene_CreateEntity", (const void*)TestScene_CreateEntity);
+		MonoUtils::AddInternalCall("StimpiTest.TestScene::TestScene_CreateEntity", (const void*)TestScene_CreateEntity);
 
-		auto toolDomain = ScriptEngine::GetToolDomain();
+		auto toolDomain = ScriptRuntime::Get().GetToolDomain();
 		ScriptScope scope(toolDomain.get());
 		std::string allNames;
 		if (!InvokeTestRunner("GetTestNames", 0, nullptr, allNames))

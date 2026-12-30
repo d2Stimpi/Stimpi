@@ -8,7 +8,7 @@
 #include "Stimpi/Scripting/GCHandle.h"
 #include "Stimpi/Scripting/MonoUtils.h"
 #include "Stimpi/Scripting/SceneScripts.h"
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptDomain.h"
 #include "Stimpi/Scripting/ScriptScope.h"
 #include "Stimpi/Utils/TypeName.h"
 
@@ -40,7 +40,7 @@ namespace Stimpi
 
 	static const ComponentFunctions* FindComponentFunctions(MonoReflectionType* componentType)
 	{
-		auto functions = ScriptScope::GetDomain()->FindComponent(mono_reflection_type_get_type(componentType));
+		auto functions = ScriptScope::GetDomain().FindComponent(mono_reflection_type_get_type(componentType));
 		ST_CORE_ASSERT_MSG(functions == nullptr, "Component not registerd");
 		return functions;
 	}
@@ -81,14 +81,14 @@ namespace Stimpi
 
 	MonoArray* CreateEntityArray(const std::vector<Entity>& entities)
 	{
-		MonoType* monoType = mono_reflection_type_from_name("Stimpi.Entity", ScriptEngine::GetCoreAssemblyImage());
+		MonoType* monoType = mono_reflection_type_from_name("Stimpi.Entity", ScriptScope::GetDomain().GetCoreImage());
 		if (!monoType)
 			return nullptr;
 
 		MonoClass* klass = mono_class_from_mono_type(monoType); // C# - Entity class
 		// Find constructor method to initialize Entity ID
 		MonoMethod* constructor = mono_class_get_method_from_name(klass, ".ctor", 1);
-		MonoArray* monoArray = mono_array_new(ScriptEngine::GetAppDomain(), klass, entities.size());
+		MonoArray* monoArray = mono_array_new(ScriptScope::GetDomain().GetMonoDomain(), klass, entities.size());
 		GCHandle arrayHandle((MonoObject*)monoArray);
 		uint32_t i = 0;
 		for (auto& entity : entities)
@@ -225,7 +225,7 @@ namespace Stimpi
 		ST_CORE_ASSERT(!hasTag);
 
 		std::string tagName = entity.GetComponent<TagComponent>().m_Tag;
-		*outTag = mono_string_new(ScriptEngine::GetAppDomain(), tagName.c_str());
+		*outTag = ScriptScope::GetDomain().CreateString(tagName);
 	}
 
 	void RegisterEntityGlue()

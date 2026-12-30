@@ -19,7 +19,7 @@ namespace Stimpi
 	public:
 		// Keeps what is current if scene is nullptr, ex: for instances that don't belong to an entity
 		explicit ScriptScope(Scene* scene);
-		// For scripts without a scene, see ScriptEngine::GetToolDomain
+		// For scripts without a scene, see ScriptRuntime::GetToolDomain
 		explicit ScriptScope(ScriptDomain* domain);
 		~ScriptScope();
 
@@ -28,7 +28,8 @@ namespace Stimpi
 
 		// nullptr outside of a scope. In a scope without a scene, GetScene returns nullptr too
 		static Scene* GetScene();
-		static ScriptDomain* GetDomain();
+		// Only call it in a scope of a scene that has scripts, or of a domain
+		static ScriptDomain& GetDomain();
 
 	private:
 		void Set(Scene* scene, ScriptDomain* domain);

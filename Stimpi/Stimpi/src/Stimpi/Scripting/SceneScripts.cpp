@@ -7,7 +7,7 @@
 #include "Stimpi/Scene/Component.h"
 #include "Stimpi/Scene/Scene.h"
 #include "Stimpi/Scripting/ScriptDomain.h"
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptRuntime.h"
 #include "Stimpi/Scripting/ScriptInstance.h"
 #include "Stimpi/Scripting/ScriptScope.h"
 #include "Stimpi/Scripting/ScriptSerializer.h"
@@ -17,12 +17,14 @@ namespace Stimpi
 	SceneScripts::SceneScripts(Scene* scene)
 		: m_Scene(scene)
 	{
-		ScriptEngine::AddSceneScripts(this);
+		if (ScriptRuntime::Exists())
+			ScriptRuntime::Get().AddSceneScripts(this);
 	}
 
 	SceneScripts::~SceneScripts()
 	{
-		ScriptEngine::RemoveSceneScripts(this);
+		if (ScriptRuntime::Exists())
+			ScriptRuntime::Get().RemoveSceneScripts(this);
 	}
 
 	std::shared_ptr<ScriptInstance> SceneScripts::CreateInstance(Entity entity)
@@ -69,8 +71,8 @@ namespace Stimpi
 
 	void SceneScripts::CreateDomain()
 	{
-		if (m_Domain == nullptr)
-			m_Domain = ScriptEngine::CreateDomain();
+		if (m_Domain == nullptr && ScriptRuntime::Exists())
+			m_Domain = ScriptRuntime::Get().CreateDomain();
 	}
 
 	void SceneScripts::OnPlay()

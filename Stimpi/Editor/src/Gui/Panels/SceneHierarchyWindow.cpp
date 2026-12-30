@@ -25,7 +25,7 @@
 
 #include "Stimpi/Scripting/SceneScripts.h"
 #include "Stimpi/Scripting/ScriptScope.h"
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptRuntime.h"
 #include "Stimpi/Cmd/CommandStack.h"
 
 #include "ImGui/src/imgui.h"
@@ -599,7 +599,7 @@ namespace Stimpi
 			
 			if (showPopup)
 			{
-				auto& filterData = ScriptEngine::GetScriptClassNames();
+				auto& filterData = ScriptRuntime::Get().GetCatalog().GetClassNames();
 				if (SearchPopup::OnImGuiRender("ScriptSearch##ScriptComponent", filterData))
 				{
 					component.m_ScriptName = SearchPopup::GetSelection();
@@ -610,7 +610,7 @@ namespace Stimpi
 			}
 
 			// Fields & Properties
-			if (ScriptEngine::HasScriptClass(component.m_ScriptName))
+			if (ScriptRuntime::Get().GetCatalog().HasClass(component.m_ScriptName))
 			{
 				ImGuiInputTextFlags fieldInputFlags = ImGuiInputTextFlags_EnterReturnsTrue;
 

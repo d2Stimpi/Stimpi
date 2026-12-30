@@ -8,6 +8,6 @@ namespace StimpiTest
 	std::filesystem::path GetTestAssemblyPath();
 
 	// Adds every C# [Test] method from Test-Scripts.dll as a GoogleTest test, named CSharp_<Class>.<Method>
-	// Call after ScriptEngine::Init and before RUN_ALL_TESTS
+	// Call after creating the ScriptRuntime and before RUN_ALL_TESTS
 	void RegisterCSharpTests();
 }

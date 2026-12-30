@@ -3,7 +3,10 @@
 
 #include "Stimpi/Log.h"
 #include "Stimpi/Scripting/MonoUtils.h"
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptClass.h"
+#include "Stimpi/Scripting/ScriptDomain.h"
+#include "Stimpi/Scripting/ScriptInstance.h"
+#include "Stimpi/Scripting/ScriptScope.h"
 #include "Stimpi/Scripting/ScriptGlueTypes.h"
 
 #include "mono/metadata/appdomain.h"
@@ -28,7 +31,7 @@ namespace Stimpi
 
 	ScriptObject::ScriptObject(std::string typeName)
 	{
-		MonoType* monoType = mono_reflection_type_from_name((char*)typeName.c_str(), ScriptEngine::GetCoreAssemblyImage());
+		MonoType* monoType = mono_reflection_type_from_name((char*)typeName.c_str(), ScriptScope::GetDomain().GetCoreImage());
 		if (monoType)
 		{
 			m_MonoType = monoType;
@@ -205,11 +208,11 @@ namespace Stimpi
 	bool ScriptField::IsSerializable()
 	{
 		bool result = false;
-		if (auto attributeLookup = ScriptEngine::GetAttributeLookup())
+		if (auto attributeLookup = ScriptScope::GetDomain().GetAttributeLookup())
 		{
 			void* attrParam[2];
-			attrParam[0] = ScriptEngine::GetMonoReflectionType(m_ParentObject->GetMonoType());
-			attrParam[1] = ScriptEngine::CreateMonoString(m_Name);
+			attrParam[0] = ScriptScope::GetDomain().GetReflectionType(m_ParentObject->GetMonoType());
+			attrParam[1] = ScriptScope::GetDomain().CreateString(m_Name);
 			attributeLookup->InvokeMethod(s_HasSerializeFieldAttribute, 2, attrParam, result);
 		}
 

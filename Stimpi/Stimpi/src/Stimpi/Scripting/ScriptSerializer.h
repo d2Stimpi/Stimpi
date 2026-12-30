@@ -1,7 +1,8 @@
 #pragma once
 
 #include "Stimpi/Core/Core.h"
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptInstance.h"
+#include "Stimpi/Scripting/ScriptObject.h"
 
 #include <yaml-cpp/yaml.h>
 

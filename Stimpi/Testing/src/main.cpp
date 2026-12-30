@@ -4,7 +4,8 @@
 
 #include "Stimpi/Graphics/OpenGL.h"
 #include "Stimpi/Core/WindowManager.h"
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scene/SceneManager.h"
+#include "Stimpi/Scripting/ScriptRuntime.h"
 #include "Stimpi/Scene/ResourceManager.h"
 
 #include "Scripting/CSharpTests.h"
@@ -22,14 +23,15 @@ int main(int argc, char** argv)
 	g_Context.CreateContext(g_Window.get());
 
 	Stimpi::ResourceManager::LoadDefaultProject();
-	Stimpi::ScriptEngine::Init();
+	auto scriptRuntime = std::make_unique<Stimpi::ScriptRuntime>();
 
 	testing::InitGoogleTest(&argc, argv);
 	StimpiTest::RegisterCSharpTests();
 
 	int result = RUN_ALL_TESTS();
 
-	Stimpi::ScriptEngine::Shutdown();
+	Stimpi::SceneManager::Instance()->CloseScene();
+	scriptRuntime.reset();
 
 	return result;
 }

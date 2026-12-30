@@ -39,5 +39,12 @@ namespace Stimpi
 		static bool InvokeChecked(MonoMethod* method, MonoObject* instance, void** params, MonoObject** outResult = nullptr);
 		// Creates an object and calls its parameterless constructor. Returns the object even if the constructor threw
 		static MonoObject* CreateObject(MonoClass* monoClass);
+		// Name includes the namespace and class, for example "Stimpi.InternalCalls::Entity_Remove"
+		static void AddInternalCall(const std::string& name, const void* function);
+
+		// Garbage collector, for debugging
+		static uint64_t GetGCUsedSize();
+		static uint64_t GetGCHeapSize();
+		static void ForceGCCollect();
 	};
 }

@@ -3,6 +3,9 @@
 #include "Stimpi/Core/Core.h"
 
 #include <filesystem>
+#include <string>
+#include <unordered_map>
+#include <vector>
 
 namespace Stimpi
 {
@@ -23,7 +26,8 @@ namespace Stimpi
 
 		// Returns nullptr if there is no such class. If more than one assembly has it, the last one is used
 		const std::filesystem::path* FindAssembly(const std::string& className) const;
-		std::vector<std::string>& GetClassNames() { return m_ClassNames; }
+		bool HasClass(const std::string& className) const { return FindAssembly(className) != nullptr; }
+		const std::vector<std::string>& GetClassNames() const { return m_ClassNames; }
 
 	private:
 		struct AssemblyEntry

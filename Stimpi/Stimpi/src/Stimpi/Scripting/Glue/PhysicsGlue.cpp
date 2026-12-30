@@ -7,7 +7,7 @@
 #include "Stimpi/Scene/Scene.h"
 #include "Stimpi/Scripting/GCHandle.h"
 #include "Stimpi/Scripting/MonoUtils.h"
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptDomain.h"
 #include "Stimpi/Scripting/ScriptScope.h"
 
 #include "box2d/b2_body.h"
@@ -629,12 +629,12 @@ namespace Stimpi
 		Collision* collision = Physics::GetActiveCollision();
 		if (collision)
 		{
-			MonoType* monoType = mono_reflection_type_from_name("Stimpi.Contact", ScriptEngine::GetCoreAssemblyImage());
+			MonoType* monoType = mono_reflection_type_from_name("Stimpi.Contact", ScriptScope::GetDomain().GetCoreImage());
 			if (monoType)
 			{
 				uint32_t size = collision->m_Contacts.size();
 				MonoClass* klass = mono_class_from_mono_type(monoType); // C# - ContactPoint struct
-				MonoArray* monoArray = mono_array_new(ScriptEngine::GetAppDomain(), klass, size);
+				MonoArray* monoArray = mono_array_new(ScriptScope::GetDomain().GetMonoDomain(), klass, size);
 				GCHandle arrayHandle((MonoObject*)monoArray);
 				uint32_t i = 0;
 				for (auto& contact : collision->m_Contacts)

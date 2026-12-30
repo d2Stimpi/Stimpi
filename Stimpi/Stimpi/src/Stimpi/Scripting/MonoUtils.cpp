@@ -12,6 +12,7 @@
 #include "mono/metadata/class.h"
 #include "mono/metadata/image.h"
 #include "mono/metadata/metadata.h"
+#include "mono/metadata/mono-gc.h"
 #include "mono/metadata/object.h"
 #include "mono/utils/mono-error.h"
 #include "mono/utils/mono-publib.h"
@@ -279,5 +280,25 @@ namespace Stimpi
 		}
 
 		return classes;
+	}
+
+	void MonoUtils::AddInternalCall(const std::string& name, const void* function)
+	{
+		mono_add_internal_call(name.c_str(), function);
+	}
+
+	uint64_t MonoUtils::GetGCUsedSize()
+	{
+		return mono_gc_get_used_size();
+	}
+
+	uint64_t MonoUtils::GetGCHeapSize()
+	{
+		return mono_gc_get_heap_size();
+	}
+
+	void MonoUtils::ForceGCCollect()
+	{
+		mono_gc_collect(mono_gc_max_generation());
 	}
 }

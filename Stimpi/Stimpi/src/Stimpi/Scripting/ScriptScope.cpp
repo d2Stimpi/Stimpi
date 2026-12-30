@@ -1,6 +1,7 @@
 #include "stpch.h"
 #include "Stimpi/Scripting/ScriptScope.h"
 
+#include "Stimpi/Log.h"
 #include "Stimpi/Scene/Scene.h"
 #include "Stimpi/Scripting/SceneScripts.h"
 #include "Stimpi/Scripting/ScriptDomain.h"
@@ -53,8 +54,9 @@ namespace Stimpi
 		return s_CurrentScene;
 	}
 
-	ScriptDomain* ScriptScope::GetDomain()
+	ScriptDomain& ScriptScope::GetDomain()
 	{
-		return s_CurrentDomain;
+		ST_CORE_ASSERT_MSG(s_CurrentDomain == nullptr, "Scripts are used without a ScriptScope");
+		return *s_CurrentDomain;
 	}
 }
