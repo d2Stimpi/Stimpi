@@ -24,6 +24,7 @@
 #include "Stimpi/Utils/PlatformUtils.h"
 
 #include "Stimpi/Scripting/SceneScripts.h"
+#include "Stimpi/Scripting/ScriptScope.h"
 #include "Stimpi/Scripting/ScriptEngine.h"
 #include "Stimpi/Cmd/CommandStack.h"
 
@@ -609,8 +610,7 @@ namespace Stimpi
 			}
 
 			// Fields & Properties
-			auto scriptClass = ScriptEngine::GetScriptClassByName(component.m_ScriptName);
-			if (scriptClass != nullptr)
+			if (ScriptEngine::HasScriptClass(component.m_ScriptName))
 			{
 				ImGuiInputTextFlags fieldInputFlags = ImGuiInputTextFlags_EnterReturnsTrue;
 
@@ -618,6 +618,7 @@ namespace Stimpi
 				std::shared_ptr<ScriptInstance> scriptInstance = s_SHWContext.m_SelectedEntity.GetScene()->GetScripts()->GetInstance(s_SHWContext.m_SelectedEntity);
 				if (scriptInstance != nullptr)
 				{
+					ScriptScope scope(s_SHWContext.m_SelectedEntity.GetScene());
 					auto& fields = scriptInstance->GetFields();
 					auto& tagName = s_SHWContext.m_SelectedEntity.GetComponent<TagComponent>().m_Tag;
 					for (auto& item : fields)
@@ -642,10 +643,6 @@ namespace Stimpi
 							}
 						}
 					}
-				}
-				else
-				{
-					s_SHWContext.m_SelectedEntity.GetScene()->GetScripts()->CreateInstance(s_SHWContext.m_SelectedEntity);
 				}
 			}
 

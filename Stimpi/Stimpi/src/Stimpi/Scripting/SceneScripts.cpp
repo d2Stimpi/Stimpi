@@ -9,6 +9,7 @@
 #include "Stimpi/Scripting/ScriptDomain.h"
 #include "Stimpi/Scripting/ScriptEngine.h"
 #include "Stimpi/Scripting/ScriptInstance.h"
+#include "Stimpi/Scripting/ScriptScope.h"
 #include "Stimpi/Scripting/ScriptSerializer.h"
 
 namespace Stimpi
@@ -28,9 +29,11 @@ namespace Stimpi
 	{
 		RemoveInstance(entity);
 
+		CreateDomain();
+		ScriptScope scope(m_Scene);
+
 		// Copy, scripts can add and remove components
 		const ScriptComponent component = entity.GetComponent<ScriptComponent>();
-		m_Domain = ScriptEngine::GetDomain();
 		auto scriptClass = m_Domain ? m_Domain->FindEntityClass(component.m_ScriptName) : nullptr;
 		if (scriptClass == nullptr)
 		{
@@ -62,6 +65,12 @@ namespace Stimpi
 	{
 		auto it = m_Instances.find(entityID);
 		return it != m_Instances.end() ? it->second : nullptr;
+	}
+
+	void SceneScripts::CreateDomain()
+	{
+		if (m_Domain == nullptr)
+			m_Domain = ScriptEngine::CreateDomain();
 	}
 
 	void SceneScripts::OnPlay()
@@ -111,11 +120,18 @@ namespace Stimpi
 
 	void SceneScripts::SaveFields(Entity entity)
 	{
+		ScriptScope scope(m_Scene);
 		if (auto instance = GetInstance(entity))
 			entity.GetComponent<ScriptComponent>().m_SavedFields = ScriptSeriaizer::SerializeFields(*instance);
 	}
 
-	void SceneScripts::SaveAndDestroyInstances()
+	void SceneScripts::Reload()
+	{
+		Unload();
+		CreateMissingInstances();
+	}
+
+	void SceneScripts::Unload()
 	{
 		for (auto& item : m_Instances)
 			SaveFields(item.second->GetEntity());

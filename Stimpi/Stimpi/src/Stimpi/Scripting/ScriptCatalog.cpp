@@ -10,15 +10,27 @@
 
 namespace Stimpi
 {
-	void ScriptCatalog::Build(const std::filesystem::path& corePath, const std::filesystem::path& clientPath, const std::vector<std::filesystem::path>& otherPaths)
+	bool ScriptCatalog::Build(const std::filesystem::path& corePath, const std::filesystem::path& clientPath, const std::vector<std::filesystem::path>& otherPaths)
 	{
-		m_CorePath = corePath;
-		m_ClientPath = clientPath;
-
 		std::vector<std::filesystem::path> paths = { corePath, clientPath };
 		paths.insert(paths.end(), otherPaths.begin(), otherPaths.end());
-		m_Assemblies = ReadAssemblies(paths);
+		std::vector<AssemblyEntry> entries = ReadAssemblies(paths);
+		for (auto& path : { corePath, clientPath })
+		{
+			if (Contains(m_Assemblies, path) && !Contains(entries, path))
+				return false;
+		}
+
+		m_CorePath = corePath;
+		m_ClientPath = clientPath;
+		m_Assemblies = std::move(entries);
 		RefreshClasses();
+		return true;
+	}
+
+	bool ScriptCatalog::Contains(const std::vector<AssemblyEntry>& entries, const std::filesystem::path& path)
+	{
+		return std::any_of(entries.begin(), entries.end(), [&](const AssemblyEntry& entry) { return entry.m_Path == path; });
 	}
 
 	bool ScriptCatalog::Update(const std::filesystem::path& path)
@@ -54,6 +66,7 @@ namespace Stimpi
 	std::vector<ScriptCatalog::AssemblyEntry> ScriptCatalog::ReadAssemblies(const std::vector<std::filesystem::path>& paths) const
 	{
 		AppDomain temporaryDomain;
+		AppDomainScope domainScope(temporaryDomain.Get());
 
 		std::vector<std::pair<std::filesystem::path, MonoAssembly*>> assemblies;
 		for (auto& path : paths)

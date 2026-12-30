@@ -3,6 +3,7 @@
 
 #include "Stimpi/Scene/Scene.h"
 #include "Stimpi/Scene/SceneManager.h"
+#include "Stimpi/Scripting/SceneScripts.h"
 #include "Stimpi/Scripting/ScriptEngine.h"
 #include "Stimpi/Scripting/ScriptScope.h"
 
@@ -22,7 +23,7 @@ namespace StimpiTest
 		return std::filesystem::temp_directory_path() / "StimpiTests" / s_TestAssemblyName;
 	}
 
-	// Created on each use, because classes change when the scripts are reloaded
+	// Uses the domain of the current ScriptScope
 	static bool InvokeTestRunner(const std::string& method, int parameterCount, void** params, std::string& result)
 	{
 		ScriptClass testRunner("StimpiTest", "TestRunner", ScriptEngine::GetScriptAssembly(GetTestAssemblyPath()));
@@ -58,6 +59,7 @@ namespace StimpiTest
 
 		void TestBody() override
 		{
+			SceneManager::Instance()->GetActiveScene()->GetScripts()->CreateDomain();
 			ScriptScope scope(SceneManager::Instance()->GetActiveScene());
 			void* params[] = { ScriptEngine::CreateMonoString(m_TestName) };
 			std::string error;
@@ -98,6 +100,8 @@ namespace StimpiTest
 
 		ScriptEngine::AddInternalCall("StimpiTest.TestScene::TestScene_CreateEntity", (const void*)TestScene_CreateEntity);
 
+		auto toolDomain = ScriptEngine::GetToolDomain();
+		ScriptScope scope(toolDomain.get());
 		std::string allNames;
 		if (!InvokeTestRunner("GetTestNames", 0, nullptr, allNames))
 		{

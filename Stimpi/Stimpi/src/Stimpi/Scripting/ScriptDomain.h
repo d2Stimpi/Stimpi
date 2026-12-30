@@ -25,7 +25,8 @@ namespace Stimpi
 	/**
 	 * An app domain with the script assemblies, and everything that points into them. Assemblies other than core
 	 * and client are loaded when one of their classes is used for the first time. Scripts are reloaded by
-	 * destroying it and creating a new one. Shared by the scenes, each one keeps it alive while it has instances.
+	 * destroying it and creating a new one. Each scene with scripts has its own, so that C# static variables start
+	 * fresh in each scene. Without hot reload support (web, NoDomain) all scenes share one.
 	 */
 	class ScriptDomain
 	{
@@ -36,7 +37,6 @@ namespace Stimpi
 		ScriptDomain(const ScriptDomain&) = delete;
 		ScriptDomain& operator=(const ScriptDomain&) = delete;
 
-		// Not part of the constructor, because loading uses the current domain of ScriptEngine.
 		// Returns false if the core assembly is missing, there are no script classes then.
 		bool LoadCore(const std::filesystem::path& corePath, const std::filesystem::path& clientPath);
 		// Loads the assembly if it isn't loaded yet. Returns nullptr if it can't be loaded

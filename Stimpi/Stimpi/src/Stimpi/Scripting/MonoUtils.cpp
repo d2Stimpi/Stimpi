@@ -32,6 +32,10 @@ namespace Stimpi
 
 	bool MonoUtils::InvokeChecked(MonoMethod* method, MonoObject* instance, void** params, MonoObject** outResult)
 	{
+#if ST_SCRIPT_HOT_RELOAD
+		ST_CORE_ASSERT_MSG(instance && mono_object_get_domain(instance) != mono_domain_get(), "C# object used without a ScriptScope of its scene");
+#endif
+
 		MonoObject* exception = nullptr;
 		MonoObject* result = mono_runtime_invoke(method, instance, params, &exception);
 		if (exception)

@@ -14,6 +14,7 @@
 #include "Stimpi/Scripting/ScriptCatalog.h"
 #include "Stimpi/Scripting/ScriptDomain.h"
 #include "Stimpi/Scripting/ScriptGlue.h"
+#include "Stimpi/Scripting/ScriptScope.h"
 #include "Stimpi/Scripting/ScriptSerializer.h"
 
 #include "mono/jit/jit.h"
@@ -23,6 +24,9 @@
 #include "mono/metadata/mono-gc.h"
 #include "mono/metadata/object.h"
 #include "mono/metadata/reflection.h"
+
+#include <chrono>
+#include <set>
 
 /** TODO: fix issues:
  *  - Component adds a Script -> Script needs to be instantiated and so. Atm it won't be "active" before scene is reloaded
@@ -42,8 +46,8 @@ namespace Stimpi
 
 		ScriptCatalog m_Catalog;
 
-		// Shared by all scenes, replaced when the scripts are reloaded
-		std::shared_ptr<ScriptDomain> m_Domain;
+		// For scripts that don't belong to a scene. Without hot reload support, scenes use it as well
+		std::shared_ptr<ScriptDomain> m_ToolDomain;
 
 		// Added with AddScriptAssembly
 		std::vector<std::filesystem::path> m_AddedAssemblies;
@@ -54,7 +58,10 @@ namespace Stimpi
 		std::filesystem::path m_AssetsScriptPath;
 
 		FileWatchListener m_OnScriptUpdated;
-		FileWatchListener m_OnAssetScriptsUpdated;	// Track script assets (generated from VisualScripting)
+
+		// Files that changed since the last reload, see OnScriptFileChanged
+		std::set<std::filesystem::path> m_ChangedFiles;
+		std::chrono::steady_clock::time_point m_LastFileChange;
 		bool m_DeferreAsemblyReload = false;	// Reload assembly if script change was detected and scene was running
 	};
 
@@ -62,6 +69,9 @@ namespace Stimpi
 
 	// Scripts of all existing scenes, they add and remove themselves. Not in s_Data, scenes can outlive it
 	static std::vector<SceneScripts*> s_SceneScripts;
+
+	// A DLL is written in several steps, and each one is reported. Wait until there are no more changes
+	static constexpr std::chrono::milliseconds s_FileChangeDelay{ 200 };
 
 	static std::string s_CoreScriptName = "Stimpi-ScriptCore.dll";
 
@@ -76,6 +86,13 @@ namespace Stimpi
 		return error ? path : normalized;
 	}
 
+	static ScriptDomain* GetCurrentDomain()
+	{
+		ScriptDomain* domain = ScriptScope::GetDomain();
+		ST_CORE_ASSERT_MSG(domain == nullptr, "Scripts are used without a ScriptScope");
+		return domain;
+	}
+
 	void ScriptEngine::Init()
 	{
 		s_Data = new ScriptEngineData;
@@ -88,60 +105,21 @@ namespace Stimpi
 		InitMono();
 		ScriptGlue::RegisterFucntions();	// Once, Mono keeps them for every app domain
 		BuildCatalog();
-		LoadDomain();
 		ScriptSeriaizer::RegisterSirializableTypes();
 
 		// Register Hot reload watcher
 		s_Data->m_OnScriptUpdated = [](SystemShellEvent* event)
 		{
-			ST_CORE_INFO("ScriptEngine - sh event {}", (int)event->GetType());
-			if (!IsAnyScenePlaying())
-			{
-				// TODO: check double event trigger on copy/paste?
-				// Missing script fields init after reload of dlls (when scene is loaded, fields are populated)
-				if (event->GetType() == SystemShellEventType::SH_UPDATED)
-				{
-					ReloadAssembly();
-				}
-			}
-			else
-			{
-				s_Data->m_DeferreAsemblyReload = true;
-			}
-		};
-
-		s_Data->m_OnAssetScriptsUpdated = [](SystemShellEvent * event)
-		{
-			if (event->GetType() == SystemShellEventType::SH_UPDATED)
-			{
-				ST_CORE_INFO("ScriptEngine: SH_UPDATED - {}", event->GetFilePath());
-				ReloadAssetAssembly(event->GetFilePath());
-			}
-
-			if (event->GetType() == SystemShellEventType::SH_CREATED)
-			{
-				ST_CORE_INFO("ScriptEngine: SH_CREATED - {}", event->GetFilePath());
-				ReloadAssetAssembly(event->GetFilePath());
-			}
-
+			ST_CORE_INFO("[ScriptEngine] Script file event {} - {}", (int)event->GetType(), event->GetFilePath());
+			OnScriptFileChanged(event->GetFilePath());
 			if (event->GetType() == SystemShellEventType::SH_RENAMED)
-			{
-				ST_CORE_INFO("ScriptEngine: event SH_RENAMED - {} -> {}", event->GetFilePath(), event->GetNewFilePath());
-				ReloadAssetAssembly(event->GetFilePath());
-				ReloadAssetAssembly(event->GetNewFilePath());
-			}
-
-			if (event->GetType() == SystemShellEventType::SH_DELETED)
-			{
-				ST_CORE_INFO("ScriptEngine: event SH_DELETED - {}", event->GetFilePath());
-				ReloadAssetAssembly(event->GetFilePath());
-			}
+				OnScriptFileChanged(event->GetNewFilePath());
 		};
 
 #if ST_SCRIPT_HOT_RELOAD
 		FileWatcher::AddWatcher(s_Data->m_CoreScirptPath, s_Data->m_OnScriptUpdated);
 		FileWatcher::AddWatcher(s_Data->m_ClientScirptPath, s_Data->m_OnScriptUpdated);
-		FileWatcher::AddWatcher(s_Data->m_AssetsScriptPath, s_Data->m_OnAssetScriptsUpdated);
+		FileWatcher::AddWatcher(s_Data->m_AssetsScriptPath, s_Data->m_OnScriptUpdated);
 #endif
 	}
 
@@ -153,14 +131,17 @@ namespace Stimpi
 		FileWatcher::RemoveWatcher(s_Data->m_AssetsScriptPath);
 #endif
 
-		UnloadDomain();
+		// Scenes can exist longer than Mono
+		for (SceneScripts* sceneScripts : s_SceneScripts)
+			sceneScripts->Unload();
+		s_Data->m_ToolDomain.reset();
 		ShutdownMono();
 
 		delete s_Data;
 		s_Data = nullptr;
 	}
 
-	void ScriptEngine::BuildCatalog()
+	bool ScriptEngine::BuildCatalog()
 	{
 		std::vector<std::filesystem::path> paths;
 		if (std::filesystem::exists(s_Data->m_AssetsScriptPath))
@@ -173,44 +154,51 @@ namespace Stimpi
 		}
 		paths.insert(paths.end(), s_Data->m_AddedAssemblies.begin(), s_Data->m_AddedAssemblies.end());
 
-		s_Data->m_Catalog.Build(s_Data->m_CoreScirptPath, s_Data->m_ClientScirptPath, paths);
+		return s_Data->m_Catalog.Build(s_Data->m_CoreScirptPath, s_Data->m_ClientScirptPath, paths);
 	}
 
-	void ScriptEngine::LoadDomain()
+	static std::shared_ptr<ScriptDomain> LoadNewDomain()
 	{
-		s_Data->m_Domain = std::make_shared<ScriptDomain>(s_Data->m_Catalog);
-		if (!s_Data->m_Domain->LoadCore(s_Data->m_CoreScirptPath, s_Data->m_ClientScirptPath))
+		auto domain = std::make_shared<ScriptDomain>(s_Data->m_Catalog);
+		if (!domain->LoadCore(s_Data->m_CoreScirptPath, s_Data->m_ClientScirptPath))
 			ST_CORE_ERROR("[ScriptEngine] Failed to load {}, scripting is not available", s_CoreScriptName);
+		return domain;
 	}
 
-	void ScriptEngine::UnloadDomain()
+	std::shared_ptr<ScriptDomain> ScriptEngine::CreateDomain()
 	{
-		// Also releases the domain in each scene. Scenes can exist longer than Mono
-		for (SceneScripts* sceneScripts : s_SceneScripts)
-			sceneScripts->SaveAndDestroyInstances();
+		if (s_Data == nullptr)
+			return nullptr;
 
-		if (s_Data->m_Domain.use_count() > 1)
-			ST_CORE_ERROR("[ScriptEngine] The script domain is still in use, it is not unloaded");
-		s_Data->m_Domain.reset();
+#if ST_SCRIPT_HOT_RELOAD
+		return LoadNewDomain();
+#else
+		return GetToolDomain();
+#endif
+	}
+
+	std::shared_ptr<ScriptDomain> ScriptEngine::GetToolDomain()
+	{
+		if (s_Data->m_ToolDomain == nullptr)
+			s_Data->m_ToolDomain = LoadNewDomain();
+		return s_Data->m_ToolDomain;
 	}
 
 	void ScriptEngine::ReloadAssembly()
 	{
 #if ST_SCRIPT_HOT_RELOAD
-		BuildCatalog();
-		ReplaceDomain();
+		if (!BuildCatalog())
+		{
+			ST_CORE_ERROR("[ScriptEngine] Failed to read the core or client scripts, the previous version is kept");
+			return;
+		}
+
+		s_Data->m_ToolDomain.reset();
+		for (SceneScripts* sceneScripts : s_SceneScripts)
+			sceneScripts->Reload();
 #else
 		ST_CORE_WARN("[ScriptEngine] ReloadAssembly is not implemented in this build version");
 #endif
-	}
-
-	void ScriptEngine::ReplaceDomain()
-	{
-		UnloadDomain();
-		LoadDomain();
-
-		for (SceneScripts* sceneScripts : s_SceneScripts)
-			sceneScripts->CreateMissingInstances();
 	}
 
 	void ScriptEngine::ReloadAssetAssembly(const std::filesystem::path& assetPath)
@@ -222,7 +210,11 @@ namespace Stimpi
 		auto path = NormalizePath(assetPath);
 		if (IsAnyScenePlaying())
 		{
-			s_Data->m_Domain->RetryAssembly(path);	// Nothing of it is loaded, so it doesn't have to wait
+			for (SceneScripts* sceneScripts : s_SceneScripts)
+			{
+				if (auto& domain = sceneScripts->GetDomain())
+					domain->RetryAssembly(path);	// Nothing of it is loaded, so it doesn't have to wait
+			}
 			s_Data->m_DeferreAsemblyReload = true;
 			return;
 		}
@@ -238,15 +230,16 @@ namespace Stimpi
 			return;
 		}
 
-		if (s_Data->m_Domain->UsesAssembly(path) || !s_Data->m_Domain->MatchesCatalog())
+		if (s_Data->m_ToolDomain && s_Data->m_ToolDomain->UsesAssembly(path))
+			s_Data->m_ToolDomain.reset();
+
+		for (SceneScripts* sceneScripts : s_SceneScripts)
 		{
-			ReplaceDomain();
-		}
-		else
-		{
-			// Nothing to reload, but entities could be waiting for one of its classes
-			for (SceneScripts* sceneScripts : s_SceneScripts)
-				sceneScripts->CreateMissingInstances();
+			auto& domain = sceneScripts->GetDomain();
+			if (domain && (domain->UsesAssembly(path) || !domain->MatchesCatalog()))
+				sceneScripts->Reload();
+			else
+				sceneScripts->CreateMissingInstances();	// Entities could be waiting for one of its classes
 		}
 #else
 		ST_CORE_WARN("[ScriptEngine] ReloadAssetAssembly is not implemented in this build version");
@@ -261,22 +254,17 @@ namespace Stimpi
 
 	MonoAssembly* ScriptEngine::GetScriptAssembly(const std::filesystem::path& path)
 	{
-		return s_Data->m_Domain->GetAssembly(NormalizePath(path));
+		return GetCurrentDomain()->GetAssembly(NormalizePath(path));
 	}
 
-	std::shared_ptr<ScriptDomain> ScriptEngine::GetDomain()
+	bool ScriptEngine::HasScriptClass(const std::string& className)
 	{
-		return s_Data ? s_Data->m_Domain : nullptr;
-	}
-
-	std::shared_ptr<ScriptClass> ScriptEngine::GetScriptClassByName(const std::string& className)
-	{
-		return s_Data->m_Domain->FindEntityClass(className);
+		return s_Data->m_Catalog.FindAssembly(className) != nullptr;
 	}
 
 	std::shared_ptr<ScriptClass> ScriptEngine::GetClass(const std::string& namespaceName, const std::string& className)
 	{
-		return s_Data->m_Domain->FindClass(namespaceName, className);
+		return GetCurrentDomain()->FindClass(namespaceName, className);
 	}
 
 	void ScriptEngine::InitMono()
@@ -305,22 +293,22 @@ namespace Stimpi
 
 	ScriptClass& ScriptEngine::GetEntityBaseClass()
 	{
-		return s_Data->m_Domain->GetEntityBaseClass();
+		return GetCurrentDomain()->GetEntityBaseClass();
 	}
 
 	ScriptInstance* ScriptEngine::GetAttributeLookup()
 	{
-		return s_Data->m_Domain->GetAttributeLookup();
+		return GetCurrentDomain()->GetAttributeLookup();
 	}
 
 	MonoImage* ScriptEngine::GetCoreAssemblyImage()
 	{
-		return s_Data->m_Domain->GetCoreImage();
+		return GetCurrentDomain()->GetCoreImage();
 	}
 
 	MonoDomain* ScriptEngine::GetAppDomain()
 	{
-		return s_Data->m_Domain->GetMonoDomain();
+		return GetCurrentDomain()->GetMonoDomain();
 	}
 
 	void ScriptEngine::AddSceneScripts(SceneScripts* sceneScripts)
@@ -338,8 +326,36 @@ namespace Stimpi
 		return std::any_of(s_SceneScripts.begin(), s_SceneScripts.end(), [](SceneScripts* scripts) { return scripts->IsPlaying(); });
 	}
 
+	void ScriptEngine::OnScriptFileChanged(const std::filesystem::path& path)
+	{
+		s_Data->m_ChangedFiles.insert(NormalizePath(path));
+		s_Data->m_LastFileChange = std::chrono::steady_clock::now();
+	}
+
 	void ScriptEngine::ApplyPendingReload()
 	{
+		if (s_Data == nullptr)
+			return;
+
+		if (!s_Data->m_ChangedFiles.empty() && std::chrono::steady_clock::now() - s_Data->m_LastFileChange >= s_FileChangeDelay)
+		{
+			auto files = std::move(s_Data->m_ChangedFiles);
+			s_Data->m_ChangedFiles.clear();
+
+			// A full reload includes the asset assemblies
+			if (files.count(s_Data->m_CoreScirptPath) || files.count(s_Data->m_ClientScirptPath))
+				s_Data->m_DeferreAsemblyReload = true;
+
+			if (!s_Data->m_DeferreAsemblyReload || IsAnyScenePlaying())
+			{
+				for (auto& path : files)
+				{
+					if (path != s_Data->m_CoreScirptPath && path != s_Data->m_ClientScirptPath)
+						ReloadAssetAssembly(path);
+				}
+			}
+		}
+
 		if (s_Data->m_DeferreAsemblyReload && !IsAnyScenePlaying())
 		{
 			s_Data->m_DeferreAsemblyReload = false;
@@ -356,7 +372,7 @@ namespace Stimpi
 	MonoReflectionType* ScriptEngine::GetMonoReflectionTypeByName(std::string typeName)
 	{
 		MonoType* monoType = nullptr;
-		for (MonoImage* image : { s_Data->m_Domain->GetCoreImage(), s_Data->m_Domain->GetClientImage() })
+		for (MonoImage* image : { GetCurrentDomain()->GetCoreImage(), GetCurrentDomain()->GetClientImage() })
 		{
 			if (monoType == nullptr && image)
 				monoType = mono_reflection_type_from_name(typeName.data(), image);

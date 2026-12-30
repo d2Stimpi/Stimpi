@@ -40,7 +40,7 @@ namespace Stimpi
 
 	static const ComponentFunctions* FindComponentFunctions(MonoReflectionType* componentType)
 	{
-		auto functions = ScriptEngine::GetDomain()->FindComponent(mono_reflection_type_get_type(componentType));
+		auto functions = ScriptScope::GetDomain()->FindComponent(mono_reflection_type_get_type(componentType));
 		ST_CORE_ASSERT_MSG(functions == nullptr, "Component not registerd");
 		return functions;
 	}

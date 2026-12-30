@@ -13,6 +13,7 @@
 #include "Stimpi/Scene/SceneSerializer.h"
 
 #include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptScope.h"
 
 #include "Stimpi/Utils/PlatformUtils.h"
 #include "Stimpi/Utils/FileWatcher.h"
@@ -218,6 +219,8 @@ namespace Stimpi
 
 				if (ImGui::MenuItem("Test Custom Script"))
 				{
+					auto toolDomain = ScriptEngine::GetToolDomain();
+					ScriptScope scope(toolDomain.get());
 					auto scriptClass = ScriptEngine::GetClass("Stimpi", "ClassCompiler");
 					if (scriptClass)
 					{
@@ -241,6 +244,8 @@ namespace Stimpi
 						ST_CORE_INFO("Field {}, serializable: {}", field->GetName(), field->IsSerializable());
 					}*/
 
+					auto toolDomain = ScriptEngine::GetToolDomain();
+					ScriptScope scope(toolDomain.get());
 					auto scriptClass = ScriptEngine::GetClass("Stimpi", "AttributeLookup");
 					if (scriptClass)
 					{

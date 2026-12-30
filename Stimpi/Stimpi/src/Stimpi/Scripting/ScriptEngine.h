@@ -20,29 +20,34 @@ namespace Stimpi
 		static void Init();
 		static void Shutdown();
 
-		// Replaces the domain with a new one, and recreates the script instances of all scenes
+		// Loads the scripts of all scenes again. Keeps the loaded ones if the core or client DLL can't be read
 		static void ReloadAssembly();
-		// Call when a DLL in the assets was changed, added or removed. The domain is only replaced if it uses the DLL
+		// Call when a DLL in the assets was changed, added or removed. Reloads only the scenes that use it
 		static void ReloadAssetAssembly(const std::filesystem::path& assetPath);
 		// Adds an assembly with Entity scripts that is not part of the project. It is loaded again on each reload
 		static bool AddScriptAssembly(const std::filesystem::path& path);
+		static bool HasScriptClass(const std::string& className);	// Entity classes, by full name
+
+		// A new domain for a scene, see SceneScripts. nullptr after Shutdown
+		static std::shared_ptr<ScriptDomain> CreateDomain();
+		// For scripts that don't belong to a scene, ex: editor tools. Use it with a ScriptScope
+		static std::shared_ptr<ScriptDomain> GetToolDomain();
+
+		// The following functions, and the Mono wrappers below, use the domain of the current ScriptScope
 		static MonoAssembly* GetScriptAssembly(const std::filesystem::path& path);	// Loads it if needed
-
-		static std::shared_ptr<ScriptDomain> GetDomain();	// nullptr after Shutdown
-
-		// The following functions use the current domain
-		static std::shared_ptr<ScriptClass> GetScriptClassByName(const std::string& className);	// Entity classes, by full name
 		static std::shared_ptr<ScriptClass> GetClass(const std::string& namespaceName, const std::string& className);	// Any core or client class
 		static ScriptClass& GetEntityBaseClass();	// C# Stimpi.Entity
 		static ScriptInstance* GetAttributeLookup();
 		static MonoImage* GetCoreAssemblyImage();
 		static MonoDomain* GetAppDomain();
 
-		// Reloads the scripts if they changed while a scene was playing. Called when a scene stops, and each
+		// Called by the file watcher. ApplyPendingReload reloads the file when it hasn't changed for a moment
+		static void OnScriptFileChanged(const std::filesystem::path& path);
+		// Reloads the scripts if they changed, also while a scene was playing. Called when a scene stops, and each
 		// frame, because a playing scene can also be closed without stopping it
 		static void ApplyPendingReload();
 
-		// Called by SceneScripts, instances of all scenes are created again on a reload
+		// Called by SceneScripts, to reload the scripts of all scenes
 		static void AddSceneScripts(SceneScripts* sceneScripts);
 		static void RemoveSceneScripts(SceneScripts* sceneScripts);
 
@@ -69,9 +74,6 @@ namespace Stimpi
 		static void InitMono();
 		static void ShutdownMono();
 
-		static void BuildCatalog();
-		static void LoadDomain();
-		static void UnloadDomain();
-		static void ReplaceDomain();
+		static bool BuildCatalog();
 	};
 }

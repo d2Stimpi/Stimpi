@@ -12,9 +12,7 @@ namespace Stimpi
 	AppDomain::AppDomain()
 	{
 #if ST_SCRIPT_HOT_RELOAD
-		m_Previous = mono_domain_get();
 		m_Domain = mono_domain_create_appdomain((char*)"StimpiScriptRuntime", nullptr);
-		mono_domain_set(m_Domain, true);
 #else
 		m_Domain = mono_get_root_domain();
 #endif
@@ -23,7 +21,7 @@ namespace Stimpi
 	AppDomain::~AppDomain()
 	{
 #if ST_SCRIPT_HOT_RELOAD
-		mono_domain_set(m_Previous, true);
+		ST_CORE_ASSERT_MSG(mono_domain_get() == m_Domain, "Unloading the current app domain");
 
 		mono_gc_collect(mono_gc_max_generation());
 		mono_domain_finalize(m_Domain, 2000);
@@ -33,6 +31,25 @@ namespace Stimpi
 		mono_domain_try_unload(m_Domain, &exception);
 		if (exception)
 			ST_CORE_ERROR("[AppDomain] Exception thrown when unloading the domain");
+#endif
+	}
+
+	AppDomainScope::AppDomainScope(MonoDomain* domain)
+	{
+#if ST_SCRIPT_HOT_RELOAD
+		if (domain && domain != mono_domain_get())
+		{
+			m_Previous = mono_domain_get();
+			mono_domain_set(domain, true);
+		}
+#endif
+	}
+
+	AppDomainScope::~AppDomainScope()
+	{
+#if ST_SCRIPT_HOT_RELOAD
+		if (m_Previous)
+			mono_domain_set(m_Previous, true);
 #endif
 	}
 }

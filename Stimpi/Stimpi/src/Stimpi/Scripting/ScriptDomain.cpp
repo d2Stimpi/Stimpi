@@ -24,6 +24,8 @@ namespace Stimpi
 
 	bool ScriptDomain::LoadCore(const std::filesystem::path& corePath, const std::filesystem::path& clientPath)
 	{
+		AppDomainScope scope(GetMonoDomain());
+
 		m_CoreAssembly = MonoUtils::LoadAssembly(corePath);
 		if (m_CoreAssembly == nullptr)
 			return false;
@@ -42,6 +44,8 @@ namespace Stimpi
 		auto it = m_Assemblies.find(path);
 		if (it != m_Assemblies.end())
 			return it->second;
+
+		AppDomainScope scope(GetMonoDomain());
 
 		// Also remember a failure, to not try again each time a class is looked up
 		MonoAssembly* assembly = m_CoreAssembly ? MonoUtils::LoadAssembly(path) : nullptr;

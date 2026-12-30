@@ -10,11 +10,12 @@ namespace Stimpi
 	 * Knows which assembly each Entity class is in, without keeping the assemblies loaded.
 	 * They are read in a temporary app domain. Assemblies can use types of core and client, but not of each other.
 	 */
-	class ScriptCatalog
+	class ST_API ScriptCatalog
 	{
 	public:
-		// The core and client assemblies are needed to read the other ones
-		void Build(const std::filesystem::path& corePath, const std::filesystem::path& clientPath, const std::vector<std::filesystem::path>& otherPaths);
+		// The core and client assemblies are needed to read the other ones. If one of them can't be loaded any more,
+		// ex: because it is still being written, returns false and keeps what is known
+		bool Build(const std::filesystem::path& corePath, const std::filesystem::path& clientPath, const std::vector<std::filesystem::path>& otherPaths);
 		// Adds or reads again one assembly. If it can't be loaded, returns false and keeps what is known about it
 		bool Update(const std::filesystem::path& path);
 		void Remove(const std::filesystem::path& path);
@@ -32,6 +33,7 @@ namespace Stimpi
 
 		std::vector<AssemblyEntry> ReadAssemblies(const std::vector<std::filesystem::path>& paths) const;
 		void RefreshClasses();
+		static bool Contains(const std::vector<AssemblyEntry>& entries, const std::filesystem::path& path);
 
 	private:
 		std::filesystem::path m_CorePath;
