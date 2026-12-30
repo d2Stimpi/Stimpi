@@ -7,6 +7,8 @@
 #include "Stimpi/Scripting/ScriptEngine.h"
 #include "Stimpi/Scene/ResourceManager.h"
 
+#include "Scripting/CSharpTests.h"
+
 std::unique_ptr<Stimpi::Window> g_Window;
 Stimpi::GLContext g_Context;
 
@@ -23,6 +25,7 @@ int main(int argc, char** argv)
 	Stimpi::ScriptEngine::Init();
 
 	testing::InitGoogleTest(&argc, argv);
+	StimpiTest::RegisterCSharpTests();
 
 	int result = RUN_ALL_TESTS();
 

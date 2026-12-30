@@ -1139,6 +1139,22 @@ namespace Stimpi
 		return mono_string_new(ScriptEngine::GetAppDomain(), str.c_str());
 	}
 
+	std::string ScriptEngine::GetStringFromMonoString(MonoString* monoString)
+	{
+		if (monoString == nullptr)
+			return "";
+
+		char* cStr = mono_string_to_utf8(monoString);
+		std::string str = cStr;
+		mono_free(cStr);
+		return str;
+	}
+
+	void ScriptEngine::AddInternalCall(const std::string& name, const void* function)
+	{
+		mono_add_internal_call(name.c_str(), function);
+	}
+
 	uint64_t ScriptEngine::GetGCUsedSize()
 	{
 		return mono_gc_get_used_size();
@@ -1234,6 +1250,24 @@ namespace Stimpi
 
 		// Copy the value right away: nothing keeps returnObj alive, so the GC can free it on the next allocation
 		memcpy(outValue, mono_object_unbox(returnObj), outSize);
+		return true;
+	}
+
+	bool ScriptClass::InvokeMethod(MonoObject* instance, MonoMethod* method, void** params, std::string& outValue)
+	{
+		MonoObject* exception = nullptr;
+		MonoObject* returnObj = mono_runtime_invoke(method, instance, params, &exception);
+
+		if (exception)
+		{
+			mono_print_unhandled_exception(exception);
+			return false;
+		}
+
+		if (returnObj == nullptr || mono_object_get_class(returnObj) != mono_get_string_class())
+			return false;
+
+		outValue = ScriptEngine::GetStringFromMonoString((MonoString*)returnObj);
 		return true;
 	}
 

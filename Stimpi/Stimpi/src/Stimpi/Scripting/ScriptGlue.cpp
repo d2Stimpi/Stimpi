@@ -99,6 +99,38 @@ namespace Stimpi
 		return !s_EntityHasComponentFucntions.at(managedType)(entity);
 	}
 
+	// Creates C# Entity[] from the list of entities
+	static MonoArray* CreateEntityArray(const std::vector<Entity>& entities)
+	{
+		MonoType* monoType = mono_reflection_type_from_name("Stimpi.Entity", ScriptEngine::GetCoreAssemblyImage());
+		if (!monoType)
+			return nullptr;
+
+		MonoClass* klass = mono_class_from_mono_type(monoType); // C# - Entity class
+		// Find constructor method to initialize Entity ID
+		MonoMethod* constructor = mono_class_get_method_from_name(klass, ".ctor", 1);
+		MonoArray* monoArray = mono_array_new(ScriptEngine::GetAppDomain(), klass, entities.size());
+		ScopedGCHandle arrayHandle(monoArray);
+		uint32_t i = 0;
+		for (auto& entity : entities)
+		{
+			MonoObject* exception = nullptr;
+			MonoObject* object = mono_object_new(ScriptEngine::GetAppDomain(), klass);
+			ScopedGCHandle objectHandle(object);
+			mono_runtime_object_init(object);
+
+			uint32_t entityID = entity;
+			void* param = &entityID;
+			mono_runtime_invoke(constructor, object, &param, &exception);
+			if (exception)
+			{
+				mono_print_unhandled_exception(exception);
+			}
+			mono_array_setref(monoArray, i++, object);
+		}
+		return monoArray;
+	}
+
 	static uint32_t Entity_FindEntityByName(MonoString* name)
 	{
 		auto scene = SceneManager::Instance()->GetActiveScene();
@@ -123,35 +155,7 @@ namespace Stimpi
 		auto entites = scene->FindAllEntitiesByName(nameCStr);
 		mono_free(nameCStr);
 
-		MonoType* monoType = mono_reflection_type_from_name("Stimpi.Entity", ScriptEngine::GetCoreAssemblyImage());
-		if (monoType)
-		{
-			uint32_t size = entites.size();
-			MonoClass* klass = mono_class_from_mono_type(monoType); // C# - Entity class
-			MonoArray* monoArray = mono_array_new(ScriptEngine::GetAppDomain(), klass, size);
-			ScopedGCHandle arrayHandle(monoArray);
-			MonoReflectionType* monoReflectionType = mono_type_get_object(ScriptEngine::GetAppDomain(), monoType);
-			uint32_t i = 0;
-			for (auto& entity : entites)
-			{
-				MonoObject* exception = nullptr;
-				MonoObject* returnObj = nullptr;
-				MonoObject* object = mono_object_new(ScriptEngine::GetAppDomain(), mono_class_from_mono_type(monoType));
-				ScopedGCHandle objectHandle(object);
-				mono_runtime_object_init(object);
-				// Find constructor method to initialize Entity ID
-				MonoMethod* monoMethod = mono_class_get_method_from_name(klass, ".ctor", 1);
-				void* param = &entity;
-				returnObj = mono_runtime_invoke(monoMethod, object, &param, &exception);
-				if (exception)
-				{
-					mono_print_unhandled_exception(exception);
-				}
-				mono_array_setref(monoArray, i++, object);
-			}
-			return monoArray;
-		}
-		return nullptr;
+		return CreateEntityArray(entites);
 	}
 
 	static bool Entity_Remove(uint32_t entityID)
@@ -1655,6 +1659,69 @@ namespace Stimpi
 
 #pragma endregion Camera
 
+#pragma region Containers
+
+	/* All methods use the grid of the active scene */
+
+	static bool SpacialHashGrid_Insert(uint32_t entityID)
+	{
+		auto scene = SceneManager::Instance()->GetActiveScene();
+		ST_CORE_ASSERT(!scene);
+		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
+		if (!scene->IsEntityValid(entity))
+			return false;
+
+		scene->GetSpacialHashGrid()->Insert(entity);
+		// Entities without a shape are not stored in the grid
+		return entity.HasComponent<QuadComponent>() || entity.HasComponent<CircleComponent>();
+	}
+
+	static bool SpacialHashGrid_Update(uint32_t entityID)
+	{
+		auto scene = SceneManager::Instance()->GetActiveScene();
+		ST_CORE_ASSERT(!scene);
+		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
+		if (!scene->IsEntityValid(entity))
+			return false;
+
+		scene->GetSpacialHashGrid()->Update(entity);
+		// Entities without a shape are not stored in the grid
+		return entity.HasComponent<QuadComponent>() || entity.HasComponent<CircleComponent>();
+	}
+
+	static bool SpacialHashGrid_Remove(uint32_t entityID)
+	{
+		auto scene = SceneManager::Instance()->GetActiveScene();
+		ST_CORE_ASSERT(!scene);
+
+		return scene->GetSpacialHashGrid()->Remove(scene->GetEntityByHandle((entt::entity)entityID));
+	}
+
+	static void SpacialHashGrid_Clear()
+	{
+		auto scene = SceneManager::Instance()->GetActiveScene();
+		ST_CORE_ASSERT(!scene);
+
+		scene->GetSpacialHashGrid()->Clear();
+	}
+
+	static MonoArray* SpacialHashGrid_FindNearby(glm::vec2* location, glm::vec2* bounds)
+	{
+		auto scene = SceneManager::Instance()->GetActiveScene();
+		ST_CORE_ASSERT(!scene);
+
+		return CreateEntityArray(scene->GetSpacialHashGrid()->FindNearby(*location, bounds));
+	}
+
+	static uint32_t SpacialHashGrid_FindClosest(glm::vec2* location, uint32_t excludeID)
+	{
+		auto scene = SceneManager::Instance()->GetActiveScene();
+		ST_CORE_ASSERT(!scene);
+
+		return scene->GetSpacialHashGrid()->FindClosest(*location, scene->GetEntityByHandle((entt::entity)excludeID));
+	}
+
+#pragma endregion Containers
 
 	void ScriptGlue::RegisterFucntions()
 	{
@@ -1747,6 +1814,14 @@ namespace Stimpi
 		ST_ADD_INTERNAL_CALL(CameraComponent_SetIsMain);
 		ST_ADD_INTERNAL_CALL(CameraComponent_GetZoom);
 		ST_ADD_INTERNAL_CALL(CameraComponent_SetZoom);
+
+		// SpacialHashGrid
+		ST_ADD_INTERNAL_CALL(SpacialHashGrid_Insert);
+		ST_ADD_INTERNAL_CALL(SpacialHashGrid_Update);
+		ST_ADD_INTERNAL_CALL(SpacialHashGrid_Remove);
+		ST_ADD_INTERNAL_CALL(SpacialHashGrid_Clear);
+		ST_ADD_INTERNAL_CALL(SpacialHashGrid_FindNearby);
+		ST_ADD_INTERNAL_CALL(SpacialHashGrid_FindClosest);
 
 		// Input
 		ST_ADD_INTERNAL_CALL(Input_IsKeyDown);

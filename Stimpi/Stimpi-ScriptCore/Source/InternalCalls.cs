@@ -208,6 +208,20 @@ namespace Stimpi
         [MethodImplAttribute(MethodImplOptions.InternalCall)]
         public extern static Contact[] Collision_GetContacts(uint OwnerID, uint TargetID);
 
+        /* SpacialHashGrid */
+        [MethodImplAttribute(MethodImplOptions.InternalCall)]
+        public extern static bool SpacialHashGrid_Insert(uint entityID);
+        [MethodImplAttribute(MethodImplOptions.InternalCall)]
+        public extern static bool SpacialHashGrid_Update(uint entityID);
+        [MethodImplAttribute(MethodImplOptions.InternalCall)]
+        public extern static bool SpacialHashGrid_Remove(uint entityID);
+        [MethodImplAttribute(MethodImplOptions.InternalCall)]
+        public extern static void SpacialHashGrid_Clear();
+        [MethodImplAttribute(MethodImplOptions.InternalCall)]
+        public extern static Entity[] SpacialHashGrid_FindNearby(ref Vector2 location, ref Vector2 bounds);
+        [MethodImplAttribute(MethodImplOptions.InternalCall)]
+        public extern static uint SpacialHashGrid_FindClosest(ref Vector2 location, uint excludeID);
+
         /* Scripting */
         [MethodImplAttribute(MethodImplOptions.InternalCall)]
         public extern static object GetScriptInstace(uint entityID);

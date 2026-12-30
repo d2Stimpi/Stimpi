@@ -37,6 +37,7 @@ group ""
 
 group "Tests"
 	include "Testing"
+	include "Test-Scripts"
 group ""
 
 group "Scripting"

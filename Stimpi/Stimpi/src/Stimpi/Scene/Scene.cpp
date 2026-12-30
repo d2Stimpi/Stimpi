@@ -104,6 +104,9 @@ namespace Stimpi
 		m_ContactListener = std::make_unique<ContactListener>();
 		m_ContactListener->SetContext(this);
 
+		// Containers initialization
+		m_SpacialHashGrid = std::make_unique<SpacialHashGrid>(glm::vec2{ 2.0f, 2.0f }, glm::vec2{ 128.0, 128.0 });
+
 #if USE_TEST_STUFF
 		/* Test stuff below */
 
@@ -472,7 +475,7 @@ namespace Stimpi
 			m_Entities.erase(std::remove(std::begin(m_Entities), std::end(m_Entities), entity), std::end(m_Entities));
 
 			// Update the grid
-			m_SpacialHashGrid.Remove(entity);
+			m_SpacialHashGrid->Remove(entity);
 		}
 
 		return valid;
@@ -497,7 +500,7 @@ namespace Stimpi
 		m_Registry.clear();
 		m_Entities.clear();
 		m_VisibleEntities.clear();
-		m_SpacialHashGrid.Clear();
+		m_SpacialHashGrid->Clear();
 	}
 
 	bool Scene::IsEntityValid(Entity entity)

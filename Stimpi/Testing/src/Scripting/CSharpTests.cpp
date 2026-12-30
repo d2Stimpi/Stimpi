@@ -1,0 +1,119 @@
+#include "stpch.h"
+#include "Scripting/CSharpTests.h"
+
+#include "Stimpi/Scene/Scene.h"
+#include "Stimpi/Scene/SceneManager.h"
+#include "Stimpi/Scripting/ScriptEngine.h"
+
+#include <SDL.h>
+#include <gtest/gtest.h>
+
+using namespace Stimpi;
+
+namespace StimpiTest
+{
+	static const char* s_TestAssemblyName = "Test-Scripts.dll";
+
+	static std::unique_ptr<ScriptClass> s_TestRunner;
+	static std::string s_LoadError;
+
+	/* Internal calls, declared in Test-Scripts/Source/Framework/TestScene.cs */
+
+	static uint32_t TestScene_CreateEntity(MonoString* name)
+	{
+		return SceneManager::Instance()->GetActiveScene()->CreateEntity(ScriptEngine::GetStringFromMonoString(name));
+	}
+
+	/* Tests */
+
+	// Fails if there are no C# tests to run, otherwise they would be missing without anyone noticing
+	class CSharpSetupTest : public testing::Test
+	{
+	public:
+		void TestBody() override { EXPECT_EQ("", s_LoadError); }
+	};
+
+	class CSharpTest : public testing::Test
+	{
+	public:
+		CSharpTest(const std::string& testName) : m_TestName(testName) {}
+
+		// Script calls use the active scene, give each test an empty one
+		void SetUp() override
+		{
+			ScriptEngine::ClearScriptInstances();
+			SceneManager::Instance()->NewScene();
+		}
+
+		void TestBody() override
+		{
+			void* params[] = { ScriptEngine::CreateMonoString(m_TestName) };
+			std::string error;
+			ASSERT_TRUE(s_TestRunner->InvokeMethod(nullptr, s_TestRunner->GetMethod("Run", 1), params, error)) << "TestRunner.Run failed";
+			if (!error.empty())
+				ADD_FAILURE() << error;
+		}
+
+	private:
+		std::string m_TestName;
+	};
+
+	// Returns "Class.Method" names, sets s_LoadError if there are none
+	static std::vector<std::string> LoadTestNames()
+	{
+		// The assembly is built next to the Testing executable
+		char* basePath = SDL_GetBasePath();
+		std::filesystem::path assemblyPath = std::filesystem::path(basePath) / s_TestAssemblyName;
+		SDL_free(basePath);
+
+		if (!std::filesystem::exists(assemblyPath))
+		{
+			s_LoadError = "Missing " + assemblyPath.string() + ", build the Test-Scripts project";
+			return {};
+		}
+
+		MonoAssembly* assembly = ScriptEngine::LoadMonoAssembly(assemblyPath.string());
+		if (assembly == nullptr)
+		{
+			s_LoadError = "Failed to load " + assemblyPath.string();
+			return {};
+		}
+
+		ScriptEngine::AddInternalCall("StimpiTest.TestScene::TestScene_CreateEntity", (const void*)TestScene_CreateEntity);
+		s_TestRunner = std::make_unique<ScriptClass>("StimpiTest", "TestRunner", assembly);
+
+		std::string allNames;
+		if (!s_TestRunner->InvokeMethod(nullptr, s_TestRunner->GetMethod("GetTestNames", 0), nullptr, allNames))
+		{
+			s_LoadError = "TestRunner.GetTestNames failed";
+			return {};
+		}
+
+		std::vector<std::string> names;
+		std::istringstream stream(allNames);
+		for (std::string name; std::getline(stream, name);)
+			names.push_back(name);
+
+		if (names.empty())
+			s_LoadError = "No [Test] methods found in " + assemblyPath.string();
+
+		return names;
+	}
+
+	void RegisterCSharpTests()
+	{
+		std::vector<std::string> names = LoadTestNames();
+
+		testing::RegisterTest("CSharp_Setup", "TestScriptsLoaded", nullptr, nullptr, __FILE__, __LINE__,
+			[]() -> CSharpSetupTest* { return new CSharpSetupTest(); });
+
+		for (const auto& name : names)
+		{
+			size_t separator = name.find('.');
+			std::string suiteName = "CSharp_" + name.substr(0, separator);
+			std::string testName = name.substr(separator + 1);
+			testing::RegisterTest(suiteName.c_str(), testName.c_str(), nullptr, nullptr, __FILE__, __LINE__,
+				[name]() -> CSharpTest* { return new CSharpTest(name); });
+		}
+	}
+}

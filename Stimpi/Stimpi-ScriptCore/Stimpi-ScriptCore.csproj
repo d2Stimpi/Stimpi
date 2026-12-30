@@ -103,6 +103,7 @@
     <Compile Include="Source\Stimpi\Core\CustomAttribudes.cs" />
     <Compile Include="Source\Stimpi\Core\Grid.cs" />
     <Compile Include="Source\Stimpi\Core\ObjectPool.cs" />
+    <Compile Include="Source\Stimpi\Core\SpacialHashGrid.cs" />
     <Compile Include="Source\Stimpi\Core\Vector2.cs" />
     <Compile Include="Source\Stimpi\Input\Input.cs" />
     <Compile Include="Source\Stimpi\Input\KeyCode.cs" />

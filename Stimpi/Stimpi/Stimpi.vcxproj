@@ -339,6 +339,7 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClInclude Include="src\Stimpi\Cmd\CommandStack.h" />
     <ClInclude Include="src\Stimpi\Cmd\Commands.h" />
     <ClInclude Include="src\Stimpi\Core\Application.h" />
+    <ClInclude Include="src\Stimpi\Core\Containers\SpacialHashGrid.h" />
     <ClInclude Include="src\Stimpi\Core\Core.h" />
     <ClInclude Include="src\Stimpi\Core\EntryPoint.h" />
     <ClInclude Include="src\Stimpi\Core\Event.h" />
@@ -353,6 +354,7 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClInclude Include="src\Stimpi\Core\Time.h" />
     <ClInclude Include="src\Stimpi\Core\Timestep.h" />
     <ClInclude Include="src\Stimpi\Core\UUID.h" />
+    <ClInclude Include="src\Stimpi\Core\Volumes\Shapes.h" />
     <ClInclude Include="src\Stimpi\Core\Window.h" />
     <ClInclude Include="src\Stimpi\Core\WindowManager.h" />
     <ClInclude Include="src\Stimpi\Debug\Profiler.h" />
@@ -396,8 +398,6 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClInclude Include="src\Stimpi\Scene\SceneManager.h" />
     <ClInclude Include="src\Stimpi\Scene\SceneSerializer.h" />
     <ClInclude Include="src\Stimpi\Scene\ScriptableEntity.h" />
-    <ClInclude Include="src\Stimpi\Core\Containers\SpacialHashGrid.h" />
-    <ClInclude Include="src\Stimpi\Core\Volumes\Shapes.h" />
     <ClInclude Include="src\Stimpi\Scene\Utils\SceneUtils.h" />
     <ClInclude Include="src\Stimpi\Scripting\ScriptEngine.h" />
     <ClInclude Include="src\Stimpi\Scripting\ScriptGlue.h" />
@@ -438,6 +438,7 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClCompile Include="src\Stimpi\Cmd\CommandStack.cpp" />
     <ClCompile Include="src\Stimpi\Cmd\Commands.cpp" />
     <ClCompile Include="src\Stimpi\Core\Application.cpp" />
+    <ClCompile Include="src\Stimpi\Core\Containers\SpacialHashGrid.cpp" />
     <ClCompile Include="src\Stimpi\Core\Event.cpp" />
     <ClCompile Include="src\Stimpi\Core\InputManager.cpp" />
     <ClCompile Include="src\Stimpi\Core\Layer.cpp" />
@@ -446,6 +447,7 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClCompile Include="src\Stimpi\Core\Runtime.cpp" />
     <ClCompile Include="src\Stimpi\Core\Time.cpp" />
     <ClCompile Include="src\Stimpi\Core\UUID.cpp" />
+    <ClCompile Include="src\Stimpi\Core\Volumes\Shapes.cpp" />
     <ClCompile Include="src\Stimpi\Core\Window.cpp" />
     <ClCompile Include="src\Stimpi\Core\WindowManager.cpp" />
     <ClCompile Include="src\Stimpi\Debug\Statistics.cpp" />
@@ -488,8 +490,6 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClCompile Include="src\Stimpi\Scene\Scene.cpp" />
     <ClCompile Include="src\Stimpi\Scene\SceneManager.cpp" />
     <ClCompile Include="src\Stimpi\Scene\SceneSerializer.cpp" />
-    <ClCompile Include="src\Stimpi\Core\Containers\SpacialHashGrid.cpp" />
-    <ClCompile Include="src\Stimpi\Core\Volumes\Shapes.cpp" />
     <ClCompile Include="src\Stimpi\Scene\Utils\SceneUtils.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\ScriptEngine.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\ScriptGlue.cpp" />

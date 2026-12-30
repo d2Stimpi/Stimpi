@@ -9,7 +9,7 @@ project "Testing"
 	targetdir ("../bin/" .. outputdir .. "/%{prj.name}")
 	objdir ("../bin-int/" .. outputdir .. "/%{prj.name}")
 	
-	dependson { "Stimpi" }
+	dependson { "Stimpi", "Test-Scripts" }
 	
 	files
 	{ 

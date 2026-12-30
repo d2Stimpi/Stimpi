@@ -147,6 +147,9 @@
     <ClInclude Include="src\SceneTest\SpacialHashGridTest.h">
       <Filter>src\SceneTest</Filter>
     </ClInclude>
+    <ClInclude Include="src\Scripting\CSharpTests.h">
+      <Filter>src\Scripting</Filter>
+    </ClInclude>
     <ClInclude Include="src\Scripting\ScriptInternalCallsTest.h">
       <Filter>src\Scripting</Filter>
     </ClInclude>
@@ -163,6 +166,9 @@
     </ClCompile>
     <ClCompile Include="src\SceneTest\SpacialHashGridTest.cpp">
       <Filter>src\SceneTest</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Scripting\CSharpTests.cpp">
+      <Filter>src\Scripting</Filter>
     </ClCompile>
     <ClCompile Include="src\Scripting\ScriptInternalCallsTest.cpp">
       <Filter>src\Scripting</Filter>

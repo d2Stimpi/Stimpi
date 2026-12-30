@@ -120,6 +120,10 @@ namespace Stimpi
 		static MonoReflectionType* GetMonoReflectionTypeByName(std::string typeName);
 		static MonoReflectionType* GetMonoReflectionType(MonoType* type);
 		static MonoString* CreateMonoString(const std::string& str);
+		static std::string GetStringFromMonoString(MonoString* monoString);
+		static MonoAssembly* LoadMonoAssembly(const std::string& assemblyPath);
+		// Name includes the namespace and class, for example "Stimpi.InternalCalls::Entity_Remove"
+		static void AddInternalCall(const std::string& name, const void* function);
 
 		// Debugging
 		static uint64_t GetGCUsedSize();
@@ -134,7 +138,6 @@ namespace Stimpi
 		static void LoadCustomClassesFromAssembly(MonoAssembly* assembly, const ClassLoadingDetails& classDetails);
 		static void LoadInternalClasses();
 
-		static MonoAssembly* LoadMonoAssembly(const std::string& assemblyPath);
 		static MonoClass* GetClassInAssembly(MonoAssembly* assembly, const char* namespaceName, const char* className);
 		static MonoObject* InstantiateClass(MonoClass* monoClass);
 
@@ -166,6 +169,9 @@ namespace Stimpi
 			static_assert(std::is_trivially_copyable_v<T> && !std::is_pointer_v<T>, "InvokeMethod can only return value types");
 			return InvokeMethodWithResult(instance, method, params, &outValue, sizeof(T));
 		}
+
+		// Same as above, for methods that return a string
+		bool InvokeMethod(MonoObject* instance, MonoMethod* method, void** params, std::string& outValue);
 
 		std::string GetFullName() { return fmt::format("{}.{}", m_Namespace, m_Name); }
 		std::string& GetNamespace() { return m_Namespace; }

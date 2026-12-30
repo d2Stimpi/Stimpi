@@ -91,6 +91,9 @@ namespace Stimpi
 		// Asset
 		static AssetType GetTypeStatic() { return AssetType::SCENE; }
 		AssetType GetType() override { return GetTypeStatic(); }
+
+		// Access the SpacialHashGrid
+		SpacialHashGrid* GetSpacialHashGrid() { return m_SpacialHashGrid.get(); }
 	private:
 		// Update components based on interactions
 		void UpdateComponentDependacies(Timestep ts);
@@ -144,8 +147,8 @@ namespace Stimpi
 		// Scene behavior options
 		bool m_EnableScripting = true;
 
-		// For spacial entity queries
-		SpacialHashGrid m_SpacialHashGrid{ {2.0f, 2.0f}, {128.0, 128.0} };
+		// For spacial entity queries - TODO: dimensions and bound configurable
+		std::unique_ptr<SpacialHashGrid> m_SpacialHashGrid;
 
 		friend class Entity;
 		friend class EntityManager;
