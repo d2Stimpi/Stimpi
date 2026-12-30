@@ -14,8 +14,19 @@ namespace StimpiTest
 {
 	static const char* s_TestAssemblyName = "Test-Scripts.dll";
 
-	static std::unique_ptr<ScriptClass> s_TestRunner;
 	static std::string s_LoadError;
+
+	std::filesystem::path GetTestAssemblyPath()
+	{
+		return std::filesystem::temp_directory_path() / "StimpiTests" / s_TestAssemblyName;
+	}
+
+	// Created on each use, because classes change when the scripts are reloaded
+	static bool InvokeTestRunner(const std::string& method, int parameterCount, void** params, std::string& result)
+	{
+		ScriptClass testRunner("StimpiTest", "TestRunner", ScriptEngine::GetScriptAssembly(GetTestAssemblyPath()));
+		return testRunner.InvokeMethod(nullptr, testRunner.GetMethod(method, parameterCount), params, result);
+	}
 
 	/* Internal calls, declared in Test-Scripts/Source/Framework/TestScene.cs */
 
@@ -48,7 +59,7 @@ namespace StimpiTest
 		{
 			void* params[] = { ScriptEngine::CreateMonoString(m_TestName) };
 			std::string error;
-			ASSERT_TRUE(s_TestRunner->InvokeMethod(nullptr, s_TestRunner->GetMethod("Run", 1), params, error)) << "TestRunner.Run failed";
+			ASSERT_TRUE(InvokeTestRunner("Run", 1, params, error)) << "TestRunner.Run failed";
 			if (!error.empty())
 				ADD_FAILURE() << error;
 		}
@@ -71,19 +82,22 @@ namespace StimpiTest
 			return {};
 		}
 
-		MonoAssembly* assembly = ScriptEngine::LoadMonoAssembly(assemblyPath.string());
-		if (assembly == nullptr)
+		// Reload tests change the file, so they need their own copy
+		std::error_code error;
+		std::filesystem::create_directories(GetTestAssemblyPath().parent_path(), error);
+		std::filesystem::copy_file(assemblyPath, GetTestAssemblyPath(), std::filesystem::copy_options::overwrite_existing, error);
+
+		// Also has the entity scripts used by ScriptLifecycleTest
+		if (error || !ScriptEngine::AddScriptAssembly(GetTestAssemblyPath()))
 		{
-			s_LoadError = "Failed to load " + assemblyPath.string();
+			s_LoadError = "Failed to load " + GetTestAssemblyPath().string() + " " + error.message();
 			return {};
 		}
 
 		ScriptEngine::AddInternalCall("StimpiTest.TestScene::TestScene_CreateEntity", (const void*)TestScene_CreateEntity);
-		ScriptEngine::LoadClassesFromAssembly(assembly);	// Entity scripts used by ScriptLifecycleTest
-		s_TestRunner = std::make_unique<ScriptClass>("StimpiTest", "TestRunner", assembly);
 
 		std::string allNames;
-		if (!s_TestRunner->InvokeMethod(nullptr, s_TestRunner->GetMethod("GetTestNames", 0), nullptr, allNames))
+		if (!InvokeTestRunner("GetTestNames", 0, nullptr, allNames))
 		{
 			s_LoadError = "TestRunner.GetTestNames failed";
 			return {};

@@ -50,6 +50,9 @@ namespace Stimpi
 		static void LoadAssembly();
 		static void LoadAssetAssemblies();
 		static void UnloadAssembly();
+		// Adds an assembly with Entity scripts that is not part of the project. It is loaded again on each reload
+		static bool AddScriptAssembly(const std::filesystem::path& path);
+		static MonoAssembly* GetScriptAssembly(const std::filesystem::path& path);
 		static void LoadClassesFromAssembly(MonoAssembly* assembly);
 		static void LoadClassesFromAssetAssembly(AssetAssembly* assetAssembly);
 
@@ -108,6 +111,7 @@ namespace Stimpi
 
 		static void LoadCustomClassesFromAssembly(MonoAssembly* assembly, const ClassLoadingDetails& classDetails);
 		static void LoadInternalClasses();
+		static bool LoadAddedAssembly(const std::filesystem::path& path);
 
 		static MonoClass* GetClassInAssembly(MonoAssembly* assembly, const char* namespaceName, const char* className);
 

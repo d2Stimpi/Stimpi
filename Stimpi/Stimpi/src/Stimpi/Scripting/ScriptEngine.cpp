@@ -82,6 +82,9 @@ namespace Stimpi
 		// "VisualScripting" asset scripts
 		std::unordered_map<std::string, std::shared_ptr<AssetAssembly>> m_AssetAssemblies;
 
+		// Added with AddScriptAssembly, by path
+		std::map<std::filesystem::path, MonoAssembly*> m_AddedAssemblies;
+
 		// Script paths
 		std::filesystem::path m_CoreScirptPath;
 		std::filesystem::path m_ClientScirptPath;
@@ -217,6 +220,33 @@ namespace Stimpi
 		}
 
 		LoadAssetAssemblies();
+		for (auto& item : s_Data->m_AddedAssemblies)
+			LoadAddedAssembly(item.first);
+	}
+
+	bool ScriptEngine::AddScriptAssembly(const std::filesystem::path& path)
+	{
+		return LoadAddedAssembly(path);
+	}
+
+	bool ScriptEngine::LoadAddedAssembly(const std::filesystem::path& path)
+	{
+		MonoAssembly* assembly = s_Data->m_CoreAssembly ? LoadMonoAssembly(path.string()) : nullptr;
+		s_Data->m_AddedAssemblies[path] = assembly;
+		if (assembly == nullptr)
+		{
+			ST_CORE_ERROR("[ScriptEngine] Failed to load {}, its scripts are not available", path.string());
+			return false;
+		}
+
+		LoadClassesFromAssembly(assembly);
+		return true;
+	}
+
+	MonoAssembly* ScriptEngine::GetScriptAssembly(const std::filesystem::path& path)
+	{
+		auto it = s_Data->m_AddedAssemblies.find(path);
+		return it != s_Data->m_AddedAssemblies.end() ? it->second : nullptr;
 	}
 
 	void ScriptEngine::LoadAssembly()
@@ -273,6 +303,10 @@ namespace Stimpi
 #if ST_SCRIPT_HOT_RELOAD
 		if (s_Data->m_AppDomain != nullptr)
 		{
+			// These hold objects and classes of the domain
+			s_Data->m_AttributeLookup.reset();
+			s_Data->m_EntityClass = ScriptClass();
+
 			mono_domain_set(s_Data->m_RootDomain, true);
 			//mono_domain_unload(s_Data->m_AppDomain);
 
@@ -320,6 +354,10 @@ namespace Stimpi
 	{
 		auto relativePath = std::filesystem::relative(assetPath, ResourceManager::GetAssetsPath());
 		std::string filenameStr = relativePath.filename().string();
+
+		// It is loaded together with the core assembly later
+		if (s_Data->m_CoreAssembly == nullptr)
+			return;
 
 		// Keep the current version if the new one can't be loaded, ex: it is still being written
 		MonoAssembly* assembly = LoadMonoAssembly(assetPath.string());
@@ -423,6 +461,9 @@ namespace Stimpi
 
 	void ScriptEngine::LoadCustomClassesFromAssembly(MonoAssembly* assembly, const ClassLoadingDetails& classDetails)
 	{
+		if (assembly == nullptr)
+			return;
+
 		MonoImage* image = mono_assembly_get_image(assembly);
 		const MonoTableInfo* typeDefinitionsTable = mono_image_get_table_info(image, MONO_TABLE_TYPEDEF);
 		int32_t numTypes = mono_table_info_get_rows(typeDefinitionsTable);

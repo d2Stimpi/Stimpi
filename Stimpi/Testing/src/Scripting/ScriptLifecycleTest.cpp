@@ -1,5 +1,6 @@
 #include "stpch.h"
 #include "Scripting/ScriptLifecycleTest.h"
+#include "Scripting/CSharpTests.h"
 
 #include "Stimpi/Scene/ResourceManager.h"
 #include "Stimpi/Scene/SceneManager.h"
@@ -14,6 +15,17 @@ namespace StimpiTest
 	static std::string GetTempScenePath()
 	{
 		return (std::filesystem::temp_directory_path() / "StimpiScriptLifecycleTest.d2s").string();
+	}
+
+	static std::string ReadFile(const std::filesystem::path& path)
+	{
+		std::ifstream file(path, std::ios::binary);
+		return std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+	}
+
+	static void WriteFile(const std::filesystem::path& path, const std::string& content)
+	{
+		std::ofstream(path, std::ios::binary) << content;
 	}
 
 	void ScriptLifecycleTest::SetUp()
@@ -77,15 +89,77 @@ namespace StimpiTest
 		EXPECT_EQ(nullptr, ScriptEngine::LoadMonoAssembly((path.parent_path() / "StimpiMissing.dll").string()));
 
 		// Size of 0, a valid beginning cut off, and something else
-		std::ifstream coreFile(ResourceManager::GetScriptsPath() / "Stimpi-ScriptCore.dll", std::ios::binary);
-		std::string content((std::istreambuf_iterator<char>(coreFile)), std::istreambuf_iterator<char>());
+		std::string content = ReadFile(ResourceManager::GetScriptsPath() / "Stimpi-ScriptCore.dll");
 		ASSERT_FALSE(content.empty());
 
 		for (const std::string& invalid : { std::string(), content.substr(0, content.size() / 2), std::string("not a dll") })
 		{
-			std::ofstream(path, std::ios::binary) << invalid;
+			WriteFile(path, invalid);
 			EXPECT_EQ(nullptr, ScriptEngine::LoadMonoAssembly(path.string())) << "size " << invalid.size();
 		}
+		std::filesystem::remove(path);
+	}
+
+	TEST_F(ScriptLifecycleTest, ReloadKeepsFieldValues)
+	{
+		Entity owner = AddScript("ReferenceScript");
+		Entity target = m_Scene->CreateEntity("Target");
+		SetEntityField(owner, "Target", target);
+		auto previous = GetInstance(owner)->GetScriptClass();
+
+		ScriptEngine::ReloadAssembly();
+
+		ASSERT_NE(nullptr, GetInstance(owner));
+		EXPECT_NE(previous, GetInstance(owner)->GetScriptClass());
+		EXPECT_EQ((uint32_t)target, GetEntityField(owner, "Target"));
+
+		m_Scene->OnScenePlay();
+		EXPECT_EQ((uint32_t)target, GetField<uint32_t>(owner, "TargetInCreate"));
+		m_Scene->OnSceneStop();
+	}
+
+	// The file watcher can report a DLL that is still being written, and then once more when it is complete
+	TEST_F(ScriptLifecycleTest, FailedReloadKeepsFieldValues)
+	{
+		Entity owner = AddScript("ReferenceScript");
+		Entity target = m_Scene->CreateEntity("Target");
+		SetEntityField(owner, "Target", target);
+
+		std::string content = ReadFile(GetTestAssemblyPath());
+		WriteFile(GetTestAssemblyPath(), content.substr(0, content.size() / 2));
+		ScriptEngine::ReloadAssembly();
+		EXPECT_EQ(nullptr, GetInstance(owner));
+
+		WriteFile(GetTestAssemblyPath(), content);
+		ScriptEngine::ReloadAssembly();
+		ASSERT_NE(nullptr, GetInstance(owner));
+		EXPECT_EQ((uint32_t)target, GetEntityField(owner, "Target"));
+	}
+
+	TEST_F(ScriptLifecycleTest, ReloadDoesNotLeakHandles)
+	{
+		for (int i = 0; i < 10; i++)
+			AddScript("ReferenceScript");
+
+		ScriptEngine::ReloadAssembly();
+		uint32_t count = ScriptEngine::GetGCHandleCount();
+		for (int i = 0; i < 3; i++)
+			ScriptEngine::ReloadAssembly();
+		EXPECT_EQ(count, ScriptEngine::GetGCHandleCount());
+	}
+
+	TEST_F(ScriptLifecycleTest, InvalidAssetAssemblyIsSkipped)
+	{
+		auto path = std::filesystem::temp_directory_path() / "StimpiTests" / "InvalidAsset.dll";
+		WriteFile(path, "not a dll");
+		ScriptEngine::ReloadAssetAssembly(path);
+
+		// Scripts still work
+		Entity entity = AddScript("CountingScript");
+		m_Scene->OnScenePlay();
+		RunFrames(1);
+		EXPECT_EQ(1, GetField<int>(entity, "Updates"));
+		m_Scene->OnSceneStop();
 		std::filesystem::remove(path);
 	}
 
