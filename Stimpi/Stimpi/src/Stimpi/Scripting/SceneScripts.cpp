@@ -72,7 +72,10 @@ namespace Stimpi
 	void SceneScripts::CreateDomain()
 	{
 		if (m_Domain == nullptr && ScriptRuntime::Exists())
+		{
+			ScriptRuntime::Get().AddSceneScripts(this);	// The scene could be older than the runtime
 			m_Domain = ScriptRuntime::Get().CreateDomain();
+		}
 	}
 
 	void SceneScripts::OnPlay()

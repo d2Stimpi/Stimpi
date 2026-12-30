@@ -57,10 +57,12 @@ namespace Stimpi
 		RemoveFileWatchers();
 
 		// Their C# objects can't be used or released once Mono is stopped
-		if (!m_SceneScripts.empty())
-			ST_CORE_WARN("[ScriptRuntime] {} scenes still exist, their scripts are unloaded", m_SceneScripts.size());
 		for (SceneScripts* sceneScripts : m_SceneScripts)
+		{
+			if (sceneScripts->GetDomain())
+				ST_CORE_WARN("[ScriptRuntime] A scene with scripts still exists, they are unloaded");
 			sceneScripts->Unload();
+		}
 
 		m_ToolDomain.reset();
 		StopMono();
@@ -125,6 +127,11 @@ namespace Stimpi
 
 	bool ScriptRuntime::BuildCatalog()
 	{
+		return m_Catalog.Build(m_CorePath, m_ClientPath, GetOtherAssemblies());
+	}
+
+	std::vector<std::filesystem::path> ScriptRuntime::GetOtherAssemblies() const
+	{
 		std::vector<std::filesystem::path> paths;
 		if (std::filesystem::exists(m_AssetScriptsPath))
 		{
@@ -135,8 +142,7 @@ namespace Stimpi
 			}
 		}
 		paths.insert(paths.end(), m_AddedAssemblies.begin(), m_AddedAssemblies.end());
-
-		return m_Catalog.Build(m_CorePath, m_ClientPath, paths);
+		return paths;
 	}
 
 	std::shared_ptr<ScriptDomain> ScriptRuntime::LoadDomain()
@@ -175,12 +181,25 @@ namespace Stimpi
 		if (!BuildCatalog())
 		{
 			ST_CORE_ERROR("[ScriptRuntime] Failed to read the core or client scripts, the previous version is kept");
+			m_FullReloadFailed = true;
 			return false;
 		}
+
+		// Everything was read just now. A file that is still being written is reported again
+		m_FullReloadFailed = false;
+		m_FailedReloads = 0;
+		m_ChangedFiles.clear();
 
 		m_ToolDomain.reset();
 		for (SceneScripts* sceneScripts : m_SceneScripts)
 			sceneScripts->Reload();
+
+		// The scripts of a file that couldn't be read are missing now, ex: because it is locked
+		for (auto& path : GetOtherAssemblies())
+		{
+			if (!m_Catalog.HasAssembly(path))
+				RetryReload(path);
+		}
 		return true;
 #else
 		ST_CORE_WARN("[ScriptRuntime] ReloadAssembly is not implemented in this build version");
@@ -197,15 +216,19 @@ namespace Stimpi
 		auto path = NormalizePath(assetPath);
 		if (IsAnyScenePlaying())
 		{
+			bool loaded = true;
 			for (SceneScripts* sceneScripts : m_SceneScripts)
 			{
 				// If loading it failed, there is nothing to unload and entities are waiting for their script
 				auto& domain = sceneScripts->GetDomain();
 				if (domain && domain->RetryAssembly(path))
+				{
 					sceneScripts->CreateMissingInstances();
+					loaded = loaded && !domain->FailedToLoad(path);
+				}
 			}
 			m_ReloadPending = true;
-			return true;
+			return loaded;
 		}
 
 		bool updated = std::filesystem::exists(path) ? m_Catalog.Update(path) : m_Catalog.Remove(path);
@@ -215,6 +238,7 @@ namespace Stimpi
 			ST_CORE_ERROR("[ScriptRuntime] Failed to reload {}, the previous version is kept", path.string());
 			return false;
 		}
+		m_ChangedFiles.erase(path);
 
 		if (m_ToolDomain && m_ToolDomain->UsesAssembly(path))
 			m_ToolDomain.reset();
@@ -242,7 +266,8 @@ namespace Stimpi
 
 	void ScriptRuntime::AddSceneScripts(SceneScripts* sceneScripts)
 	{
-		m_SceneScripts.push_back(sceneScripts);
+		if (std::find(m_SceneScripts.begin(), m_SceneScripts.end(), sceneScripts) == m_SceneScripts.end())
+			m_SceneScripts.push_back(sceneScripts);
 	}
 
 	void ScriptRuntime::RemoveSceneScripts(SceneScripts* sceneScripts)
@@ -258,6 +283,8 @@ namespace Stimpi
 	void ScriptRuntime::OnScriptFileChanged(const std::filesystem::path& path)
 	{
 		m_ChangedFiles.insert(NormalizePath(path));
+		if (m_FullReloadFailed)
+			m_ChangedFiles.insert(m_CorePath);
 		m_LastFileChange = std::chrono::steady_clock::now();
 		m_FailedReloads = 0;
 	}

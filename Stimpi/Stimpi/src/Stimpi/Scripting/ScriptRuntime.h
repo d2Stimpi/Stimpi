@@ -54,7 +54,7 @@ namespace Stimpi
 		// Called by the file watcher. Update reloads the file when it hasn't changed for a moment
 		void OnScriptFileChanged(const std::filesystem::path& path);
 
-		// Called by SceneScripts, to reload the scripts of all scenes
+		// Called by SceneScripts, to reload the scripts of all scenes. Adding it again does nothing
 		void AddSceneScripts(SceneScripts* sceneScripts);
 		void RemoveSceneScripts(SceneScripts* sceneScripts);
 
@@ -65,6 +65,7 @@ namespace Stimpi
 		void RemoveFileWatchers();
 
 		bool BuildCatalog();
+		std::vector<std::filesystem::path> GetOtherAssemblies() const;	// Those in the assets, and the added ones
 		std::shared_ptr<ScriptDomain> LoadDomain();
 		bool IsAnyScenePlaying() const;
 		void ReloadChangedFiles();
@@ -88,5 +89,6 @@ namespace Stimpi
 		std::chrono::steady_clock::time_point m_LastFileChange;
 		int m_FailedReloads = 0;	// Since the last file change
 		bool m_ReloadPending = false;	// Full reload, waits until no scene is playing
+		bool m_FullReloadFailed = false;	// The next change of any file has to reload everything
 	};
 }

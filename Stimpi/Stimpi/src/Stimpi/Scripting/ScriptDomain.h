@@ -46,6 +46,7 @@ namespace Stimpi
 		MonoAssembly* GetAssembly(const std::filesystem::path& path);
 		// Also true if loading it failed
 		bool UsesAssembly(const std::filesystem::path& path) const { return m_Assemblies.find(path) != m_Assemblies.end(); }
+		bool FailedToLoad(const std::filesystem::path& path) const;
 		// If loading it failed before, returns true and it is tried again on the next use
 		bool RetryAssembly(const std::filesystem::path& path);
 		// False if a class was loaded from another assembly than the one that is now in the catalog

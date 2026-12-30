@@ -362,6 +362,48 @@ namespace StimpiTest
 		EXPECT_TRUE(previousDomain.expired());
 	}
 
+	// The full reload works without the asset assembly, which is loaded when it can be read again
+	TEST_F(ScriptLifecycleTest, AssetMissedByAFullReloadIsTriedAgain)
+	{
+		SKIP_WITHOUT_HOT_RELOAD();
+
+		Entity owner = AddScript("ReferenceScript");
+		Entity target = m_Scene->CreateEntity("Target");
+		SetEntityField(owner, "Target", target);
+		{
+			BrokenTestAssembly broken;
+			ScriptRuntime::Get().ReloadAssembly();
+			EXPECT_EQ(nullptr, GetInstance(owner));
+		}
+
+		std::this_thread::sleep_for(std::chrono::milliseconds(250));
+		ScriptRuntime::Get().Update();
+		ASSERT_NE(nullptr, GetInstance(owner));
+		EXPECT_EQ((uint32_t)target, GetEntityField(owner, "Target"));
+	}
+
+	TEST_F(ScriptLifecycleTest, FailedLoadIsTriedAgainWhilePlaying)
+	{
+		SKIP_WITHOUT_HOT_RELOAD();
+
+		ScriptRuntime::Get().ReloadAssembly();
+		m_Scene->OnScenePlay();
+		Entity entity;
+		{
+			BrokenTestAssembly broken;
+			entity = AddScript("CountingScript");
+			ScriptRuntime::Get().OnScriptFileChanged(GetTestAssemblyPath());
+			std::this_thread::sleep_for(std::chrono::milliseconds(250));
+			ScriptRuntime::Get().Update();
+			EXPECT_EQ(nullptr, GetInstance(entity));
+		}
+
+		std::this_thread::sleep_for(std::chrono::milliseconds(250));
+		ScriptRuntime::Get().Update();
+		EXPECT_NE(nullptr, GetInstance(entity));
+		m_Scene->OnSceneStop();
+	}
+
 	TEST_F(ScriptLifecycleTest, FullReloadWaitsUntilTheSceneStops)
 	{
 		SKIP_WITHOUT_HOT_RELOAD();

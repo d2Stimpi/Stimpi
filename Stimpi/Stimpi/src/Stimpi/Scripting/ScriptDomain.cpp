@@ -57,13 +57,18 @@ namespace Stimpi
 		return assembly;
 	}
 
-	bool ScriptDomain::RetryAssembly(const std::filesystem::path& path)
+	bool ScriptDomain::FailedToLoad(const std::filesystem::path& path) const
 	{
 		auto it = m_Assemblies.find(path);
-		if (it == m_Assemblies.end() || it->second != nullptr)
+		return it != m_Assemblies.end() && it->second == nullptr;
+	}
+
+	bool ScriptDomain::RetryAssembly(const std::filesystem::path& path)
+	{
+		if (!FailedToLoad(path))
 			return false;
 
-		m_Assemblies.erase(it);
+		m_Assemblies.erase(path);
 		return true;
 	}
 

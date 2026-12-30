@@ -26,6 +26,8 @@ namespace Stimpi
 
 		// Returns nullptr if there is no such class. If more than one assembly has it, the last one is used
 		const std::filesystem::path* FindAssembly(const std::string& className) const;
+		// False if it couldn't be loaded, or was skipped
+		bool HasAssembly(const std::filesystem::path& path) const { return Contains(m_Assemblies, path); }
 		bool HasClass(const std::string& className) const { return FindAssembly(className) != nullptr; }
 		const std::vector<std::string>& GetClassNames() const { return m_ClassNames; }
 
