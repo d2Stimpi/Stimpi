@@ -2,6 +2,7 @@
 #include "Stimpi/Scene/Entity.h"
 
 #include "Stimpi/Scene/Component.h"
+#include "Stimpi/Scripting/SceneScripts.h"
 #include "Stimpi/Scene/Scene.h"
 
 #define SERIALIZE_COMPONENT(ComponentName)					\
@@ -35,6 +36,7 @@ namespace Stimpi
 		SERIALIZE_COMPONENT(SpriteComponent);
 		SERIALIZE_COMPONENT(SortingGroupComponent);
 		SERIALIZE_COMPONENT(AnimatedSpriteComponent);
+		m_Scene->GetScripts()->SaveFields(*this);
 		SERIALIZE_COMPONENT(ScriptComponent);
 		SERIALIZE_COMPONENT(CameraComponent);
 		SERIALIZE_COMPONENT(RigidBody2DComponent);

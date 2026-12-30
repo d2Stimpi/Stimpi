@@ -45,7 +45,6 @@ namespace StimpiTest
 		static void RunFrames(Scene* scene, int count);
 		void RunFrames(int count) { RunFrames(m_Scene, count); }
 
-		static int CountByScript(Scene* scene, const std::string& className);
 
 	protected:
 		Scene* m_Scene = nullptr;	// the active scene

@@ -531,19 +531,20 @@ namespace Stimpi
 			}
 		}
 
-		// Copy ScriptComponent after all other components, because OnCreate will be invoked then
-		if (entity.HasComponent<ScriptComponent>())
-		{
-			auto* storage = m_Registry.storage(entt::type_hash<ScriptComponent>::value());
-			storage->push(dst, storage->value(entity.GetHandle()));
-		}
-
 		// Generate a new UUID for the copy Entity
 		UUID newUUID;
 		newEntity.GetComponent<UUIDComponent>().m_UUID = newUUID;
 
 		m_EntityUUIDMap[newUUID] = newEntity;
 		m_Entities.push_back(newEntity);
+		// Last, because OnCreate is called if the scene is running
+		if (entity.HasComponent<ScriptComponent>())
+		{
+			m_Scripts->SaveFields(entity);
+			ScriptComponent script = entity.GetComponent<ScriptComponent>();
+			newEntity.AddComponent<ScriptComponent>(script);
+		}
+
 		return newEntity;
 	}
 

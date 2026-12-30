@@ -60,15 +60,8 @@ namespace Stimpi
 	{
 		Entity entity = { ent, m_Scene };
 
-		if (entity.HasComponent<ScriptComponent>())
-		{
-			ScriptComponent& component = entity.GetComponent<ScriptComponent>();
-			if (!component.m_ScriptName.empty())
-			{
-				component.m_ScriptInstance = m_Scene->GetScripts()->CreateInstance(component.m_ScriptName, entity);
-				component.RestoreFiledData();
-			}
-		}
+		if (!entity.GetComponent<ScriptComponent>().m_ScriptName.empty())
+			m_Scene->GetScripts()->CreateInstance(entity);
 	}
 
 	void ComponentObserver::OnScriptDestruct(entt::registry& reg, entt::entity ent)

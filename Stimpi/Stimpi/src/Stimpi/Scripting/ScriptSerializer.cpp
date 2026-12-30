@@ -266,6 +266,39 @@ namespace Stimpi
 		CallDeserializeByTypeFunction(node, scene, ownerObj, field);
 	}
 
+	std::shared_ptr<const YAML::Node> ScriptSeriaizer::SerializeFields(ScriptInstance& instance)
+	{
+		Scene* scene = instance.GetEntity().GetScene();
+
+		YAML::Emitter out;
+		out << YAML::BeginMap;
+		for (auto& [name, field] : instance.GetFields())
+			SerializeScriptField(out, scene, instance.GetInstance().get(), field.get());
+		out << YAML::EndMap;
+
+		return std::make_shared<const YAML::Node>(YAML::Load(out.c_str()));
+	}
+
+	void ScriptSeriaizer::DeserializeFields(const YAML::Node& fields, ScriptInstance& instance)
+	{
+		Scene* scene = instance.GetEntity().GetScene();
+
+		for (const auto& item : fields)
+		{
+			const YAML::Node& fieldNode = item.second;
+			if (!fieldNode["Name"] || !fieldNode["Type"] || !fieldNode["FieldData"])
+				continue;
+
+			// TODO: handle other types
+			FieldType fieldType = StringToFieldType(fieldNode["Type"].as<std::string>());
+			if (fieldType != FieldType::FIELD_TYPE_CLASS && fieldType != FieldType::FIELD_TYPE_STRUCT)
+				continue;
+
+			if (auto field = instance.GetFieldByName(fieldNode["Name"].as<std::string>()))
+				DeserializeScriptField(fieldNode, scene, instance.GetInstance().get(), field.get());
+		}
+	}
+
 	std::string ScriptSeriaizer::FieldTypeToString(FieldType type)
 	{
 		switch (type)

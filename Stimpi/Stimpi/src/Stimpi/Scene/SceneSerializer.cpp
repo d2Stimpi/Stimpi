@@ -87,8 +87,7 @@ namespace Stimpi
 				}
 				if (entityNode["ScriptComponent"])
 				{
-					ScriptComponent& scriptComponent = entity.AddComponent<ScriptComponent>(entityNode["ScriptComponent"]);
-					scriptComponent.PopulateScriptInstanceData(entityNode["ScriptComponent"]);
+					entity.AddComponent<ScriptComponent>(entityNode["ScriptComponent"]);
 				}
 				if (entityNode["CameraComponent"])
 				{

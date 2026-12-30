@@ -8,6 +8,7 @@
 #include "Stimpi/Scene/Scene.h"
 #include "Stimpi/Scripting/ScriptEngine.h"
 #include "Stimpi/Scripting/ScriptInstance.h"
+#include "Stimpi/Scripting/ScriptSerializer.h"
 
 namespace Stimpi
 {
@@ -18,14 +19,16 @@ namespace Stimpi
 
 	SceneScripts::~SceneScripts() = default;
 
-	std::shared_ptr<ScriptInstance> SceneScripts::CreateInstance(const std::string& className, Entity entity)
+	std::shared_ptr<ScriptInstance> SceneScripts::CreateInstance(Entity entity)
 	{
 		RemoveInstance(entity);
 
-		auto scriptClass = ScriptEngine::GetScriptClassByName(className);
+		// Copy, scripts can add and remove components
+		const ScriptComponent component = entity.GetComponent<ScriptComponent>();
+		auto scriptClass = ScriptEngine::GetScriptClassByName(component.m_ScriptName);
 		if (scriptClass == nullptr)
 		{
-			ST_CORE_ERROR("[SceneScripts] Failed to create a script instance, invalid class name: {}", className);
+			ST_CORE_ERROR("[SceneScripts] Failed to create a script instance, invalid class name: {}", component.m_ScriptName);
 			return nullptr;
 		}
 
@@ -33,6 +36,9 @@ namespace Stimpi
 		m_Instances[entity] = instance;
 		m_NewEntries.push_back({ scriptClass->GetScriptOrder(), instance });
 		m_UpdateListChanged = true;
+
+		if (component.m_SavedFields)
+			ScriptSeriaizer::DeserializeFields(*component.m_SavedFields, *instance);
 
 		if (m_Playing)
 			instance->InvokeOnCreate();
@@ -97,25 +103,29 @@ namespace Stimpi
 		m_EntitiesToRemove.push_back(entityID);
 	}
 
-	void SceneScripts::SaveFields()
+	void SceneScripts::SaveFields(Entity entity)
 	{
-		for (Entity entity : m_Scene->m_Entities)
-		{
-			if (entity.HasComponent<ScriptComponent>())
-				entity.GetComponent<ScriptComponent>().MakeFieldDataSnapshot();
-		}
+		if (auto instance = GetInstance(entity))
+			entity.GetComponent<ScriptComponent>().m_SavedFields = ScriptSeriaizer::SerializeFields(*instance);
+	}
+
+	void SceneScripts::SaveAndDestroyInstances()
+	{
+		for (auto& item : m_Instances)
+			SaveFields(item.second->GetEntity());
+
+		m_Instances.clear();
+		m_UpdateListChanged = true;
 	}
 
 	void SceneScripts::RecreateInstances()
 	{
-		for (Entity entity : m_Scene->m_Entities)
+		// Copy, OnCreate can create entities
+		auto entities = m_Scene->m_Entities;
+		for (Entity entity : entities)
 		{
-			if (entity.HasComponent<ScriptComponent>())
-			{
-				auto& component = entity.GetComponent<ScriptComponent>();
-				component.m_ScriptInstance = CreateInstance(component.m_ScriptName, entity);
-				component.RestoreFiledData();
-			}
+			if (entity.HasComponent<ScriptComponent>() && !entity.GetComponent<ScriptComponent>().m_ScriptName.empty())
+				CreateInstance(entity);
 		}
 	}
 

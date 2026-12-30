@@ -69,12 +69,6 @@ namespace StimpiTest
 			scene->OnUpdate(1.0f / 60.0f);
 	}
 
-	int ScriptLifecycleTest::CountByScript(Scene* scene, const std::string& className)
-	{
-		// Entity.Create names the entity after its class
-		return (int)scene->FindAllEntitiesByName("StimpiTest." + className).size();
-	}
-
 	/* ======== Loading ======== */
 
 	TEST_F(ScriptLifecycleTest, InvalidAssembliesAreNotLoaded)
@@ -133,15 +127,18 @@ namespace StimpiTest
 
 	TEST_F(ScriptLifecycleTest, EntityReferenceSurvivesSaveAndLoad)
 	{
+		Entity removed = m_Scene->CreateEntity("Removed");	// so that the entity ids change after loading
 		Entity owner = AddScript("ReferenceScript", "Owner");
 		Entity target = m_Scene->CreateEntity("Target");
 		SetEntityField(owner, "Target", target);
+		m_Scene->RemoveEntity(removed);
 
 		SaveScene();
 		LoadScene();
 
 		uint32_t loadedTarget = m_Scene->FindentityByName("Target");
 		EXPECT_NE(0u, loadedTarget);
+		EXPECT_NE((uint32_t)target, loadedTarget);
 		EXPECT_EQ(loadedTarget, GetEntityField(m_Scene->FindentityByName("Owner"), "Target"));
 	}
 
@@ -169,6 +166,27 @@ namespace StimpiTest
 		EXPECT_EQ(2, GetField<int>(throwing, "Updates"));
 		EXPECT_EQ(2, GetField<int>(counting, "Updates"));
 		m_Scene->OnSceneStop();
+	}
+
+	TEST_F(ScriptLifecycleTest, FieldsAreKeptWhileTheScriptClassIsMissing)
+	{
+		Entity owner = AddScript("ReferenceScript", "Owner");
+		SetEntityField(owner, "Target", m_Scene->CreateEntity("Target"));
+		SaveScene();
+		LoadScene();
+
+		// Same as a failed reload: the class is gone, and the scene is saved and loaded without it
+		owner = m_Scene->FindentityByName("Owner");
+		owner.GetComponent<ScriptComponent>().m_ScriptName = "StimpiTest.MissingScript";
+		EXPECT_EQ(nullptr, m_Scene->GetScripts()->CreateInstance(owner));
+		SaveScene();
+		LoadScene();
+
+		owner = m_Scene->FindentityByName("Owner");
+		EXPECT_EQ(nullptr, GetInstance(owner));
+		owner.GetComponent<ScriptComponent>().m_ScriptName = "StimpiTest.ReferenceScript";
+		m_Scene->GetScripts()->CreateInstance(owner);
+		EXPECT_EQ((uint32_t)m_Scene->FindentityByName("Target"), GetEntityField(owner, "Target"));
 	}
 
 	// Lower priority values first, scripts without the attribute last
@@ -304,7 +322,7 @@ namespace StimpiTest
 		m_Scene->OnSceneStop();
 	}
 
-	TEST_F(ScriptLifecycleTest, DISABLED_InstantiateRestoresFieldsBeforeCreate)
+	TEST_F(ScriptLifecycleTest, InstantiateRestoresFieldsBeforeCreate)
 	{
 		Entity target = m_Scene->CreateEntity("Target");
 		Entity source = AddScript("ReferenceScript", "Source");

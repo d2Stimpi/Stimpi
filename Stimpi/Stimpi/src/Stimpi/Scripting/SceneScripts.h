@@ -23,8 +23,9 @@ namespace Stimpi
 		SceneScripts(const SceneScripts&) = delete;
 		SceneScripts& operator=(const SceneScripts&) = delete;
 
-		// Replaces the instance the entity already has. Returns nullptr if there is no such class
-		std::shared_ptr<ScriptInstance> CreateInstance(const std::string& className, Entity entity);
+		// Creates the instance for the entity's ScriptComponent and sets its saved fields. Replaces the current
+		// instance. OnCreate is called if the scene is playing. Returns nullptr if there is no such class.
+		std::shared_ptr<ScriptInstance> CreateInstance(Entity entity);
 		void RemoveInstance(uint32_t entityID);
 		std::shared_ptr<ScriptInstance> GetInstance(uint32_t entityID) const;
 
@@ -36,8 +37,11 @@ namespace Stimpi
 		// Destroys the entity after the scripts are updated, safe to call from a script
 		void RemoveEntityAfterUpdate(uint32_t entityID);
 
-		// Used when script assemblies are reloaded: field values are saved, and set on the new instances
-		void SaveFields();
+		// Copies the field values of the instance to the ScriptComponent, does nothing if there is no instance
+		void SaveFields(Entity entity);
+
+		// Before and after the script assemblies are reloaded
+		void SaveAndDestroyInstances();
 		void RecreateInstances();
 
 	private:

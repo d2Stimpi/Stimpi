@@ -304,7 +304,7 @@ namespace Stimpi
 #if ST_SCRIPT_HOT_RELOAD
 		SceneScripts* sceneScripts = s_Data->m_Scene ? s_Data->m_Scene->GetScripts() : nullptr;
 		if (sceneScripts)
-			sceneScripts->SaveFields();
+			sceneScripts->SaveAndDestroyInstances();
 
 		UnloadAssembly();
 		LoadScripts();

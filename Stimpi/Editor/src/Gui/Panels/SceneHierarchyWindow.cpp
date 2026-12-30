@@ -602,7 +602,8 @@ namespace Stimpi
 				if (SearchPopup::OnImGuiRender("ScriptSearch##ScriptComponent", filterData))
 				{
 					component.m_ScriptName = SearchPopup::GetSelection();
-					s_SHWContext.m_SelectedEntity.GetScene()->GetScripts()->CreateInstance(component.m_ScriptName, s_SHWContext.m_SelectedEntity);
+					component.m_SavedFields = nullptr;	// They belong to the previous class
+					s_SHWContext.m_SelectedEntity.GetScene()->GetScripts()->CreateInstance(s_SHWContext.m_SelectedEntity);
 					showPopup = false;
 				}
 			}
@@ -644,7 +645,7 @@ namespace Stimpi
 				}
 				else
 				{
-					s_SHWContext.m_SelectedEntity.GetScene()->GetScripts()->CreateInstance(component.m_ScriptName, s_SHWContext.m_SelectedEntity);
+					s_SHWContext.m_SelectedEntity.GetScene()->GetScripts()->CreateInstance(s_SHWContext.m_SelectedEntity);
 				}
 			}
 

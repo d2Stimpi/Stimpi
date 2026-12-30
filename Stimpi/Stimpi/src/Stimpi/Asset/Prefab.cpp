@@ -6,6 +6,7 @@
 #include "Stimpi/Scene/Scene.h"
 #include "Stimpi/Scene/ResourceManager.h"
 #include "Stimpi/Scene/Component.h"
+#include "Stimpi/Scripting/SceneScripts.h"
 #include "Stimpi/Utils/Serializer.h"
 
 #define SERIALIZE_ENTITY_COMPONENT(Entity, ComponentName, Emitter)			\
@@ -132,11 +133,7 @@ namespace Stimpi
 		BUILD_ENTITY_COMPONENT(entity, SpriteComponent, node);
 		BUILD_ENTITY_COMPONENT(entity, SortingGroupComponent, node);
 		BUILD_ENTITY_COMPONENT(entity, AnimatedSpriteComponent, node);
-		if (node["ScriptComponent"])
-		{
-			ScriptComponent& scriptComponent = entity.AddComponent<ScriptComponent>(ScriptComponent(node["ScriptComponent"]));
-			scriptComponent.PopulateScriptInstanceData(node["ScriptComponent"]);
-		}
+		BUILD_ENTITY_COMPONENT(entity, ScriptComponent, node);
 		BUILD_ENTITY_COMPONENT(entity, CameraComponent, node);
 		BUILD_ENTITY_COMPONENT(entity, RigidBody2DComponent, node);
 		BUILD_ENTITY_COMPONENT(entity, BoxCollider2DComponent, node);
@@ -264,6 +261,7 @@ namespace Stimpi
 		SERIALIZE_ENTITY_COMPONENT(entity, SpriteComponent, out);
 		SERIALIZE_ENTITY_COMPONENT(entity, SortingGroupComponent, out);
 		SERIALIZE_ENTITY_COMPONENT(entity, AnimatedSpriteComponent, out);
+		entity.GetScene()->GetScripts()->SaveFields(entity);
 		SERIALIZE_ENTITY_COMPONENT(entity, ScriptComponent, out);
 		SERIALIZE_ENTITY_COMPONENT(entity, CameraComponent, out);
 		SERIALIZE_ENTITY_COMPONENT(entity, RigidBody2DComponent, out);
