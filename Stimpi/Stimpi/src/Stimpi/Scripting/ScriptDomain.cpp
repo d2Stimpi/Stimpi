@@ -3,6 +3,7 @@
 
 #include "Stimpi/Log.h"
 #include "Stimpi/Scripting/MonoUtils.h"
+#include "Stimpi/Scripting/ScriptCatalog.h"
 #include "Stimpi/Scripting/ScriptClass.h"
 #include "Stimpi/Scripting/ScriptGlue.h"
 #include "Stimpi/Scripting/ScriptGlueTypes.h"
@@ -13,7 +14,11 @@
 
 namespace Stimpi
 {
-	ScriptDomain::ScriptDomain() = default;
+	ScriptDomain::ScriptDomain(const ScriptCatalog& catalog)
+		: m_Catalog(catalog)
+	{
+	}
+
 	ScriptDomain::~ScriptDomain() = default;
 
 	bool ScriptDomain::LoadCore(const std::filesystem::path& corePath, const std::filesystem::path& clientPath)
@@ -27,50 +32,46 @@ namespace Stimpi
 		ScriptGlue::RegisterComponents(GetCoreImage(), m_ComponentTypes);
 
 		m_Assemblies[corePath] = m_CoreAssembly;
-		AddEntityClasses(m_CoreAssembly);
-		m_ClientAssembly = LoadScriptAssembly(clientPath);
+		m_ClientAssembly = GetAssembly(clientPath);
 		return true;
 	}
 
-	MonoAssembly* ScriptDomain::LoadScriptAssembly(const std::filesystem::path& path)
+	MonoAssembly* ScriptDomain::GetAssembly(const std::filesystem::path& path)
 	{
+		auto it = m_Assemblies.find(path);
+		if (it != m_Assemblies.end())
+			return it->second;
+
+		// Also remember a failure, to not try again each time a class is looked up
 		MonoAssembly* assembly = m_CoreAssembly ? MonoUtils::LoadAssembly(path) : nullptr;
 		if (assembly == nullptr)
-		{
 			ST_CORE_ERROR("[ScriptDomain] Failed to load {}, its scripts are not available", path.string());
-			return nullptr;
-		}
 
 		m_Assemblies[path] = assembly;
-		AddEntityClasses(assembly);
 		return assembly;
 	}
 
-	MonoAssembly* ScriptDomain::GetAssembly(const std::filesystem::path& path) const
-	{
-		auto it = m_Assemblies.find(path);
-		return it != m_Assemblies.end() ? it->second : nullptr;
-	}
-
-	void ScriptDomain::AddEntityClasses(MonoAssembly* assembly)
-	{
-		for (MonoClass* monoClass : MonoUtils::GetDerivedClasses(assembly, m_EntityBaseClass->GetMonoClass()))
-		{
-			auto scriptClass = std::make_shared<ScriptClass>(monoClass);
-			std::string fullName = scriptClass->GetFullName();
-
-			if (m_EntityClasses.find(fullName) == m_EntityClasses.end())
-				m_EntityClassNames.push_back(fullName);
-			else
-				ST_CORE_WARN("[ScriptDomain] Class {} is in more than one assembly, the last one is used", fullName);
-			m_EntityClasses[fullName] = scriptClass;
-		}
-	}
-
-	std::shared_ptr<ScriptClass> ScriptDomain::FindEntityClass(const std::string& fullName) const
+	std::shared_ptr<ScriptClass> ScriptDomain::FindEntityClass(const std::string& fullName)
 	{
 		auto it = m_EntityClasses.find(fullName);
-		return it != m_EntityClasses.end() ? it->second : nullptr;
+		if (it != m_EntityClasses.end())
+			return it->second;
+
+		const std::filesystem::path* path = m_Catalog.FindAssembly(fullName);
+		MonoAssembly* assembly = path ? GetAssembly(*path) : nullptr;
+		if (assembly == nullptr)
+			return nullptr;
+
+		size_t separator = fullName.rfind('.');
+		std::string namespaceName = separator != std::string::npos ? fullName.substr(0, separator) : "";
+		std::string className = separator != std::string::npos ? fullName.substr(separator + 1) : fullName;
+		MonoClass* monoClass = MonoUtils::FindClass(assembly, namespaceName, className);
+		if (monoClass == nullptr)
+			return nullptr;
+
+		auto scriptClass = std::make_shared<ScriptClass>(monoClass);
+		m_EntityClasses[fullName] = scriptClass;
+		return scriptClass;
 	}
 
 	std::shared_ptr<ScriptClass> ScriptDomain::FindClass(const std::string& namespaceName, const std::string& className)

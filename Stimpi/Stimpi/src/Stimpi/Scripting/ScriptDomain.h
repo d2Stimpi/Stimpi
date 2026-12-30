@@ -9,6 +9,7 @@
 
 namespace Stimpi
 {
+	class ScriptCatalog;
 	class ScriptClass;
 	class ScriptInstance;
 
@@ -22,13 +23,14 @@ namespace Stimpi
 	using ComponentTypeMap = std::unordered_map<MonoType*, ComponentFunctions>;
 
 	/**
-	 * An app domain with the script assemblies, and everything that points into them. Scripts are reloaded by
+	 * An app domain with the script assemblies, and everything that points into them. Assemblies other than core
+	 * and client are loaded when one of their classes is used for the first time. Scripts are reloaded by
 	 * destroying it and creating a new one. Shared by the scenes, each one keeps it alive while it has instances.
 	 */
 	class ScriptDomain
 	{
 	public:
-		ScriptDomain();
+		explicit ScriptDomain(const ScriptCatalog& catalog);
 		~ScriptDomain();
 
 		ScriptDomain(const ScriptDomain&) = delete;
@@ -37,13 +39,13 @@ namespace Stimpi
 		// Not part of the constructor, because loading uses the current domain of ScriptEngine.
 		// Returns false if the core assembly is missing, there are no script classes then.
 		bool LoadCore(const std::filesystem::path& corePath, const std::filesystem::path& clientPath);
-		// Adds the Entity classes of the assembly. Returns nullptr if it can't be loaded
-		MonoAssembly* LoadScriptAssembly(const std::filesystem::path& path);
-		MonoAssembly* GetAssembly(const std::filesystem::path& path) const;
+		// Loads the assembly if it isn't loaded yet. Returns nullptr if it can't be loaded
+		MonoAssembly* GetAssembly(const std::filesystem::path& path);
+		// Also true if loading it failed
+		bool UsesAssembly(const std::filesystem::path& path) const { return m_Assemblies.find(path) != m_Assemblies.end(); }
 
-		// Classes derived from Entity, by full name
-		std::shared_ptr<ScriptClass> FindEntityClass(const std::string& fullName) const;
-		std::vector<std::string>& GetEntityClassNames() { return m_EntityClassNames; }
+		// Class derived from Entity, by full name. Loads its assembly if needed
+		std::shared_ptr<ScriptClass> FindEntityClass(const std::string& fullName);
 		// Any class of the core or client assembly
 		std::shared_ptr<ScriptClass> FindClass(const std::string& namespaceName, const std::string& className);
 
@@ -56,17 +58,14 @@ namespace Stimpi
 		MonoImage* GetClientImage() const;
 
 	private:
-		void AddEntityClasses(MonoAssembly* assembly);
-
-	private:
 		AppDomain m_AppDomain;	// First, to be unloaded after everything else is destroyed
 
+		const ScriptCatalog& m_Catalog;
 		MonoAssembly* m_CoreAssembly = nullptr;
 		MonoAssembly* m_ClientAssembly = nullptr;
 		std::map<std::filesystem::path, MonoAssembly*> m_Assemblies;
 
 		std::shared_ptr<ScriptClass> m_EntityBaseClass;
-		std::vector<std::string> m_EntityClassNames;
 		std::unordered_map<std::string, std::shared_ptr<ScriptClass>> m_EntityClasses;
 		std::unordered_map<std::string, std::shared_ptr<ScriptClass>> m_OtherClasses;
 		std::unique_ptr<ScriptInstance> m_AttributeLookup;

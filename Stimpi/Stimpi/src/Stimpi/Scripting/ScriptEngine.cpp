@@ -11,6 +11,7 @@
 #include "Stimpi/Scripting/GCHandle.h"
 #include "Stimpi/Scripting/MonoUtils.h"
 #include "Stimpi/Scripting/SceneScripts.h"
+#include "Stimpi/Scripting/ScriptCatalog.h"
 #include "Stimpi/Scripting/ScriptDomain.h"
 #include "Stimpi/Scripting/ScriptGlue.h"
 #include "Stimpi/Scripting/ScriptSerializer.h"
@@ -39,6 +40,8 @@ namespace Stimpi
 	{
 		MonoDomain* m_RootDomain = nullptr;
 
+		ScriptCatalog m_Catalog;
+
 		// Shared by all scenes, replaced when the scripts are reloaded
 		std::shared_ptr<ScriptDomain> m_Domain;
 
@@ -65,17 +68,26 @@ namespace Stimpi
 	static std::string s_ClientScriptName = "Sandbox-Script.dll";
 
 
+	// Absolute, and the same for each spelling of a path, because assemblies are looked up by path
+	static std::filesystem::path NormalizePath(const std::filesystem::path& path)
+	{
+		std::error_code error;
+		auto normalized = std::filesystem::weakly_canonical(std::filesystem::absolute(path), error);
+		return error ? path : normalized;
+	}
+
 	void ScriptEngine::Init()
 	{
 		s_Data = new ScriptEngineData;
 
 		// Note: full absolute path required for file watcher
-		s_Data->m_CoreScirptPath = std::filesystem::absolute(ResourceManager::GetScriptsPath()) / s_CoreScriptName;
-		s_Data->m_ClientScirptPath = std::filesystem::absolute(ResourceManager::GetScriptsPath()) / s_ClientScriptName;
-		s_Data->m_AssetsScriptPath = std::filesystem::absolute(ResourceManager::GetAssetsPath()) / "scripts";
+		s_Data->m_CoreScirptPath = NormalizePath(ResourceManager::GetScriptsPath() / s_CoreScriptName);
+		s_Data->m_ClientScirptPath = NormalizePath(ResourceManager::GetScriptsPath() / s_ClientScriptName);
+		s_Data->m_AssetsScriptPath = NormalizePath(ResourceManager::GetAssetsPath() / "scripts");
 
 		InitMono();
 		ScriptGlue::RegisterFucntions();	// Once, Mono keeps them for every app domain
+		BuildCatalog();
 		LoadDomain();
 		ScriptSeriaizer::RegisterSirializableTypes();
 
@@ -115,11 +127,14 @@ namespace Stimpi
 			if (event->GetType() == SystemShellEventType::SH_RENAMED)
 			{
 				ST_CORE_INFO("ScriptEngine: event SH_RENAMED - {} -> {}", event->GetFilePath(), event->GetNewFilePath());
+				ReloadAssetAssembly(event->GetFilePath());
+				ReloadAssetAssembly(event->GetNewFilePath());
 			}
 
 			if (event->GetType() == SystemShellEventType::SH_DELETED)
 			{
 				ST_CORE_INFO("ScriptEngine: event SH_DELETED - {}", event->GetFilePath());
+				ReloadAssetAssembly(event->GetFilePath());
 			}
 		};
 
@@ -145,26 +160,27 @@ namespace Stimpi
 		s_Data = nullptr;
 	}
 
-	void ScriptEngine::LoadDomain()
+	void ScriptEngine::BuildCatalog()
 	{
-		s_Data->m_Domain = std::make_shared<ScriptDomain>();
-		if (!s_Data->m_Domain->LoadCore(s_Data->m_CoreScirptPath, s_Data->m_ClientScirptPath))
-		{
-			ST_CORE_ERROR("[ScriptEngine] Failed to load {}, scripting is not available", s_CoreScriptName);
-			return;
-		}
-
+		std::vector<std::filesystem::path> paths;
 		if (std::filesystem::exists(s_Data->m_AssetsScriptPath))
 		{
 			for (auto& directoryEntry : std::filesystem::directory_iterator(s_Data->m_AssetsScriptPath))
 			{
 				if (directoryEntry.path().extension() == ".dll")
-					s_Data->m_Domain->LoadScriptAssembly(directoryEntry.path());
+					paths.push_back(NormalizePath(directoryEntry.path()));
 			}
 		}
+		paths.insert(paths.end(), s_Data->m_AddedAssemblies.begin(), s_Data->m_AddedAssemblies.end());
 
-		for (auto& path : s_Data->m_AddedAssemblies)
-			s_Data->m_Domain->LoadScriptAssembly(path);
+		s_Data->m_Catalog.Build(s_Data->m_CoreScirptPath, s_Data->m_ClientScirptPath, paths);
+	}
+
+	void ScriptEngine::LoadDomain()
+	{
+		s_Data->m_Domain = std::make_shared<ScriptDomain>(s_Data->m_Catalog);
+		if (!s_Data->m_Domain->LoadCore(s_Data->m_CoreScirptPath, s_Data->m_ClientScirptPath))
+			ST_CORE_ERROR("[ScriptEngine] Failed to load {}, scripting is not available", s_CoreScriptName);
 	}
 
 	void ScriptEngine::UnloadDomain()
@@ -181,31 +197,70 @@ namespace Stimpi
 	void ScriptEngine::ReloadAssembly()
 	{
 #if ST_SCRIPT_HOT_RELOAD
-		UnloadDomain();
-		LoadDomain();
-
-		for (SceneScripts* sceneScripts : s_SceneScripts)
-			sceneScripts->RecreateInstances();
+		BuildCatalog();
+		ReplaceDomain();
 #else
 		ST_CORE_WARN("[ScriptEngine] ReloadAssembly is not implemented in this build version");
 #endif
 	}
 
+	void ScriptEngine::ReplaceDomain()
+	{
+		UnloadDomain();
+		LoadDomain();
+
+		for (SceneScripts* sceneScripts : s_SceneScripts)
+			sceneScripts->CreateMissingInstances();
+	}
+
 	void ScriptEngine::ReloadAssetAssembly(const std::filesystem::path& assetPath)
 	{
-		// If it can't be loaded, ex: it is still being written, the classes that are already loaded are kept
-		s_Data->m_Domain->LoadScriptAssembly(assetPath);
+#if ST_SCRIPT_HOT_RELOAD
+		if (assetPath.extension() != ".dll")
+			return;
+
+		if (IsAnyScenePlaying())
+		{
+			s_Data->m_DeferreAsemblyReload = true;
+			return;
+		}
+
+		auto path = NormalizePath(assetPath);
+		if (!std::filesystem::exists(path))
+		{
+			s_Data->m_Catalog.Remove(path);
+		}
+		else if (!s_Data->m_Catalog.Update(path))
+		{
+			// Ex: it is still being written. The version that is already loaded stays in use
+			ST_CORE_ERROR("[ScriptEngine] Failed to read {}, the previous version is kept", path.string());
+			return;
+		}
+
+		if (s_Data->m_Domain->UsesAssembly(path))
+		{
+			ReplaceDomain();
+		}
+		else
+		{
+			// Nothing to reload, but entities could be waiting for one of its classes
+			for (SceneScripts* sceneScripts : s_SceneScripts)
+				sceneScripts->CreateMissingInstances();
+		}
+#else
+		ST_CORE_WARN("[ScriptEngine] ReloadAssetAssembly is not implemented in this build version");
+#endif
 	}
 
 	bool ScriptEngine::AddScriptAssembly(const std::filesystem::path& path)
 	{
-		s_Data->m_AddedAssemblies.push_back(path);
-		return s_Data->m_Domain->LoadScriptAssembly(path) != nullptr;
+		s_Data->m_AddedAssemblies.push_back(NormalizePath(path));
+		return s_Data->m_Catalog.Update(s_Data->m_AddedAssemblies.back());
 	}
 
 	MonoAssembly* ScriptEngine::GetScriptAssembly(const std::filesystem::path& path)
 	{
-		return s_Data->m_Domain->GetAssembly(path);
+		return s_Data->m_Domain->GetAssembly(NormalizePath(path));
 	}
 
 	std::shared_ptr<ScriptDomain> ScriptEngine::GetDomain()
@@ -293,7 +348,7 @@ namespace Stimpi
 
 	std::vector<std::string>& ScriptEngine::GetScriptClassNames()
 	{
-		return s_Data->m_Domain->GetEntityClassNames();
+		return s_Data->m_Catalog.GetClassNames();
 	}
 
 

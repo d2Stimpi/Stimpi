@@ -125,12 +125,15 @@ namespace Stimpi
 		m_UpdateListChanged = true;
 	}
 
-	void SceneScripts::RecreateInstances()
+	void SceneScripts::CreateMissingInstances()
 	{
 		// Copy, OnCreate can create entities
 		auto entities = m_Scene->m_Entities;
 		for (Entity entity : entities)
 		{
+			if (!m_Scene->IsEntityValid(entity) || GetInstance(entity))
+				continue;
+
 			if (entity.HasComponent<ScriptComponent>() && !entity.GetComponent<ScriptComponent>().m_ScriptName.empty())
 				CreateInstance(entity);
 		}

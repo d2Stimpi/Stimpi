@@ -29,6 +29,17 @@ namespace StimpiTest
 		std::ofstream(path, std::ios::binary) << content;
 	}
 
+	// Test-Scripts.dll is half written while this exists
+	class BrokenTestAssembly
+	{
+	public:
+		BrokenTestAssembly() : m_Content(ReadFile(GetTestAssemblyPath())) { WriteFile(GetTestAssemblyPath(), m_Content.substr(0, m_Content.size() / 2)); }
+		~BrokenTestAssembly() { WriteFile(GetTestAssemblyPath(), m_Content); }
+
+	private:
+		std::string m_Content;
+	};
+
 	void ScriptLifecycleTest::SetUp()
 	{
 		SceneManager::Instance()->NewScene();
@@ -128,12 +139,12 @@ namespace StimpiTest
 		Entity target = m_Scene->CreateEntity("Target");
 		SetEntityField(owner, "Target", target);
 
-		std::string content = ReadFile(GetTestAssemblyPath());
-		WriteFile(GetTestAssemblyPath(), content.substr(0, content.size() / 2));
-		ScriptEngine::ReloadAssembly();
-		EXPECT_EQ(nullptr, GetInstance(owner));
+		{
+			BrokenTestAssembly broken;
+			ScriptEngine::ReloadAssembly();
+			EXPECT_EQ(nullptr, GetInstance(owner));
+		}
 
-		WriteFile(GetTestAssemblyPath(), content);
 		ScriptEngine::ReloadAssembly();
 		ASSERT_NE(nullptr, GetInstance(owner));
 		EXPECT_EQ((uint32_t)target, GetEntityField(owner, "Target"));
@@ -149,6 +160,69 @@ namespace StimpiTest
 		for (int i = 0; i < 3; i++)
 			ScriptEngine::ReloadAssembly();
 		EXPECT_EQ(count, ScriptEngine::GetGCHandleCount());
+	}
+
+	TEST_F(ScriptLifecycleTest, AssetAssemblyIsLoadedOnFirstUse)
+	{
+		ScriptEngine::ReloadAssembly();
+		auto domain = ScriptEngine::GetDomain().get();
+
+		// Listed for the inspector, but not loaded, so there is nothing to reload when it changes
+		auto& names = ScriptEngine::GetScriptClassNames();
+		EXPECT_NE(names.end(), std::find(names.begin(), names.end(), "StimpiTest.ReferenceScript"));
+		ScriptEngine::ReloadAssetAssembly(GetTestAssemblyPath());
+		EXPECT_EQ(domain, ScriptEngine::GetDomain().get());
+
+		Entity owner = AddScript("ReferenceScript");
+		Entity target = m_Scene->CreateEntity("Target");
+		SetEntityField(owner, "Target", target);
+		std::weak_ptr<ScriptDomain> previousDomain = ScriptEngine::GetDomain();
+		ScriptEngine::ReloadAssetAssembly(GetTestAssemblyPath());
+		EXPECT_TRUE(previousDomain.expired());
+		EXPECT_EQ((uint32_t)target, GetEntityField(owner, "Target"));
+	}
+
+	TEST_F(ScriptLifecycleTest, BrokenAssetAssemblyKeepsThePreviousVersion)
+	{
+		Entity entity = AddScript("CountingScript");
+		auto instance = GetInstance(entity).get();
+
+		BrokenTestAssembly broken;
+		ScriptEngine::ReloadAssetAssembly(GetTestAssemblyPath());
+		EXPECT_EQ(instance, GetInstance(entity).get());
+	}
+
+	TEST_F(ScriptLifecycleTest, AddedAssetAssemblyCreatesMissingInstances)
+	{
+		Entity owner = AddScript("ReferenceScript");
+		Entity target = m_Scene->CreateEntity("Target");
+		SetEntityField(owner, "Target", target);
+		{
+			BrokenTestAssembly broken;
+			ScriptEngine::ReloadAssembly();
+			EXPECT_EQ(nullptr, GetInstance(owner));
+		}
+
+		ScriptEngine::ReloadAssetAssembly(GetTestAssemblyPath());
+		ASSERT_NE(nullptr, GetInstance(owner));
+		EXPECT_EQ((uint32_t)target, GetEntityField(owner, "Target"));
+	}
+
+	TEST_F(ScriptLifecycleTest, ReloadWaitsUntilTheSceneStops)
+	{
+		Entity entity = AddScript("CountingScript");
+		std::weak_ptr<ScriptDomain> previousDomain = ScriptEngine::GetDomain();
+
+		m_Scene->OnScenePlay();
+		RunFrames(1);
+		ScriptEngine::ReloadAssetAssembly(GetTestAssemblyPath());
+		RunFrames(1);
+		EXPECT_FALSE(previousDomain.expired());
+		EXPECT_EQ(2, GetField<int>(entity, "Updates"));
+
+		m_Scene->OnSceneStop();
+		EXPECT_TRUE(previousDomain.expired());
+		EXPECT_NE(nullptr, GetInstance(entity));
 	}
 
 	TEST_F(ScriptLifecycleTest, InvalidAssetAssemblyIsSkipped)

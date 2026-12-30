@@ -322,6 +322,9 @@
     <ClInclude Include="src\Stimpi\Scripting\SceneScripts.h">
       <Filter>Stimpi\Scripting</Filter>
     </ClInclude>
+    <ClInclude Include="src\Stimpi\Scripting\ScriptCatalog.h">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClInclude>
     <ClInclude Include="src\Stimpi\Scripting\ScriptClass.h">
       <Filter>Stimpi\Scripting</Filter>
     </ClInclude>
@@ -632,6 +635,9 @@
       <Filter>Stimpi\Scripting</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Scripting\SceneScripts.cpp">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Scripting\ScriptCatalog.cpp">
       <Filter>Stimpi\Scripting</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Scripting\ScriptClass.cpp">

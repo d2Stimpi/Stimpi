@@ -44,7 +44,7 @@ namespace Stimpi
 
 		// Before and after the script assemblies are reloaded
 		void SaveAndDestroyInstances();
-		void RecreateInstances();
+		void CreateMissingInstances();	// For entities that have a script, but no instance
 
 	private:
 		// Weak, so that an instance removed during the update is skipped

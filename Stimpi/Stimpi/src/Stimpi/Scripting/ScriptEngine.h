@@ -22,10 +22,11 @@ namespace Stimpi
 
 		// Replaces the domain with a new one, and recreates the script instances of all scenes
 		static void ReloadAssembly();
+		// Call when a DLL in the assets was changed, added or removed. The domain is only replaced if it uses the DLL
 		static void ReloadAssetAssembly(const std::filesystem::path& assetPath);
 		// Adds an assembly with Entity scripts that is not part of the project. It is loaded again on each reload
 		static bool AddScriptAssembly(const std::filesystem::path& path);
-		static MonoAssembly* GetScriptAssembly(const std::filesystem::path& path);
+		static MonoAssembly* GetScriptAssembly(const std::filesystem::path& path);	// Loads it if needed
 
 		static std::shared_ptr<ScriptDomain> GetDomain();	// nullptr after Shutdown
 
@@ -67,7 +68,9 @@ namespace Stimpi
 		static void InitMono();
 		static void ShutdownMono();
 
+		static void BuildCatalog();
 		static void LoadDomain();
 		static void UnloadDomain();
+		static void ReplaceDomain();
 	};
 }

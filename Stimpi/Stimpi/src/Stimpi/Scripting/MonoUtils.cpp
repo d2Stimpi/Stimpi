@@ -246,6 +246,13 @@ namespace Stimpi
 		return mono_class_from_name(mono_assembly_get_image(assembly), namespaceName.c_str(), className.c_str());
 	}
 
+	std::string MonoUtils::GetFullName(MonoClass* monoClass)
+	{
+		std::string namespaceName = mono_class_get_namespace(monoClass);
+		std::string className = mono_class_get_name(monoClass);
+		return namespaceName.empty() ? className : namespaceName + "." + className;
+	}
+
 	std::vector<MonoClass*> MonoUtils::GetDerivedClasses(MonoAssembly* assembly, MonoClass* baseClass)
 	{
 		std::vector<MonoClass*> classes;

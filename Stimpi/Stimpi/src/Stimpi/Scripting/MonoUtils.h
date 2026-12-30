@@ -31,6 +31,7 @@ namespace Stimpi
 		// Loads the assembly into the current domain. Returns nullptr if the file is missing or not a valid assembly
 		static MonoAssembly* LoadAssembly(const std::filesystem::path& assemblyPath);
 		static MonoClass* FindClass(MonoAssembly* assembly, const std::string& namespaceName, const std::string& className);
+		static std::string GetFullName(MonoClass* monoClass);
 		static std::vector<MonoClass*> GetDerivedClasses(MonoAssembly* assembly, MonoClass* baseClass);
 
 		// All calls into C# go through here. An exception thrown by the method is logged, and false is returned.
