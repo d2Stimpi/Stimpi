@@ -153,8 +153,9 @@ namespace Stimpi
 		// Remove all hierarchy - child entities if any
 		if (entity.HasComponent<HierarchyComponent>())
 		{
-			HierarchyComponent& hierarchyComponent = entity.GetComponent<HierarchyComponent>();
-			for (auto& childUUID : hierarchyComponent.m_Children)
+			// Copy, removing a child changes the list
+			auto children = entity.GetComponent<HierarchyComponent>().m_Children;
+			for (auto& childUUID : children)
 			{
 				scene->RemoveEntity(childUUID);
 			}

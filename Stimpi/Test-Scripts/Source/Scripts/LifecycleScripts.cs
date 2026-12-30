@@ -152,6 +152,36 @@ namespace StimpiTest
         }
     }
 
+    /// <summary>
+    /// Counts the collisions that ended, and those where the entity still had its components
+    /// </summary>
+    public class CollisionEndScript : Entity
+    {
+        private static int s_Ended;
+        private static int s_EndedComplete;
+        public int Ended;
+        public int EndedComplete;
+
+        public override void OnCreate()
+        {
+            s_Ended = 0;
+            s_EndedComplete = 0;
+        }
+
+        public override void OnUpdate(float ts)
+        {
+            Ended = s_Ended;
+            EndedComplete = s_EndedComplete;
+        }
+
+        public override void OnCollisionEnd(Collision collision)
+        {
+            s_Ended++;
+            if (HasComponent<TagComponent>() && HasComponent<QuadComponent>())
+                s_EndedComplete++;
+        }
+    }
+
     public static class UpdateOrder
     {
         public static int Next;

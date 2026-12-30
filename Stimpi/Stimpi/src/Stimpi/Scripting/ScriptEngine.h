@@ -38,8 +38,9 @@ namespace Stimpi
 		static MonoImage* GetCoreAssemblyImage();
 		static MonoDomain* GetAppDomain();
 
-		// Reloads the scripts if they changed while a scene was playing
-		static void OnSceneStop();
+		// Reloads the scripts if they changed while a scene was playing. Called when a scene stops, and each
+		// frame, because a playing scene can also be closed without stopping it
+		static void ApplyPendingReload();
 
 		// Called by SceneScripts, instances of all scenes are created again on a reload
 		static void AddSceneScripts(SceneScripts* sceneScripts);

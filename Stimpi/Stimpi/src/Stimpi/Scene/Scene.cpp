@@ -458,9 +458,20 @@ namespace Stimpi
 		bool valid = entity && IsEntityValid(entity);
 		if (valid)
 		{
+			// While the entity is still complete, because this calls OnCollisionEnd in its script
+			DestroyPhysicsBody(entity);
+
 			// Remove all entities in the hierarchy
 			if (entity.HasComponent<HierarchyComponent>())
 			{
+				UUID entityUUID = entity.GetComponent<UUIDComponent>().m_UUID;
+				Entity parent = GetEntityByUUID(entity.GetComponent<HierarchyComponent>().m_Parent);
+				if (parent && parent.HasComponent<HierarchyComponent>())
+				{
+					auto& siblings = parent.GetComponent<HierarchyComponent>().m_Children;
+					siblings.erase(std::remove(siblings.begin(), siblings.end(), entityUUID), siblings.end());
+				}
+
 				// Copy, the component can be moved when the children are destroyed
 				auto children = entity.GetComponent<HierarchyComponent>().m_Children;
 				for (auto& childID : children)
@@ -765,7 +776,7 @@ namespace Stimpi
 			});
 		
 		m_Scripts->OnStop();
-		ScriptEngine::OnSceneStop();
+		ScriptEngine::ApplyPendingReload();
 	}
 
 	/* ======== Physics ======== */

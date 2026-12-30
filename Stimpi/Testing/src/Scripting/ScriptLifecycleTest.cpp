@@ -225,6 +225,19 @@ namespace StimpiTest
 		EXPECT_NE(nullptr, GetInstance(entity));
 	}
 
+	TEST_F(ScriptLifecycleTest, ReloadIsAppliedAfterAPlayingSceneIsClosed)
+	{
+		std::weak_ptr<ScriptDomain> previousDomain = ScriptEngine::GetDomain();
+		AddScript("CountingScript");
+		m_Scene->OnScenePlay();
+		ScriptEngine::ReloadAssetAssembly(GetTestAssemblyPath());
+
+		SceneManager::Instance()->NewScene();
+		EXPECT_FALSE(previousDomain.expired());
+		ScriptEngine::ApplyPendingReload();	// Called by Application in each frame
+		EXPECT_TRUE(previousDomain.expired());
+	}
+
 	TEST_F(ScriptLifecycleTest, InvalidAssetAssemblyIsSkipped)
 	{
 		auto path = std::filesystem::temp_directory_path() / "StimpiTests" / "InvalidAsset.dll";
@@ -449,6 +462,46 @@ namespace StimpiTest
 
 		EXPECT_FALSE(m_Scene->FindentityByName("Target"));
 		EXPECT_EQ(1, GetField<int>(destroyer, "Destroyed"));
+		m_Scene->OnSceneStop();
+	}
+
+	TEST_F(ScriptLifecycleTest, DestroyedChildIsRemovedFromItsParent)
+	{
+		AddScript("DestroyTargetScript");
+		Entity parent = m_Scene->CreateEntity("Parent");
+		Entity child = m_Scene->CreateEntity("Target");
+		parent.AddComponent<HierarchyComponent>().m_Children.push_back(child.GetComponent<UUIDComponent>().m_UUID);
+		child.AddComponent<HierarchyComponent>().m_Parent = parent.GetComponent<UUIDComponent>().m_UUID;
+
+		m_Scene->OnScenePlay();
+		RunFrames(1);
+
+		EXPECT_FALSE(m_Scene->FindentityByName("Target"));
+		EXPECT_TRUE(parent.GetComponent<HierarchyComponent>().m_Children.empty());
+		m_Scene->OnSceneStop();
+	}
+
+	// Removing the body of an entity calls OnCollisionEnd for both entities
+	TEST_F(ScriptLifecycleTest, CollisionEndsBeforeTheEntityIsDestroyed)
+	{
+		std::vector<Entity> entities;
+		for (int i = 0; i < 2; i++)
+		{
+			Entity entity = AddScript("CollisionEndScript");
+			entity.AddComponent<QuadComponent>(glm::vec3{ 0.0f }, glm::vec2{ 1.0f, 1.0f });
+			entity.AddComponent<BoxCollider2DComponent>();
+			entity.AddComponent<RigidBody2DComponent>().m_Type = RigidBody2DComponent::BodyType::DYNAMIC;
+			entities.push_back(entity);
+		}
+
+		m_Scene->OnScenePlay();
+		RunFrames(2);
+		EXPECT_EQ(0, GetField<int>(entities[1], "Ended"));
+
+		m_Scene->RemoveEntity(entities[0]);
+		RunFrames(1);
+		EXPECT_EQ(2, GetField<int>(entities[1], "Ended"));
+		EXPECT_EQ(2, GetField<int>(entities[1], "EndedComplete"));
 		m_Scene->OnSceneStop();
 	}
 

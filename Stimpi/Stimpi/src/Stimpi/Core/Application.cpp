@@ -116,6 +116,7 @@ namespace Stimpi
 
 		// Read and consume all events
 		ProcessEvents();
+		ScriptEngine::ApplyPendingReload();
 
 		m_LayerStack.Update(ts);
 

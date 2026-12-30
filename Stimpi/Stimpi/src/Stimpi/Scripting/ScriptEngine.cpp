@@ -337,7 +337,7 @@ namespace Stimpi
 		return std::any_of(s_SceneScripts.begin(), s_SceneScripts.end(), [](SceneScripts* scripts) { return scripts->IsPlaying(); });
 	}
 
-	void ScriptEngine::OnSceneStop()
+	void ScriptEngine::ApplyPendingReload()
 	{
 		if (s_Data->m_DeferreAsemblyReload && !IsAnyScenePlaying())
 		{

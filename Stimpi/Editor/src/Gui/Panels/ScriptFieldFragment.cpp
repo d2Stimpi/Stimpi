@@ -2,7 +2,7 @@
 #include "Gui/Panels/ScriptFieldFragment.h"
 
 #include "Stimpi/Log.h"
-#include "Stimpi/Scene/SceneManager.h"
+#include "Stimpi/Scene/Scene.h"
 #include "Stimpi/Scripting/ScriptGlueTypes.h"
 #include "Stimpi/Asset/Prefab.h"
 
@@ -26,6 +26,18 @@ namespace Stimpi
 	static std::unordered_map<std::string, std::function<std::string(ScriptObject*, ScriptField*)>> s_ScriptFieldTypeFragmentFunctions;
 	static std::unordered_map<std::string, std::function<void(ScriptObject*, ScriptField*)>> s_ScriptFieldTypePayloadFunctions;
 
+	// Looks in the scene of the inspected entity, which is not the active scene when a prefab is edited.
+	// Returns an empty Entity if the referenced one no longer exists
+	static Entity GetReferencedEntity(uint32_t handle)
+	{
+		Scene* scene = SceneHierarchyWindow::GetSelectedEntity().GetScene();
+		if (scene == nullptr)
+			return {};
+
+		Entity entity = scene->GetEntityByHandle((entt::entity)handle);
+		return scene->IsEntityValid(entity) ? entity : Entity();
+	}
+
 	// Entity field type
 
 	static std::string EntityFieldTypeFragment(ScriptObject* ownerObj, ScriptField* field)
@@ -39,8 +51,7 @@ namespace Stimpi
 			entityObj->GetFieldValue("PrefabHandle", &prefabHandle);
 		}
 
-		auto activeScene = SceneManager::Instance()->GetActiveScene();
-		Entity entity = activeScene->GetEntityByHandle((entt::entity)fieldData);
+		Entity entity = GetReferencedEntity(fieldData);
 		std::string tagStr = "None";
 		if (entity)
 		{
@@ -94,8 +105,7 @@ namespace Stimpi
 			entityObj->GetFieldValue("PrefabHandle", &prefabHandle);
 		}
 
-		auto activeScene = SceneManager::Instance()->GetActiveScene();
-		Entity entity = activeScene->GetEntityByHandle((entt::entity)fieldData);
+		Entity entity = GetReferencedEntity(fieldData);
 		std::string tagStr = "None";
 		if (entity)
 		{
