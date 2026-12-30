@@ -6,6 +6,8 @@
 #include <glm/gtc/constants.hpp>
 
 #include <algorithm>
+#include <limits>
+#include <random>
 
 namespace StimpiTest
 {
@@ -336,6 +338,126 @@ namespace StimpiTest
 		entity.RemoveComponent<QuadComponent>();
 		m_Grid.Update(entity);
 		ExpectNearby({}, { 5.0f, 5.0f });
+	}
+
+	TEST_F(SpacialHashGridTest, FindClosestInEmptyGridIsInvalid)
+	{
+		EXPECT_FALSE((bool)m_Grid.FindClosest({ 0.0f, 0.0f }));
+	}
+
+	TEST_F(SpacialHashGridTest, FindClosestInSameCell)
+	{
+		Entity closer = CreateQuad({ 4.0f, 5.0f }, { 1.0f, 1.0f });
+		Entity further = CreateQuad({ 8.0f, 5.0f }, { 1.0f, 1.0f });
+		m_Grid.Insert(further);
+		m_Grid.Insert(closer);
+
+		EXPECT_EQ(closer.GetHandle(), m_Grid.FindClosest({ 2.0f, 5.0f }).GetHandle());
+		EXPECT_EQ(further.GetHandle(), m_Grid.FindClosest({ 9.0f, 5.0f }).GetHandle());
+	}
+
+	TEST_F(SpacialHashGridTest, FindClosestPrefersCloserEntityFromNextCell)
+	{
+		// Entity in the same cell as location is further away than the one over the border
+		Entity sameCell = CreateQuad({ 1.0f, 5.0f }, { 1.0f, 1.0f });
+		Entity nextCell = CreateQuad({ 11.0f, 5.0f }, { 1.0f, 1.0f });
+		m_Grid.Insert(sameCell);
+		m_Grid.Insert(nextCell);
+
+		EXPECT_EQ(nextCell.GetHandle(), m_Grid.FindClosest({ 9.0f, 5.0f }).GetHandle());
+	}
+
+	TEST_F(SpacialHashGridTest, FindClosestUsesEntityCenter)
+	{
+		// Edge of the large entity is closer to location, but its center is not
+		Entity large = CreateQuad({ 30.0f, 5.0f }, { 48.0f, 4.0f });
+		Entity small = CreateQuad({ -5.0f, 5.0f }, { 1.0f, 1.0f });
+		m_Grid.Insert(large);
+		m_Grid.Insert(small);
+
+		EXPECT_EQ(small.GetHandle(), m_Grid.FindClosest({ 5.0f, 5.0f }).GetHandle());
+	}
+
+	TEST_F(SpacialHashGridTest, FindClosestReachesFarEntity)
+	{
+		Entity entity = CreateQuad({ -50005.0f, 70005.0f }, { 1.0f, 1.0f });
+		m_Grid.Insert(entity);
+
+		EXPECT_EQ(entity.GetHandle(), m_Grid.FindClosest({ 5.0f, 5.0f }).GetHandle());
+	}
+
+	TEST_F(SpacialHashGridTest, FindClosestFindsCircle)
+	{
+		Entity circle = CreateCircle({ 15.0f, 5.0f }, { 2.0f, 2.0f });
+		Entity quad = CreateQuad({ 35.0f, 5.0f }, { 2.0f, 2.0f });
+		m_Grid.Insert(circle);
+		m_Grid.Insert(quad);
+
+		EXPECT_EQ(circle.GetHandle(), m_Grid.FindClosest({ 5.0f, 5.0f }).GetHandle());
+	}
+
+	TEST_F(SpacialHashGridTest, FindClosestSkipsExcludedEntity)
+	{
+		Entity self = CreateQuad({ 5.0f, 5.0f }, { 1.0f, 1.0f });
+		m_Grid.Insert(self);
+
+		EXPECT_EQ(self.GetHandle(), m_Grid.FindClosest({ 5.0f, 5.0f }).GetHandle());
+		// The only entity is excluded
+		EXPECT_FALSE((bool)m_Grid.FindClosest({ 5.0f, 5.0f }, self));
+
+		Entity neighbour = CreateQuad({ 25.0f, 5.0f }, { 1.0f, 1.0f });
+		m_Grid.Insert(neighbour);
+		EXPECT_EQ(neighbour.GetHandle(), m_Grid.FindClosest({ 5.0f, 5.0f }, self).GetHandle());
+	}
+
+	TEST_F(SpacialHashGridTest, FindClosestAfterUpdateAndRemove)
+	{
+		Entity first = CreateQuad({ 5.0f, 5.0f }, { 1.0f, 1.0f });
+		Entity second = CreateQuad({ 25.0f, 5.0f }, { 1.0f, 1.0f });
+		m_Grid.Insert(first);
+		m_Grid.Insert(second);
+		ASSERT_EQ(first.GetHandle(), m_Grid.FindClosest({ 6.0f, 5.0f }).GetHandle());
+
+		first.GetComponent<QuadComponent>().m_Position = { 95.0f, 5.0f, 0.0f };
+		m_Grid.Update(first);
+		EXPECT_EQ(second.GetHandle(), m_Grid.FindClosest({ 6.0f, 5.0f }).GetHandle());
+
+		m_Grid.Remove(second);
+		EXPECT_EQ(first.GetHandle(), m_Grid.FindClosest({ 6.0f, 5.0f }).GetHandle());
+	}
+
+	TEST_F(SpacialHashGridTest, FindClosestMatchesCheckingAllEntities)
+	{
+		// Fixed seed, so a failure can be reproduced
+		std::mt19937 generator(1234);
+		std::uniform_real_distribution<float> position(-200.0f, 200.0f);
+		std::uniform_real_distribution<float> size(1.0f, 40.0f);
+		std::uniform_real_distribution<float> rotation(-3.0f, 3.0f);
+
+		std::vector<Entity> entities;
+		for (int i = 0; i < 100; i++)
+		{
+			glm::vec2 center = { position(generator), position(generator) };
+			glm::vec2 quadSize = { size(generator), size(generator) };
+			entities.push_back(CreateQuad(center, quadSize, rotation(generator)));
+			m_Grid.Insert(entities.back());
+		}
+
+		for (int i = 0; i < 200; i++)
+		{
+			// Some locations are outside of the area with entities
+			glm::vec2 location = { position(generator) * 1.5f, position(generator) * 1.5f };
+			SCOPED_TRACE(testing::Message() << "location: " << location.x << ", " << location.y);
+
+			float expected = std::numeric_limits<float>::max();
+			for (auto& entity : entities)
+				expected = std::min(expected, glm::distance(location, entity.GetComponent<QuadComponent>().Center()));
+
+			Entity closest = m_Grid.FindClosest(location);
+			ASSERT_TRUE((bool)closest);
+			// Compare distances, more than one entity can be equally close
+			EXPECT_FLOAT_EQ(expected, glm::distance(location, closest.GetComponent<QuadComponent>().Center()));
+		}
 	}
 
 	TEST_F(SpacialHashGridTest, MoveKeepsEntities)

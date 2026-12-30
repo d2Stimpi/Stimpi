@@ -289,7 +289,7 @@
     <ClInclude Include="src\Stimpi\Scene\ScriptableEntity.h">
       <Filter>Stimpi\Scene</Filter>
     </ClInclude>
-    <ClInclude Include="src\Stimpi\Scene\Spacial\SpacialHashGrid.h">
+    <ClInclude Include="src\Stimpi\Core\Containers\SpacialHashGrid.h">
       <Filter>Stimpi\Scene\Spacial</Filter>
     </ClInclude>
     <ClInclude Include="src\Stimpi\Scene\Utils\SceneUtils.h">
@@ -350,6 +350,7 @@
       <Filter>Stimpi\VisualScripting</Filter>
     </ClInclude>
     <ClInclude Include="src\stpch.h" />
+    <ClInclude Include="src\Stimpi\Core\Volumes\Shapes.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Stimpi\Asset\AnimationImporter.cpp">
@@ -556,7 +557,7 @@
     <ClCompile Include="src\Stimpi\Scene\SceneSerializer.cpp">
       <Filter>Stimpi\Scene</Filter>
     </ClCompile>
-    <ClCompile Include="src\Stimpi\Scene\Spacial\SpacialHashGrid.cpp">
+    <ClCompile Include="src\Stimpi\Core\Containers\SpacialHashGrid.cpp">
       <Filter>Stimpi\Scene\Spacial</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Scene\Utils\SceneUtils.cpp">
@@ -605,5 +606,6 @@
       <Filter>Stimpi\VisualScripting</Filter>
     </ClCompile>
     <ClCompile Include="src\stpch.cpp" />
+    <ClCompile Include="src\Stimpi\Core\Volumes\Shapes.cpp" />
   </ItemGroup>
 </Project>

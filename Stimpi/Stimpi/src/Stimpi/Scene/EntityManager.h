@@ -1,7 +1,9 @@
 #pragma once
 
 #include "Stimpi/Core/Core.h"
-#include "Stimpi/Scene/Component.h"
+#include "Stimpi/Asset/Asset.h"
+
+#include <glm/glm.hpp>
 
 namespace Stimpi
 {

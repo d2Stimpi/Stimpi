@@ -6,7 +6,6 @@
 #include "Stimpi/Core/UUID.h"
 #include "Stimpi/Utils/FilePath.h"
 #include "Stimpi/Utils/TypeName.h"
-#include "Stimpi/Scene/Scene.h"
 #include "Stimpi/Utils/YamlUtils.h"
 
 #include <yaml-cpp/yaml.h>
@@ -14,6 +13,7 @@
 namespace Stimpi
 {
 	class Entity;
+	class Scene;
 	
 	/**
 	 * Move Entity from hierarchy view to ContentBrowser view => prompt to create new Prefab asset from it.

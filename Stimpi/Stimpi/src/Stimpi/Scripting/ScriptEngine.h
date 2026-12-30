@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Stimpi/Core/Core.h"
+#include "Stimpi/Core/Timestep.h"
 #include "Stimpi/Scene/Entity.h"
 #include "Stimpi/Physics/Physics.h"
 

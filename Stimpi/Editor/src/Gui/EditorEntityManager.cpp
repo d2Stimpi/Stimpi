@@ -2,6 +2,7 @@
 #include "Gui/EditorEntityManager.h"
 
 #include "Stimpi/Cmd/CommandStack.h"
+#include "Stimpi/Scene/Component.h"
 
 namespace Stimpi
 {

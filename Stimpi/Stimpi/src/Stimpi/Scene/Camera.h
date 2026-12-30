@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Stimpi/Core/Core.h"
+#include "Stimpi/Core/Volumes/Shapes.h"
 #include "Stimpi/Graphics/OrthoCamera.h"
 
 /* Only Orthographic Camera type is supported */
@@ -31,15 +32,18 @@ namespace Stimpi
 		glm::vec4 GetOrthoView() { return m_Camera->GetViewQuad(); }
 
 		void SetAspectRation(float width, float height) { m_AspectRatio = width / height; }
-		float GetAspectRatio() { return m_AspectRatio; }
+		float GetAspectRatio() const { return m_AspectRatio; }
 
 		const glm::mat4& GetProjectionMatrix() const { return m_Camera->GetProjectionMatrix(); }
 		const glm::mat4& GetViewMatrix() const { return m_Camera->GetViewMatrix(); }
 		const glm::mat4& GetViewProjectionMatrix() const { return m_Camera->GetViewProjectionMatrix(); }
 
 		OrthoCamera* GetOrthoCamera() { return m_Camera.get(); }
-		float GetViewportWidth() { return m_ViewportWidth; }
-		float GetViewportHeight() { return m_ViewportHeight; }
+		float GetViewportWidth() const { return m_ViewportWidth; }
+		float GetViewportHeight() const { return m_ViewportHeight; }
+
+		// Volume methods
+		AABB GetBounds();
 
 	private:
 		std::shared_ptr<OrthoCamera> m_Camera;

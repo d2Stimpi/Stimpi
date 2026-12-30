@@ -3,6 +3,7 @@
 
 #include "Stimpi/Scripting/ScriptGlueTypes.h"
 #include "Stimpi/Scene/Component.h"
+#include "Stimpi/Scene/Scene.h"
 
 #define ST_REGISTER_FIELD_TYPE_SERIALIZE(FieldTypeName, Func)		s_SerializeByTypeFunctions[FieldTypeName] = Func;
 #define ST_REGISTER_FIELD_TYPE_DESERIALIZE(FieldTypeName, Func)		s_DeserializeByTypeFunctions[FieldTypeName] = Func;

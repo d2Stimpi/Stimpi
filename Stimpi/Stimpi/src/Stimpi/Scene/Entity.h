@@ -1,7 +1,7 @@
 #pragma once
 
+#include "Stimpi/Core/Core.h"
 #include "Stimpi/Core/UUID.h"
-#include "Stimpi/Scene/Scene.h"
 #include "Stimpi/Log.h"
 
 #include <entt/entt.hpp>
@@ -11,7 +11,9 @@
 
 namespace Stimpi
 {
-	class Entity
+	class Scene;
+
+	class ST_API Entity
 	{
 	public:
 		Entity() = default;
@@ -28,33 +30,33 @@ namespace Stimpi
 		T& AddComponent(Args&&... args)
 		{
 			ST_CORE_ASSERT_MSG(HasComponent<T>(), "Entity already has component");
-			return m_Scene->m_Registry.emplace<T>(m_Handle, std::forward<Args>(args)...);
+			return GetRegistry().emplace<T>(m_Handle, std::forward<Args>(args)...);
 		}
 
 		template<typename T>
 		T& GetComponent()
 		{
 			ST_CORE_ASSERT_MSG(!HasComponent<T>(), "Entity does not have component");
-			return m_Scene->m_Registry.get<T>(m_Handle);
+			return GetRegistry().get<T>(m_Handle);
 		}
 
 		template<typename T>
 		void RemoveComponent()
 		{
 			ST_CORE_ASSERT_MSG(!HasComponent<T>(), "Entity does not have component");
-			m_Scene->m_Registry.remove<T>(m_Handle);
+			GetRegistry().remove<T>(m_Handle);
 		}
 
 		template<typename T>
 		bool HasComponent()
 		{
-			return m_Scene->m_Registry.all_of<T>(m_Handle);
+			return GetRegistry().all_of<T>(m_Handle);
 		}
 
 		bool HasComponent(const std::string& componentName)
 		{
 			entt::id_type type = entt::hashed_string::value(componentName.c_str());
-			auto* storage = m_Scene->m_Registry.storage(type);
+			auto* storage = GetRegistry().storage(type);
 			return storage && storage->contains(m_Handle);
 		}
 
@@ -66,6 +68,10 @@ namespace Stimpi
 
 		// TODO: remove when GUID is implemented
 		operator uint32_t() const { return (uint32_t)m_Handle; }
+	private:
+		// Implemented in cpp, so that this header does not depend on Scene.h
+		entt::registry& GetRegistry() const;
+
 	private:
 		entt::entity m_Handle{ INVALID_ENTITY_HANDLE };
 		Scene* m_Scene{ nullptr };

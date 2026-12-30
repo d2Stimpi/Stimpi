@@ -396,7 +396,8 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClInclude Include="src\Stimpi\Scene\SceneManager.h" />
     <ClInclude Include="src\Stimpi\Scene\SceneSerializer.h" />
     <ClInclude Include="src\Stimpi\Scene\ScriptableEntity.h" />
-    <ClInclude Include="src\Stimpi\Scene\Spacial\SpacialHashGrid.h" />
+    <ClInclude Include="src\Stimpi\Core\Containers\SpacialHashGrid.h" />
+    <ClInclude Include="src\Stimpi\Core\Volumes\Shapes.h" />
     <ClInclude Include="src\Stimpi\Scene\Utils\SceneUtils.h" />
     <ClInclude Include="src\Stimpi\Scripting\ScriptEngine.h" />
     <ClInclude Include="src\Stimpi\Scripting\ScriptGlue.h" />
@@ -487,7 +488,8 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClCompile Include="src\Stimpi\Scene\Scene.cpp" />
     <ClCompile Include="src\Stimpi\Scene\SceneManager.cpp" />
     <ClCompile Include="src\Stimpi\Scene\SceneSerializer.cpp" />
-    <ClCompile Include="src\Stimpi\Scene\Spacial\SpacialHashGrid.cpp" />
+    <ClCompile Include="src\Stimpi\Core\Containers\SpacialHashGrid.cpp" />
+    <ClCompile Include="src\Stimpi\Core\Volumes\Shapes.cpp" />
     <ClCompile Include="src\Stimpi\Scene\Utils\SceneUtils.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\ScriptEngine.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\ScriptGlue.cpp" />

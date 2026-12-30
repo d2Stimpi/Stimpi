@@ -12,6 +12,8 @@
 
 #include "Stimpi/Scene/Camera.h"
 #include "Stimpi/Scene/CameraController.h"
+#include "Stimpi/Scene/Entity.h"
+#include "Stimpi/Core/Containers/SpacialHashGrid.h"
 
 #include <entt/entt.hpp>
 #include <yaml-cpp/yaml.h>
@@ -20,7 +22,6 @@ class b2World;
 
 namespace Stimpi
 {
-	class Entity;
 	class ContactListener;
 	class ComponentObserver;
 
@@ -95,7 +96,11 @@ namespace Stimpi
 		void UpdateComponentDependacies(Timestep ts);
 		void UpdateComponents(Timestep ts);
 
+		// Entity culling before rendering
+		std::vector<Entity> RenderEntityCulling();
+
 		// Rendering and sorting
+		void SortForRendering(std::vector<Entity>& entities);
 		void SubmitForRendering(std::vector<Entity>& entities);
 
 		// Scripting
@@ -117,6 +122,7 @@ namespace Stimpi
 	private:
 		entt::registry m_Registry;
 		std::vector<Entity> m_Entities; // used by friend class, lice Serializer
+		std::vector<Entity> m_VisibleEntities; // entities rendered in the last frame, in rendering order
 		std::unordered_map<UUID, Entity> m_EntityUUIDMap;
 		RuntimeState m_RuntimeState;
 
@@ -137,6 +143,9 @@ namespace Stimpi
 
 		// Scene behavior options
 		bool m_EnableScripting = true;
+
+		// For spacial entity queries
+		SpacialHashGrid m_SpacialHashGrid{ {2.0f, 2.0f}, {128.0, 128.0} };
 
 		friend class Entity;
 		friend class EntityManager;

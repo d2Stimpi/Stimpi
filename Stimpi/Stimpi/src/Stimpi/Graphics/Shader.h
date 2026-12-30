@@ -21,7 +21,7 @@
 
 namespace Stimpi
 {
-	class ExecTree;
+	struct ExecTree;
 
 	using shader_variant = std::variant<int, float, glm::vec2, glm::vec3, glm::vec4, glm::mat4>;
 	using UniformType = shader_variant;

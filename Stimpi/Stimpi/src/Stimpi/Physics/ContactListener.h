@@ -1,11 +1,14 @@
 #pragma once
 
-#include "Stimpi/Scene/Scene.h"
+#include "Stimpi/Core/Core.h"
+#include "Stimpi/Physics/Physics.h"
 
 #include "box2d/b2_world_callbacks.h"
 
 namespace Stimpi
 {
+	class Scene;
+
 	enum class CollisionEventType { COLLISION_BEGIN, COLLISION_END, COLLISION_PRESOLVE, COLLISION_POSTSOLVE };
 
 	class ContactListener : public b2ContactListener

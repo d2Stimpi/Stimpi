@@ -4,6 +4,7 @@
 #include "Stimpi/Log.h"
 #include "Stimpi/Scene/SceneManager.h"
 #include "Stimpi/Scripting/ScriptGlueTypes.h"
+#include "Stimpi/Asset/Prefab.h"
 
 #include "Gui/Components/Input.h"
 #include "Gui/Components/UIPayload.h"

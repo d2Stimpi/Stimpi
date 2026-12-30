@@ -52,10 +52,15 @@ namespace Stimpi
 		bool Remove(Entity entity);
 		// Call after entity has moved, rotated or changed size
 		void Update(Entity entity);
+		void Clear();
 
 		// Returns each entity that shares a cell with the area centered at location, without duplicates.
 		// bounds - full size of the area, nullptr to check only the cell that contains location
 		std::vector<Entity> FindNearby(const glm::vec2& location, const glm::vec2* bounds = nullptr);
+
+		// Returns the entity whose center is closest to location, or an invalid Entity if there is none.
+		// exclude - entity to skip, for example the one that is searching for its neighbours
+		Entity FindClosest(const glm::vec2& location, Entity exclude = Entity()) const;
 
 	private:
 		Index GetCellIndex(const glm::vec2& position) const;

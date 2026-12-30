@@ -3,6 +3,7 @@
 
 #include "Stimpi/Log.h"
 
+#include "Stimpi/Asset/Prefab.h"
 #include "Stimpi/Asset/ShaderImporter.h"
 
 #include "Stimpi/Scene/Entity.h"
@@ -20,10 +21,13 @@
 #include "Stimpi/Core/InputManager.h"
 #include "Stimpi/Core/Project.h"
 #include "Stimpi/Core/Time.h"
+#include "Stimpi/Core/Volumes/Shapes.h"
 #include "Stimpi/Debug/Statistics.h"
 
 #include "Stimpi/Scripting/ScriptEngine.h"
 
+// TODO: eventually decouple the scene from these includes
+// they should be behind a wrapper interface/class
 #include "box2d/b2_world.h"
 #include "box2d/b2_body.h"
 #include "box2d/b2_fixture.h"
@@ -31,6 +35,10 @@
 #include "box2d/b2_circle_shape.h"
 
 #include "Stimpi/Graphics/Animation/AnimationSerializer.h"
+
+#include <algorithm>
+#include <cmath>
+
 // TODO: remove eventually
 #define USE_TEST_STUFF false
 
@@ -175,7 +183,11 @@ namespace Stimpi
 			ST_PROFILE_SCOPE("SubmitForRendering");
 			Clock::Begin();
 
-			SubmitForRendering(m_Entities);
+			// Frustum culling of entities
+			m_VisibleEntities = RenderEntityCulling();
+			// Sort and render only filtered list of entities
+			SortForRendering(m_VisibleEntities);
+			SubmitForRendering(m_VisibleEntities);
 
 			Statistics::SetRenderingTime(Clock::Stop());
 		}
@@ -191,98 +203,153 @@ namespace Stimpi
 			OnDebugUpdate(ts);
 	}
 
-	void Scene::SubmitForRendering(std::vector<Entity>& entities)
+	std::vector<Entity> Scene::RenderEntityCulling()
 	{
-		auto view = m_Registry.view<DefaultGroupComponent, QuadComponent>();
-		view.each(
-			[](DefaultGroupComponent& def, QuadComponent& quad) {
+		ST_PROFILE_FUNCTION();
+
+		const AABB cameraBounds = m_RenderCamera->GetBounds();
+
+		auto isQuadVisible = [&cameraBounds](QuadComponent& quad)
+			{
+				return GetShapeBounds(quad.Center(), quad.m_Size, quad.m_Rotation).Overlaps(cameraBounds);
+			};
+		auto isCircleVisible = [&cameraBounds](CircleComponent& circle)
+			{
+				// Rotation is not used when rendering circles
+				return GetShapeBounds(circle.Center(), circle.m_Size, 0.0f).Overlaps(cameraBounds);
+			};
+
+		std::vector<Entity> visibleEntities;
+
+		// Iterate in DefaultGroup order, which is the rendering order when sorting is disabled
+		auto quadView = m_Registry.view<DefaultGroupComponent, QuadComponent>();
+		quadView.use<DefaultGroupComponent>();
+		quadView.each([&](auto entity, DefaultGroupComponent& def, QuadComponent& quad)
+			{
+				// Entity can have both components, and they can be placed away from each other
+				auto* circle = m_Registry.try_get<CircleComponent>(entity);
+				if (isQuadVisible(quad) || (circle && isCircleVisible(*circle)))
+					visibleEntities.emplace_back(entity, this);
+			});
+
+		m_Registry.view<DefaultGroupComponent, CircleComponent>(entt::exclude<QuadComponent>).each([&](auto entity, DefaultGroupComponent& def, CircleComponent& circle)
+			{
+				if (isCircleVisible(circle))
+					visibleEntities.emplace_back(entity, this);
+			});
+
+		return visibleEntities;
+	}
+
+	void Scene::SortForRendering(std::vector<Entity>& entities)
+	{
+		ST_PROFILE_FUNCTION();
+
+		struct SortItem
+		{
+			uint32_t m_LayerIndex;
+			float m_AxisPosition;
+			Entity m_Entity;
+		};
+
+		const auto axis = Project::GetGraphicsConfig().m_RenderingOrderAxis;
+		if (axis == RenderingOrderAxis::None)
+			return;
+
+		// Collect sorting data first, to avoid component lookups on each compare
+		std::vector<SortItem> items;
+		items.reserve(entities.size());
+		for (auto& entity : entities)
+		{
+			auto& def = m_Registry.get<DefaultGroupComponent>(entity.GetHandle());
+			if (auto* quad = m_Registry.try_get<QuadComponent>(entity.GetHandle()))
+			{
 				// Note: Possible issue if entity count exceeds 10k or position values are too high which is less likely.
 				//	Big number for OrderInLayer may cause precision comparison issues. TODO: use precise float comparison.
 				//	Layer count range [1...10].
 				//	Consider using a variable value that depends on the entity count.
-				def.m_Position = quad.m_Position + 100000.0f * def.m_LayerIndex + 1000000.0f * def.m_OrderInLayer;
-			});
+				def.m_Position = quad->m_Position + 100000.0f * def.m_LayerIndex + 1000000.0f * def.m_OrderInLayer;
+			}
 
-		auto axis = Project::GetGraphicsConfig().m_RenderingOrderAxis;
-		if (axis == RenderingOrderAxis::X_AXIS)
-		{
-			m_Registry.sort<DefaultGroupComponent>([&](const auto& lhs, const auto& rhs)
-				{
-					if (lhs.m_LayerIndex == rhs.m_LayerIndex)
-						return lhs.m_Position.x > rhs.m_Position.x;
-					return lhs.m_LayerIndex < rhs.m_LayerIndex;
-				});
-		}
-		else if (axis == RenderingOrderAxis::Y_AXIS)
-		{
-			m_Registry.sort<DefaultGroupComponent>([&](const auto& lhs, const auto& rhs)
-				{
-					if (lhs.m_LayerIndex == rhs.m_LayerIndex)
-						return lhs.m_Position.y > rhs.m_Position.y;
-					return lhs.m_LayerIndex < rhs.m_LayerIndex;
-				});
-		}
-		else if (axis == RenderingOrderAxis::Z_AXIS)
-		{
-			m_Registry.sort<DefaultGroupComponent>([&](const auto& lhs, const auto& rhs)
-				{
-					if (lhs.m_LayerIndex == rhs.m_LayerIndex)
-						return lhs.m_Position.z > rhs.m_Position.z;
-					return lhs.m_LayerIndex < rhs.m_LayerIndex;
-				});
+			float axisPosition = def.m_Position.z;
+			if (axis == RenderingOrderAxis::X_AXIS)
+				axisPosition = def.m_Position.x;
+			else if (axis == RenderingOrderAxis::Y_AXIS)
+				axisPosition = def.m_Position.y;
+
+			items.push_back({ def.m_LayerIndex, axisPosition, entity });
 		}
 
-		Renderer2D::Instance()->BeginScene(m_RenderCamera->GetOrthoCamera());
-		auto layeredView = m_Registry.view<DefaultGroupComponent, QuadComponent>();
-		layeredView.use<DefaultGroupComponent>();
-		layeredView.each([&](auto entity, DefaultGroupComponent& sortGroup, QuadComponent& quad)
+		std::sort(items.begin(), items.end(), [](const SortItem& lhs, const SortItem& rhs)
 			{
-				static uint32_t prevLayer = sortGroup.m_LayerIndex;
-				
-				if (prevLayer != sortGroup.m_LayerIndex)
-				{
-					Renderer2D::Instance()->EndScene();
-					Renderer2D::Instance()->BeginScene(m_RenderCamera->GetOrthoCamera());
-				}
-
-				if (m_Registry.all_of<SpriteComponent>(entity))
-				{
-					auto& sprite = m_Registry.get<SpriteComponent>(entity);
-
-					if (sprite.m_Disabled == false)
-					{
-						if (sprite.m_Enable && sprite.m_TextureAssetHandle)
-							Renderer2D::Instance()->Submit(quad.m_Position, quad.m_Size, quad.m_Rotation, sprite, m_DefaultShader.get());
-						else
-							Renderer2D::Instance()->Submit(quad.m_Position, quad.m_Size, quad.m_Rotation, sprite.m_Color, m_DefaultSolidColorShader.get());
-					}
-				}
-				else if (m_Registry.all_of<AnimatedSpriteComponent>(entity))
-				{
-					AnimatedSpriteComponent& anim = m_Registry.get<AnimatedSpriteComponent>(entity);
-					if (anim.ShouldRender() || m_RuntimeState == RuntimeState::STOPPED)
-					{
-						if (anim.m_Material == nullptr || !anim.m_UseCustomShader)
-							Renderer2D::Instance()->Submit(quad.m_Position, quad.m_Size, quad.m_Rotation, anim, m_DefaultShader.get());
-						else
-						{
-							// For the purpose of CustomShader, texture id is passed to shader
-							Renderer2D::Instance()->SubmitCustom(quad.m_Position, quad.m_Size, quad.m_Rotation, anim, anim.m_Material.get(), { entity, this });
-						}
-					}
-				}
-
-				prevLayer = sortGroup.m_LayerIndex;
+				if (lhs.m_LayerIndex != rhs.m_LayerIndex)
+					return lhs.m_LayerIndex < rhs.m_LayerIndex;
+				if (lhs.m_AxisPosition != rhs.m_AxisPosition)
+					return lhs.m_AxisPosition > rhs.m_AxisPosition;
+				// Keeps the order the same in each frame when positions are equal
+				return lhs.m_Entity.GetHandle() > rhs.m_Entity.GetHandle();
 			});
+
+		for (size_t i = 0; i < items.size(); i++)
+			entities[i] = items[i].m_Entity;
+	}
+
+	void Scene::SubmitForRendering(std::vector<Entity>& entities)
+	{
+		Renderer2D::Instance()->BeginScene(m_RenderCamera->GetOrthoCamera());
+
+		for (auto& visibleEntity : entities)
+		{
+			auto entity = visibleEntity.GetHandle();
+			if (!m_Registry.all_of<QuadComponent>(entity))
+				continue;
+
+			auto& sortGroup = m_Registry.get<DefaultGroupComponent>(entity);
+			auto& quad = m_Registry.get<QuadComponent>(entity);
+
+			static uint32_t prevLayer = sortGroup.m_LayerIndex;
+
+			if (prevLayer != sortGroup.m_LayerIndex)
+			{
+				Renderer2D::Instance()->EndScene();
+				Renderer2D::Instance()->BeginScene(m_RenderCamera->GetOrthoCamera());
+			}
+
+			if (m_Registry.all_of<SpriteComponent>(entity))
+			{
+				auto& sprite = m_Registry.get<SpriteComponent>(entity);
+
+				if (sprite.m_Disabled == false)
+				{
+					if (sprite.m_Enable && sprite.m_TextureAssetHandle)
+						Renderer2D::Instance()->Submit(quad.m_Position, quad.m_Size, quad.m_Rotation, sprite, m_DefaultShader.get());
+					else
+						Renderer2D::Instance()->Submit(quad.m_Position, quad.m_Size, quad.m_Rotation, sprite.m_Color, m_DefaultSolidColorShader.get());
+				}
+			}
+			else if (m_Registry.all_of<AnimatedSpriteComponent>(entity))
+			{
+				AnimatedSpriteComponent& anim = m_Registry.get<AnimatedSpriteComponent>(entity);
+				if (anim.ShouldRender() || m_RuntimeState == RuntimeState::STOPPED)
+				{
+					if (anim.m_Material == nullptr || !anim.m_UseCustomShader)
+						Renderer2D::Instance()->Submit(quad.m_Position, quad.m_Size, quad.m_Rotation, anim, m_DefaultShader.get());
+					else
+					{
+						// For the purpose of CustomShader, texture id is passed to shader
+						Renderer2D::Instance()->SubmitCustom(quad.m_Position, quad.m_Size, quad.m_Rotation, anim, anim.m_Material.get(), visibleEntity);
+					}
+				}
+			}
+
+			prevLayer = sortGroup.m_LayerIndex;
+		}
 
 		// TODO: Move Circle as a part of Renderer component (Circle + Sprite doesn't make much sense)
-		auto circleView = m_Registry.view<CircleComponent>();
-		if (circleView)
+		for (auto& visibleEntity : entities)
 		{
-			circleView.each([this](CircleComponent& circle)
-				{
-					Renderer2D::Instance()->SubmitCircle(circle.m_Position, circle.m_Size, circle.m_Color, circle.m_Thickness, circle.m_Fade);
-				});
+			if (auto* circle = m_Registry.try_get<CircleComponent>(visibleEntity.GetHandle()))
+				Renderer2D::Instance()->SubmitCircle(circle->m_Position, circle->m_Size, circle->m_Color, circle->m_Thickness, circle->m_Fade);
 		}
 
 		Renderer2D::Instance()->EndScene();
@@ -403,6 +470,9 @@ namespace Stimpi
 			m_EntityUUIDMap.erase(entity.GetComponent<UUIDComponent>().m_UUID);
 			m_Registry.destroy(entity.GetHandle());
 			m_Entities.erase(std::remove(std::begin(m_Entities), std::end(m_Entities), entity), std::end(m_Entities));
+
+			// Update the grid
+			m_SpacialHashGrid.Remove(entity);
 		}
 
 		return valid;
@@ -426,6 +496,8 @@ namespace Stimpi
 		m_EntityUUIDMap.clear();
 		m_Registry.clear();
 		m_Entities.clear();
+		m_VisibleEntities.clear();
+		m_SpacialHashGrid.Clear();
 	}
 
 	bool Scene::IsEntityValid(Entity entity)
@@ -580,10 +652,14 @@ namespace Stimpi
 	{
 		Entity picked = {};
 
-		auto view = m_Registry.view<DefaultGroupComponent>();
-		for (auto it = view.rbegin(), last = view.rend(); it != last; ++it)
+		// Last rendered entity is on top, so check it first
+		for (auto it = m_VisibleEntities.rbegin(); it != m_VisibleEntities.rend(); ++it)
 		{
-			Entity entity = Entity(*it, this);
+			Entity entity = *it;
+			// Entity could have been removed since the last rendered frame
+			if (!IsEntityValid(entity))
+				continue;
+
 			if (entity.HasComponent<QuadComponent>())
 			{
 				QuadComponent quad = entity.GetComponent<QuadComponent>();

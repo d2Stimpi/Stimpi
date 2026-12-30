@@ -2,6 +2,7 @@
 #include "Stimpi/Scene/Entity.h"
 
 #include "Stimpi/Scene/Component.h"
+#include "Stimpi/Scene/Scene.h"
 
 #define SERIALIZE_COMPONENT(ComponentName)					\
 		if (HasComponent<ComponentName>())					\
@@ -15,6 +16,11 @@ namespace Stimpi
 		: m_Handle(handle), m_Scene(scene)
 	{
 
+	}
+
+	entt::registry& Entity::GetRegistry() const
+	{
+		return m_Scene->m_Registry;
 	}
 
 	void Entity::Serialize(YAML::Emitter& out)

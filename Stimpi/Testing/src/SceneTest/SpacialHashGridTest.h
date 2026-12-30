@@ -3,7 +3,7 @@
 #include <gtest/gtest.h>
 
 #include "Stimpi/Scene/Entity.h"
-#include "Stimpi/Scene/Spacial/SpacialHashGrid.h"
+#include "Stimpi/Core/Containers/SpacialHashGrid.h"
 
 using namespace Stimpi;
 

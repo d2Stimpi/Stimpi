@@ -3,6 +3,7 @@
 
 #include "Stimpi/Log.h"
 #include "Stimpi/Scene/Entity.h"
+#include "Stimpi/Scene/Scene.h"
 #include "Stimpi/Scene/ResourceManager.h"
 #include "Stimpi/Scene/Component.h"
 #include "Stimpi/Utils/Serializer.h"

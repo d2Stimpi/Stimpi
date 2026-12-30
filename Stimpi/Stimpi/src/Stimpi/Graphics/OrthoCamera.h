@@ -18,9 +18,9 @@ namespace Stimpi
 		void SetPosition(glm::vec3 position) { m_Positin = position; RecalcViewProjection(); }
 
 		void SetZoom(float zoom) { zoom >= 0.0001f ? m_Zoom = zoom : m_Zoom = 0.0001f; RecalcViewProjection(); }
-		float GetZoom() { return m_Zoom; }
+		float GetZoom() const { return m_Zoom; }
 
-		float GetRotation() { return m_Rotation; }
+		float GetRotation() const { return m_Rotation; }
 		void SetRotation(float rotation) { m_Rotation = rotation; RecalcViewProjection(); }
 
 		const glm::mat4& GetProjectionMatrix() const { return m_ProjectionMatrix; }
@@ -30,7 +30,7 @@ namespace Stimpi
 		// TODO: Rename - same as resize
 		void SetOrtho(glm::vec4 view);
 		// Serialization use
-		glm::vec4 GetViewQuad() { return m_ViewQuad; }
+		glm::vec4 GetViewQuad() const { return m_ViewQuad; }
 
 	private:
 		void RecalcViewProjection();

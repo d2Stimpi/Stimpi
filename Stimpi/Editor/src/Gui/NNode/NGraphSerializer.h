@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Stimpi/Utils/FilePath.h"
+
 #include "Gui/NNode/NGraph.h"
 
 #include <yaml-cpp/yaml.h>
