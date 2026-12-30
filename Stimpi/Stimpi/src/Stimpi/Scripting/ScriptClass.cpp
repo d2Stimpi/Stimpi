@@ -4,6 +4,7 @@
 #include "Stimpi/Log.h"
 #include "Stimpi/Scripting/MonoUtils.h"
 #include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptGlueTypes.h"
 
 #include "mono/metadata/appdomain.h"
 #include "mono/metadata/class.h"
@@ -130,5 +131,23 @@ namespace Stimpi
 	void ScriptClass::LoadProperties()
 	{
 
+	}
+
+	uint32_t ScriptClass::GetScriptOrder()
+	{
+		if (m_ScriptOrder)
+			return *m_ScriptOrder;
+
+		m_ScriptOrder = s_NoScriptOrder;
+		if (auto attributeLookup = ScriptEngine::GetAttributeLookup())
+		{
+			bool hasOrder = false;
+			uint32_t order = 0;
+			void* params[2] = { ScriptEngine::GetMonoReflectionType(mono_class_get_type(m_Class)), &order };
+			if (attributeLookup->InvokeMethod(s_GetScriptOrderAttributeValue, 2, params, hasOrder) && hasOrder)
+				m_ScriptOrder = order;
+		}
+
+		return *m_ScriptOrder;
 	}
 }

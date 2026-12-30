@@ -4,6 +4,8 @@
 #include "Stimpi/Log.h"
 #include "Stimpi/Scripting/MonoTypes.h"
 
+#include <optional>
+
 namespace Stimpi
 {
 	class ScriptProperty;
@@ -40,6 +42,10 @@ namespace Stimpi
 		std::vector<MonoClassField*>& GetAllMonoFields() { return m_Fields; }
 
 		std::shared_ptr<ScriptProperty> GetPropertyByName(const std::string& propName);
+
+		// Priority set with the ScriptOrder attribute, lower values are updated first
+		uint32_t GetScriptOrder();
+		static constexpr uint32_t s_NoScriptOrder = UINT32_MAX;	// Classes without the attribute are updated last
 	private:
 		bool InvokeMethodWithResult(MonoObject* instance, MonoMethod* method, void** params, void* outValue, size_t outSize);
 
@@ -51,5 +57,6 @@ namespace Stimpi
 
 		MonoClass* m_Class = nullptr;
 		std::vector<MonoClassField*> m_Fields;
+		std::optional<uint32_t> m_ScriptOrder;	// Read on first use
 	};
 }

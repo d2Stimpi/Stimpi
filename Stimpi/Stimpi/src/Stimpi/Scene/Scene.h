@@ -24,6 +24,7 @@ namespace Stimpi
 {
 	class ContactListener;
 	class ComponentObserver;
+	class SceneScripts;
 
 	enum class RuntimeState { STOPPED = 0, RUNNING, PAUSED };
 
@@ -72,7 +73,8 @@ namespace Stimpi
 		// Component change events
 		void OnSortingLayerRemove(const std::string layerName);
 
-		// Scripting options
+		// Scripting
+		SceneScripts* GetScripts() { return m_Scripts.get(); }
 		void SetScriptingEnabled(bool enable = true) { m_EnableScripting = enable; };
 
 		// TODO: move physics related stuff to Physics class (Wrapper around Box2D)
@@ -143,6 +145,7 @@ namespace Stimpi
 		std::unordered_map<uint32_t, bool> m_PhysicsStateToBeChanged;
 
 		std::shared_ptr<ComponentObserver> m_ComponentObserver;
+		std::unique_ptr<SceneScripts> m_Scripts;	// Declared after m_Registry, to be destroyed before the entities
 
 		// Scene behavior options
 		bool m_EnableScripting = true;
@@ -158,6 +161,6 @@ namespace Stimpi
 		friend class SceneSerializer;
 		friend class SceneHierarchyWindow;
 		friend class SceneViewWindow;
-		friend class ScriptEngine;
+		friend class SceneScripts;
 	};
 }

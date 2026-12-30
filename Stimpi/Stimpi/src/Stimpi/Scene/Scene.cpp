@@ -24,6 +24,7 @@
 #include "Stimpi/Core/Volumes/Shapes.h"
 #include "Stimpi/Debug/Statistics.h"
 
+#include "Stimpi/Scripting/SceneScripts.h"
 #include "Stimpi/Scripting/ScriptEngine.h"
 
 // TODO: eventually decouple the scene from these includes
@@ -81,12 +82,9 @@ namespace Stimpi
 
 		// Workaround - Create 0 value Entity and never use it. Fixes check for valid Entity
 		(void)m_Registry.create();
+		m_Scripts = std::make_unique<SceneScripts>(this);
 		m_ComponentObserver = std::make_shared<ComponentObserver>();
 		m_ComponentObserver->InitComponentObservers(m_Registry, this);
-
-		// Clear script instances - they are created in OnScriptConstruct
-		// Fixme / TODO: this following call prevents having multiple scenes active at the same time
-		//ScriptEngine::ClearScriptInstances();
 
 		m_RuntimeState = RuntimeState::STOPPED;
 		m_DefaultShader = ShaderImporter::LoadShader(Project::GetResourcesDir() / "shaders\/shader.shader");
@@ -457,16 +455,17 @@ namespace Stimpi
 
 	bool Scene::RemoveEntity(Entity entity)
 	{
-		bool valid = IsEntityValid(entity);
+		bool valid = entity && IsEntityValid(entity);
 		if (valid)
 		{
 			// Remove all entities in the hierarchy
 			if (entity.HasComponent<HierarchyComponent>())
 			{
-				HierarchyComponent& hierarchy = entity.GetComponent<HierarchyComponent>();
-				for (auto& childID : hierarchy.m_Children)
+				// Copy, the component can be moved when the children are destroyed
+				auto children = entity.GetComponent<HierarchyComponent>().m_Children;
+				for (auto& childID : children)
 				{
-					RemoveEntity(m_EntityUUIDMap[childID]);
+					RemoveEntity(GetEntityByUUID(childID));
 				}
 			}
 
@@ -733,7 +732,7 @@ namespace Stimpi
 			});
 
 		// Create C# scripts
-		ScriptEngine::OnScenePlay();
+		m_Scripts->OnPlay();
 	}
 
 	void Scene::UpdateScripts(Timestep ts)
@@ -748,7 +747,7 @@ namespace Stimpi
 				}
 			});
 
-		ScriptEngine::OnSceneUpdate(ts);
+		m_Scripts->OnUpdate(ts);
 	}
 
 	void Scene::DeinitializeScritps()
@@ -764,6 +763,7 @@ namespace Stimpi
 				}
 			});
 		
+		m_Scripts->OnStop();
 		ScriptEngine::OnSceneStop();
 	}
 

@@ -403,6 +403,7 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClInclude Include="src\Stimpi\Scripting\Glue\Glue.h" />
     <ClInclude Include="src\Stimpi\Scripting\MonoTypes.h" />
     <ClInclude Include="src\Stimpi\Scripting\MonoUtils.h" />
+    <ClInclude Include="src\Stimpi\Scripting\SceneScripts.h" />
     <ClInclude Include="src\Stimpi\Scripting\ScriptClass.h" />
     <ClInclude Include="src\Stimpi\Scripting\ScriptEngine.h" />
     <ClInclude Include="src\Stimpi\Scripting\ScriptGlue.h" />
@@ -505,6 +506,7 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClCompile Include="src\Stimpi\Scripting\Glue\PhysicsGlue.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\Glue\RenderingGlue.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\MonoUtils.cpp" />
+    <ClCompile Include="src\Stimpi\Scripting\SceneScripts.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\ScriptClass.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\ScriptEngine.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\ScriptGlue.cpp" />

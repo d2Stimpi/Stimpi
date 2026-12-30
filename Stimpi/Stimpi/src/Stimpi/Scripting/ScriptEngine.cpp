@@ -14,6 +14,7 @@
 
 #include "Stimpi/Scripting/GCHandle.h"
 #include "Stimpi/Scripting/MonoUtils.h"
+#include "Stimpi/Scripting/SceneScripts.h"
 #include "Stimpi/Scripting/ScriptGlue.h"
 #include "Stimpi/Scripting/ScriptGlueTypes.h"
 
@@ -72,16 +73,7 @@ namespace Stimpi
 		std::vector<std::string> m_ScriptClassNames;
 		std::unordered_map<std::string, std::shared_ptr<ScriptClass>> m_EntityClasses;
 
-		// Scene data - Class Instances per entity
-		std::shared_ptr<Scene> m_Scene;
-		std::unordered_map<uint32_t, std::shared_ptr<ScriptInstance>> m_EntityInstances;
-		std::vector<uint32_t> m_EntitiesToRemove;
-
-		// Ordered set of Entity Instances
-		// TODO: properly organize Instances by ScriptOrder value
-		// - temp workaround: Only types that define attribute ScriptOrder will end up in priority set
-		std::unordered_map<uint32_t, std::shared_ptr<ScriptInstance>> m_UnorderedEntityInstances;
-		std::vector<std::shared_ptr<ScriptInstance>> m_PriorityEntityInstances;
+		std::shared_ptr<Scene> m_Scene;	// Active scene
 
 		// Custom Non-Entity classes
 		std::vector<std::string> m_ClassNames;
@@ -115,26 +107,15 @@ namespace Stimpi
 		s_Data->m_Scene = SceneManager::Instance()->GetActiveSceneRef();
 
 		OnSceneChangedListener onScneeChanged = [&]() {
-			// TODO: This cant be here because the scene is already deserialized at this point
-			// and some script instances are created.
 			s_Data->m_Scene = SceneManager::Instance()->GetActiveSceneRef();
 		};
 
-		OnScenePreloadListener onScenePreload = [&](std::shared_ptr<Scene> scene) {
-			// TODO: use scene ptr when handling multiple scene implementation
-			ScriptEngine::ClearScriptInstances();	// For current one-scene implementation
-		};
-
 		SceneManager::Instance()->RegisterOnSceneChangeListener(onScneeChanged);
-		SceneManager::Instance()->RegisterOnScenePreCreateListener(onScenePreload);
 
 		// Note: full absolute path required for file watcher
 		s_Data->m_CoreScirptPath = std::filesystem::absolute(ResourceManager::GetScriptsPath()) / s_CoreScriptName;
 		s_Data->m_ClientScirptPath = std::filesystem::absolute(ResourceManager::GetScriptsPath()) / s_ClientScriptName;
 		s_Data->m_AssetsScriptPath = std::filesystem::absolute(ResourceManager::GetAssetsPath()) / "scripts";
-
-		// Reserve space
-		s_Data->m_PriorityEntityInstances.reserve(64);
 
 		InitMono();
 		ScriptGlue::RegisterFucntions();	// Once, Mono keeps them for every app domain
@@ -321,13 +302,15 @@ namespace Stimpi
 	void ScriptEngine::ReloadAssembly()
 	{
 #if ST_SCRIPT_HOT_RELOAD
-		// TODO: manage all .dll files in a folder
-		MakeInstanceDataSnapshot();
+		SceneScripts* sceneScripts = s_Data->m_Scene ? s_Data->m_Scene->GetScripts() : nullptr;
+		if (sceneScripts)
+			sceneScripts->SaveFields();
 
 		UnloadAssembly();
 		LoadScripts();
 
-		CreateScriptInstances();
+		if (sceneScripts)
+			sceneScripts->RecreateInstances();
 #else
 		ST_CORE_WARN("[ScriptEngine] ReloadAssembly is not implemented in this build version");
 #endif
@@ -354,22 +337,6 @@ namespace Stimpi
 		assetAssembly->m_AssemblyImage = mono_assembly_get_image(assembly);
 
 		LoadClassesFromAssetAssembly(assetAssembly.get());
-	}
-
-	void ScriptEngine::MakeInstanceDataSnapshot()
-	{
-		//TODO: visit all scenes and save data
-		if (s_Data->m_Scene)
-		{
-			for (auto& entity : s_Data->m_Scene->m_Entities)
-			{
-				if (entity.HasComponent<ScriptComponent>())
-				{
-					auto& scriptComponent = entity.GetComponent<ScriptComponent>();
-					scriptComponent.MakeFieldDataSnapshot();
-				}
-			}
-		}
 	}
 
 	void ScriptEngine::LoadClassesFromAssembly(MonoAssembly* assembly)
@@ -643,25 +610,6 @@ namespace Stimpi
 		return ResourceManager::GetScriptsPath() / s_ClientScriptName;
 	}
 
-	/**
-	 * Remove all script instances marked for removal after Update step
-	 * NOTE: C# destroy entity marks entities for deferred removal,
-	 *	  so we can safely assume all Instances are in Unordered list
-	 */
-	void ScriptEngine::CleanUpRemovedInstances()
-	{
-		if (!s_Data->m_EntitiesToRemove.empty())
-		{
-			for (auto entity : s_Data->m_EntitiesToRemove)
-			{
-				s_Data->m_UnorderedEntityInstances.erase(entity);
-				s_Data->m_Scene->RemoveEntity((entt::entity)entity);
-			}
-		}
-
-		s_Data->m_EntitiesToRemove.clear();
-	}
-
 	ScriptClass& ScriptEngine::GetEntityBaseClass()
 	{
 		return s_Data->m_EntityClass;
@@ -682,163 +630,14 @@ namespace Stimpi
 		return s_Data->m_AppDomain;
 	}
 
-	/*
-	*  Called when reloading assembly
-	*/
-	void ScriptEngine::CreateScriptInstances()
-	{
-		s_Data->m_EntityInstances.clear();
-
-		auto& entities = s_Data->m_Scene->m_Entities;
-		for (Entity entity : entities)
-		{
-			if (entity.HasComponent<ScriptComponent>())
-			{
-				auto& scriptComponent = entity.GetComponent<ScriptComponent>();
-				auto scriptInstance = CreateScriptInstance(scriptComponent.m_ScriptName, entity);
-				scriptComponent.m_ScriptInstance = scriptInstance;
-				// Reload and populate script instance field data
-				scriptComponent.RestoreFiledData();
-			}
-		}
-	}
-
-	void ScriptEngine::ClearScriptInstances()
-	{
-		s_Data->m_EntityInstances.clear();
-	}
-
-	void ScriptEngine::OnScenePlay()
-	{
-		// Perform ordering before any other Script invocations
-		InstanceUpdateOrderSorting();
-
-		for (auto& element : s_Data->m_EntityInstances)
-		{
-			auto& instance = element.second;
-			instance->InvokeOnCreate();
-		}
-	}
-
-	void ScriptEngine::OnSceneUpdate(Timestep ts)
-	{
-		Clock::Begin();
-
-		// New, somewhat ordered invocation
-		for (auto& instance : s_Data->m_PriorityEntityInstances)
-		{
-			instance->InvokeOnUpdate(ts);
-		}
-		for (auto& element : s_Data->m_UnorderedEntityInstances)
-		{
-			auto& instance = element.second;
-			instance->InvokeOnUpdate(ts);
-		}
-
-		CleanUpRemovedInstances();
-
-		Statistics::SetScriptingTime(Clock::Stop());
-	}
-
 	void ScriptEngine::OnSceneStop()
 	{
-		s_Data->m_EntityInstances.clear();
 		if (s_Data->m_DeferreAsemblyReload)
 		{
-			// TODO: avoid reloading assembly
 			ReloadAssembly();
 			s_Data->m_DeferreAsemblyReload = false;
 		}
-
-		// Clear other Instance collections
-		s_Data->m_UnorderedEntityInstances.clear();
-		s_Data->m_PriorityEntityInstances.clear();
 	}
-
-
-	void ScriptEngine::InstanceUpdateOrderSorting()
-	{
-		// TODO: FIXME: Configurable ordering by cy Class types
-		for (auto& item : s_Data->m_EntityInstances)
-		{
-			auto entity = item.first;
-			auto& instance = item.second;
-			uint32_t order;
-			if (instance->GetScriptOrderAttributeValue(&order))
-			{
-				ST_CORE_INFO("Instace of {} with ScriptOrder {}", instance->GetScriptClass()->GetFullName(), order);
-				s_Data->m_PriorityEntityInstances.emplace_back(instance);
-			}
-			else
-			{
-				s_Data->m_UnorderedEntityInstances[entity] = instance;
-			}
-		}
-	}
-
-	std::shared_ptr<ScriptInstance> ScriptEngine::OnScriptComponentAdd(const std::string& className, Entity entity)
-	{
-		// Remove previously used entry on the same entity
-		OnScriptComponentRemove(entity);
-
-		auto classInstance = CreateScriptInstance(className, entity);
-
-		return classInstance;
-	}
-
-	void ScriptEngine::OnScriptComponentRemove(Entity entity)
-	{
-		if (s_Data->m_EntityInstances.find(entity) != s_Data->m_EntityInstances.end())
-		{
-			s_Data->m_EntityInstances.erase(entity);
-		}
-
-		// Check Instances created form C# scripts in runtime
-		if (s_Data->m_UnorderedEntityInstances.find(entity) != s_Data->m_UnorderedEntityInstances.end())
-		{
-			s_Data->m_UnorderedEntityInstances.erase(entity);
-		}
-	}
-
-	std::shared_ptr<ScriptInstance> ScriptEngine::CreateScriptInstance(const std::string& className, Entity entity)
-	{
-		auto scriptClass = GetScriptClassByName(className);
-		if (scriptClass == nullptr)
-		{
-			ST_CORE_ERROR("CreateScriptInstance failed, invalid className: {}", className);
-			return nullptr;
-		}
-
-		auto classInstance = std::make_shared<ScriptInstance>(scriptClass, entity);
-		if (s_Data->m_Scene)
-		{
-			// When Scene is STOPPED we are using main m_EntityInstances collection set
-			if (s_Data->m_Scene->GetRuntimeState() == RuntimeState::STOPPED)
-			{
-				if (classInstance)
-					s_Data->m_EntityInstances[entity] = classInstance;
-			}
-
-			// When in running mode, invoke onCreate on the new instance
-			// Temp: Also add instances to m_UnorderedEntityInstances set
-			if (s_Data->m_Scene->GetRuntimeState() != RuntimeState::STOPPED)
-			{
-				if (classInstance)
-					s_Data->m_UnorderedEntityInstances[entity] = classInstance;
-
-				classInstance->InvokeOnCreate();
-			}
-		}
-		else
-		{
-			// We are here when the Scene is under deserialization (loaded)
-			if (classInstance)
-				s_Data->m_EntityInstances[entity] = classInstance;
-		}
-
-		return classInstance;
-	}
-
 
 	std::shared_ptr<ScriptInstance> ScriptEngine::CreateScriptInstance(const std::string& className)
 	{
@@ -847,49 +646,6 @@ namespace Stimpi
 			return nullptr;
 
 		return std::make_shared<ScriptInstance>(scriptClass);
-	}
-
-	std::shared_ptr<Stimpi::ScriptInstance> ScriptEngine::GetScriptInstance(Entity entity)
-	{
-		if (s_Data->m_EntityInstances.find(entity) != s_Data->m_EntityInstances.end())
-		{
-			return s_Data->m_EntityInstances.at(entity);
-		}
-		else
-		{
-			if (s_Data->m_UnorderedEntityInstances.find(entity) != s_Data->m_UnorderedEntityInstances.end())
-			{
-				return s_Data->m_UnorderedEntityInstances.at(entity);
-			}
-		}
-		return nullptr;
-	}
-
-	MonoObject* ScriptEngine::GetManagedInstance(uint32_t entityID)
-	{
-		if (s_Data->m_EntityInstances.find(entityID) != s_Data->m_EntityInstances.end())
-		{
-			auto& instance = s_Data->m_EntityInstances.at(entityID);
-			return instance->GetMonoInstance();
-		}
-		else
-		{
-			if (s_Data->m_UnorderedEntityInstances.find(entityID) != s_Data->m_UnorderedEntityInstances.end())
-			{
-				auto& instance = s_Data->m_UnorderedEntityInstances.at(entityID);
-				return instance->GetMonoInstance();
-			}
-		}
-		return nullptr;
-	}
-
-	// Only called when Scene is not in STOPPED state (from C#)
-	void ScriptEngine::RemoveEntityScriptInstance(uint32_t entityID)
-	{
-		if (s_Data->m_UnorderedEntityInstances.find(entityID) != s_Data->m_UnorderedEntityInstances.end())
-		{
-			s_Data->m_EntitiesToRemove.push_back(entityID);
-		}
 	}
 
 	std::string ScriptEngine::GetFieldName(MonoClassField* field)

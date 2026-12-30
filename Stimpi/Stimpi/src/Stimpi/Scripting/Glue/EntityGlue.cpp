@@ -7,6 +7,7 @@
 #include "Stimpi/Scene/SceneManager.h"
 #include "Stimpi/Scripting/GCHandle.h"
 #include "Stimpi/Scripting/MonoUtils.h"
+#include "Stimpi/Scripting/SceneScripts.h"
 #include "Stimpi/Scripting/ScriptEngine.h"
 #include "Stimpi/Utils/TypeName.h"
 
@@ -132,17 +133,15 @@ namespace Stimpi
 
 	static bool Entity_Remove(uint32_t entityID)
 	{
-		bool removed = false;
 		auto scene = SceneManager::Instance()->GetActiveScene();
 		ST_CORE_ASSERT(!scene);
 		
 		auto entity = scene->GetEntityByHandle((entt::entity)entityID);
-		if (scene->IsEntityValid(entity))
-		{
-			ScriptEngine::RemoveEntityScriptInstance(entityID);
-		}
+		if (!entity || !scene->IsEntityValid(entity))
+			return false;
 
-		return removed;
+		scene->GetScripts()->RemoveEntityAfterUpdate(entityID);
+		return true;
 	}
 
 	static bool Entity_IsValidEntityID(uint32_t entityID)
@@ -190,7 +189,11 @@ namespace Stimpi
 
 	static MonoObject* GetScriptInstace(uint32_t entityID)
 	{
-		return ScriptEngine::GetManagedInstance(entityID);
+		auto scene = SceneManager::Instance()->GetActiveScene();
+		ST_CORE_ASSERT(!scene);
+
+		auto instance = scene->GetScripts()->GetInstance(entityID);
+		return instance ? instance->GetMonoInstance() : nullptr;
 	}
 
 	static MonoObject* CreateScriptInstance(MonoString* name)
@@ -203,7 +206,7 @@ namespace Stimpi
 		entity.AddComponent<ScriptComponent>(nameCStr);
 		mono_free(nameCStr);
 
-		auto classInstance = ScriptEngine::GetScriptInstance(entity);
+		auto classInstance = scene->GetScripts()->GetInstance(entity);
 		if (classInstance)
 			return classInstance->GetMonoInstance();
 

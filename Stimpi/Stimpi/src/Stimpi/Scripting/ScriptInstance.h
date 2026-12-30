@@ -34,10 +34,6 @@ namespace Stimpi
 		std::unordered_map<std::string, std::shared_ptr<ScriptField>>& GetFields();
 		std::shared_ptr<ScriptField> GetFieldByName(const std::string& fieldName);
 
-		// Attributes
-		bool HasScriptOrderAttribute();
-		bool GetScriptOrderAttributeValue(uint32_t* value);
-
 		// Custom method invocation - for non-Entity scripts
 		void InvokeMethod(std::string methodName, int parameterCount = 0, void** params = nullptr);
 

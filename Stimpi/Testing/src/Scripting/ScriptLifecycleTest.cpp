@@ -3,6 +3,7 @@
 
 #include "Stimpi/Scene/ResourceManager.h"
 #include "Stimpi/Scene/SceneManager.h"
+#include "Stimpi/Scripting/SceneScripts.h"
 #include "Stimpi/Scripting/ScriptEngine.h"
 
 #include <filesystem>
@@ -17,7 +18,6 @@ namespace StimpiTest
 
 	void ScriptLifecycleTest::SetUp()
 	{
-		ScriptEngine::ClearScriptInstances();
 		SceneManager::Instance()->NewScene();
 		m_Scene = SceneManager::Instance()->GetActiveScene();
 	}
@@ -31,7 +31,7 @@ namespace StimpiTest
 
 	std::shared_ptr<ScriptInstance> ScriptLifecycleTest::GetInstance(Entity entity)
 	{
-		return ScriptEngine::GetScriptInstance(entity);
+		return entity.GetScene()->GetScripts()->GetInstance(entity);
 	}
 
 	void ScriptLifecycleTest::SetEntityField(Entity entity, const std::string& fieldName, Entity value)
@@ -172,7 +172,7 @@ namespace StimpiTest
 	}
 
 	// Lower priority values first, scripts without the attribute last
-	TEST_F(ScriptLifecycleTest, DISABLED_ScriptOrderSortsUpdates)
+	TEST_F(ScriptLifecycleTest, ScriptOrderSortsUpdates)
 	{
 		std::vector<Entity> unordered, first, second;
 		for (int i = 0; i < 5; i++)
@@ -201,7 +201,7 @@ namespace StimpiTest
 
 	/* ======== Spawn and destroy ======== */
 
-	TEST_F(ScriptLifecycleTest, DISABLED_SpawnInUpdate)
+	TEST_F(ScriptLifecycleTest, SpawnInUpdate)
 	{
 		Entity spawner = AddScript("SpawnInUpdateScript");
 		Entity other = AddScript("CountingScript");
@@ -224,7 +224,7 @@ namespace StimpiTest
 		m_Scene->OnSceneStop();
 	}
 
-	TEST_F(ScriptLifecycleTest, DISABLED_SpawnInCreate)
+	TEST_F(ScriptLifecycleTest, SpawnInCreate)
 	{
 		Entity spawner = AddScript("SpawnInCreateScript");
 		Entity other = AddScript("CountingScript");
@@ -259,7 +259,7 @@ namespace StimpiTest
 		m_Scene->OnSceneStop();
 	}
 
-	TEST_F(ScriptLifecycleTest, DISABLED_DestroySelfWithScriptOrder)
+	TEST_F(ScriptLifecycleTest, DestroySelfWithScriptOrder)
 	{
 		AddScript("OrderedDestroySelfScript", "Doomed");
 
@@ -270,7 +270,7 @@ namespace StimpiTest
 		m_Scene->OnSceneStop();
 	}
 
-	TEST_F(ScriptLifecycleTest, DISABLED_DestroyEntityWithoutScript)
+	TEST_F(ScriptLifecycleTest, DestroyEntityWithoutScript)
 	{
 		Entity destroyer = AddScript("DestroyTargetScript");
 		m_Scene->CreateEntity("Target");
@@ -280,6 +280,27 @@ namespace StimpiTest
 
 		EXPECT_FALSE(m_Scene->FindentityByName("Target"));
 		EXPECT_EQ(1, GetField<int>(destroyer, "Destroyed"));
+		m_Scene->OnSceneStop();
+	}
+
+	TEST_F(ScriptLifecycleTest, DestroyEntityWithChildren)
+	{
+		AddScript("DestroyTargetScript");
+		Entity parent = m_Scene->CreateEntity("Target");
+		parent.AddComponent<HierarchyComponent>();
+		for (int i = 0; i < 20; i++)
+		{
+			Entity child = m_Scene->CreateEntity("Child");
+			child.AddComponent<HierarchyComponent>();
+			parent.GetComponent<HierarchyComponent>().m_Children.push_back(child.GetComponent<UUIDComponent>().m_UUID);
+		}
+		m_Scene->RemoveEntity(m_Scene->FindentityByName("Child"));	// one that is already gone
+
+		m_Scene->OnScenePlay();
+		RunFrames(1);
+
+		EXPECT_FALSE(m_Scene->FindentityByName("Target"));
+		EXPECT_FALSE(m_Scene->FindentityByName("Child"));
 		m_Scene->OnSceneStop();
 	}
 
@@ -303,7 +324,7 @@ namespace StimpiTest
 
 	/* ======== More than one scene ======== */
 
-	TEST_F(ScriptLifecycleTest, DISABLED_ScenesDoNotShareInstances)
+	TEST_F(ScriptLifecycleTest, ScenesDoNotShareInstances)
 	{
 		auto otherScene = std::make_unique<Scene>();
 		Entity entity = AddScript("CountingScript");

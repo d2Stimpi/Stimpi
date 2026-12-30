@@ -23,6 +23,7 @@
 #include "Stimpi/Scene/EntityHierarchy.h"
 #include "Stimpi/Utils/PlatformUtils.h"
 
+#include "Stimpi/Scripting/SceneScripts.h"
 #include "Stimpi/Scripting/ScriptEngine.h"
 #include "Stimpi/Cmd/CommandStack.h"
 
@@ -601,7 +602,7 @@ namespace Stimpi
 				if (SearchPopup::OnImGuiRender("ScriptSearch##ScriptComponent", filterData))
 				{
 					component.m_ScriptName = SearchPopup::GetSelection();
-					ScriptEngine::OnScriptComponentAdd(component.m_ScriptName, s_SHWContext.m_SelectedEntity);
+					s_SHWContext.m_SelectedEntity.GetScene()->GetScripts()->CreateInstance(component.m_ScriptName, s_SHWContext.m_SelectedEntity);
 					showPopup = false;
 				}
 			}
@@ -613,7 +614,7 @@ namespace Stimpi
 				ImGuiInputTextFlags fieldInputFlags = ImGuiInputTextFlags_EnterReturnsTrue;
 
 				ImGui::Separator();
-				std::shared_ptr<ScriptInstance> scriptInstance = ScriptEngine::GetScriptInstance(s_SHWContext.m_SelectedEntity);
+				std::shared_ptr<ScriptInstance> scriptInstance = s_SHWContext.m_SelectedEntity.GetScene()->GetScripts()->GetInstance(s_SHWContext.m_SelectedEntity);
 				if (scriptInstance != nullptr)
 				{
 					auto& fields = scriptInstance->GetFields();
@@ -643,7 +644,7 @@ namespace Stimpi
 				}
 				else
 				{
-					ScriptEngine::CreateScriptInstance(component.m_ScriptName, s_SHWContext.m_SelectedEntity);
+					s_SHWContext.m_SelectedEntity.GetScene()->GetScripts()->CreateInstance(component.m_ScriptName, s_SHWContext.m_SelectedEntity);
 				}
 			}
 
@@ -656,7 +657,6 @@ namespace Stimpi
 			if (ImGui::Selectable("Remove"))
 			{
 				showPoput = false;
-				ScriptEngine::OnScriptComponentRemove(s_SHWContext.m_SelectedEntity);
 				s_SHWContext.m_SelectedEntity.RemoveComponent<ScriptComponent>();
 			}
 

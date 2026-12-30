@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Stimpi/Core/Core.h"
-#include "Stimpi/Core/Timestep.h"
 #include "Stimpi/Scene/Entity.h"
 #include "Stimpi/Scripting/MonoTypes.h"
 #include "Stimpi/Scripting/ScriptClass.h"
@@ -59,7 +58,7 @@ namespace Stimpi
 
 		static void ReloadAssembly();
 		static void ReloadAssetAssembly(const std::filesystem::path& assetPath);
-		static void MakeInstanceDataSnapshot();
+
 
 		static bool HasScriptClass(const std::string& className);	// Not used
 		static std::shared_ptr<ScriptClass> GetScriptClassByName(const std::string& className);
@@ -75,26 +74,11 @@ namespace Stimpi
 		static MonoImage* GetCoreAssemblyImage();
 		static MonoDomain* GetAppDomain();
 
-		static void CreateScriptInstances();
-		static void ClearScriptInstances();
-		// Scene state updates
-		static void OnScenePlay();
-		static void OnSceneUpdate(Timestep ts);
+		// A new app domain may be needed after the scene stopped, if the scripts changed while it was running
 		static void OnSceneStop();
 
-		// Sorting instances for custom Update() execution order
-		static void InstanceUpdateOrderSorting();
-
-		// Script component
-		static std::shared_ptr<ScriptInstance> OnScriptComponentAdd(const std::string& className, Entity entity);
-		static void OnScriptComponentRemove(Entity entity);
-
-		// Instance functions
-		static std::shared_ptr<ScriptInstance> CreateScriptInstance(const std::string& className, Entity entity);
+		// Instance of a class that doesn't belong to an Entity
 		static std::shared_ptr<ScriptInstance> CreateScriptInstance(const std::string& className);
-		static std::shared_ptr<ScriptInstance> GetScriptInstance(Entity entity);
-		static MonoObject* GetManagedInstance(uint32_t entityID);
-		static void RemoveEntityScriptInstance(uint32_t entityID);
 
 		// Field functions
 		static std::string GetFieldName(MonoClassField* field);	// Not used
@@ -129,8 +113,6 @@ namespace Stimpi
 
 		static std::filesystem::path GetCoreScriptPath();
 		static std::filesystem::path GetClientScriptPath();
-
-		static void CleanUpRemovedInstances();
 
 		friend ScriptClass;
 	};

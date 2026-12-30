@@ -3,6 +3,7 @@
 #include "Stimpi/Scene/SceneManager.h"
 #include "Stimpi/Scene/EntityManager.h"
 #include "Stimpi/Asset/PrefabManager.h"
+#include "Stimpi/Scripting/SceneScripts.h"
 
 namespace Stimpi
 {
@@ -64,7 +65,7 @@ namespace Stimpi
 			ScriptComponent& component = entity.GetComponent<ScriptComponent>();
 			if (!component.m_ScriptName.empty())
 			{
-				component.m_ScriptInstance = ScriptEngine::OnScriptComponentAdd(component.m_ScriptName, entity);
+				component.m_ScriptInstance = m_Scene->GetScripts()->CreateInstance(component.m_ScriptName, entity);
 				component.RestoreFiledData();
 			}
 		}
@@ -74,11 +75,7 @@ namespace Stimpi
 	{
 		Entity entity = { ent, m_Scene };
 
-		ScriptComponent& component = entity.GetComponent<ScriptComponent>();
-		if (component.m_ScriptInstance)
-		{
-			ScriptEngine::OnScriptComponentRemove(entity);
-		}
+		m_Scene->GetScripts()->RemoveInstance(entity);
 	}
 
 	//TODO: scriptOnDestruct

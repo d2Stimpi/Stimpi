@@ -4,7 +4,6 @@
 #include "Stimpi/Log.h"
 #include "Stimpi/Scripting/MonoUtils.h"
 #include "Stimpi/Scripting/ScriptEngine.h"
-#include "Stimpi/Scripting/ScriptGlueTypes.h"
 
 #include "mono/metadata/object.h"
 #include "mono/metadata/reflection.h"
@@ -112,38 +111,6 @@ namespace Stimpi
 	std::shared_ptr<Stimpi::ScriptField> ScriptInstance::GetFieldByName(const std::string& fieldName)
 	{
 		return m_Instance->GetFieldByName(fieldName);
-	}
-
-
-	bool ScriptInstance::HasScriptOrderAttribute()
-	{
-		bool result = false;
-		if (auto attributeLookup = ScriptEngine::GetAttributeLookup())
-		{
-			void* param;
-			param = ScriptEngine::GetMonoReflectionType(m_Instance->GetMonoType());
-			attributeLookup->InvokeMethod(s_HasScriptOrderAttribute, 1, &param, result);
-		}
-
-		return result;
-	}
-
-	/**
-	 * Reading [out]value of 0 means no ScriptOrder attribute defined. Returns false as well.
-	 */
-	bool ScriptInstance::GetScriptOrderAttributeValue(uint32_t* value)
-	{
-		bool result = false;
-		*value = 0;
-		if (auto attributeLookup = ScriptEngine::GetAttributeLookup())
-		{
-			void* params[2];
-			params[0] = ScriptEngine::GetMonoReflectionType(m_Instance->GetMonoType());
-			params[1] = value;
-			attributeLookup->InvokeMethod(s_GetScriptOrderAttributeValue, 2, params, result);
-		}
-
-		return result;
 	}
 
 	// This causes a small leak, looking up method all the time. Use only for testing stuff

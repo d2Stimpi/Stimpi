@@ -41,7 +41,6 @@ namespace StimpiTest
 		// Script calls use the active scene, give each test an empty one
 		void SetUp() override
 		{
-			ScriptEngine::ClearScriptInstances();
 			SceneManager::Instance()->NewScene();
 		}
 
