@@ -26,21 +26,10 @@ namespace Stimpi
 		static uint8_t GetFieldAccessibility(MonoClassField* field);
 		static FieldType GetFieldTypeFromMonoType(uint32_t monoType);
 
-		// Counted, to find leaks
-		static uint32_t NewGCHandle(MonoObject* obj, bool pinned);
-		static void FreeGCHandle(uint32_t handle);
-		static uint32_t GetGCHandleCount();
-	};
-
-	// Keeps a C# object alive, and at the same address, while C++ uses it
-	class ScopedGCHandle
-	{
-	public:
-		ScopedGCHandle(void* obj);
-		~ScopedGCHandle();
-		ScopedGCHandle(const ScopedGCHandle&) = delete;
-		ScopedGCHandle& operator=(const ScopedGCHandle&) = delete;
-	private:
-		uint32_t m_Handle;
+		// All calls into C# go through here. An exception thrown by the method is logged, and false is returned.
+		// instance is null for static methods, outResult is only set on success.
+		static bool InvokeChecked(MonoMethod* method, MonoObject* instance, void** params, MonoObject** outResult = nullptr);
+		// Creates an object and calls its parameterless constructor. Returns the object even if the constructor threw
+		static MonoObject* CreateObject(MonoClass* monoClass);
 	};
 }

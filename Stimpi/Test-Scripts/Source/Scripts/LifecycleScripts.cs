@@ -100,6 +100,16 @@ namespace StimpiTest
         }
     }
 
+    public class ThrowingConstructorScript : Entity
+    {
+        public int Updates;
+
+        public ThrowingConstructorScript() { throw new InvalidOperationException("Thrown on purpose in the constructor"); }
+
+        public override void OnCreate() { }
+        public override void OnUpdate(float ts) { Updates++; }
+    }
+
     public class ReferenceScript : Entity
     {
         public Entity Target;

@@ -34,7 +34,7 @@ namespace Stimpi
 	MonoObject* ScriptClass::Instantiate()
 	{
 		ST_CORE_ASSERT(!m_Class);
-		return ScriptEngine::InstantiateClass(m_Class);
+		return MonoUtils::CreateObject(m_Class);
 	}
 
 	MonoMethod* ScriptClass::GetMethod(const std::string& methodName, int parameterCount)
@@ -50,25 +50,14 @@ namespace Stimpi
 
 	void ScriptClass::InvokeMethod(MonoObject* instance, MonoMethod* method, void** params)
 	{
-		MonoObject* exception = nullptr;
-		mono_runtime_invoke(method, instance, params, &exception);
-
-		if (exception)
-		{
-			mono_print_unhandled_exception(exception);
-		}
+		MonoUtils::InvokeChecked(method, instance, params);
 	}
 
 	bool ScriptClass::InvokeMethodWithResult(MonoObject* instance, MonoMethod* method, void** params, void* outValue, size_t outSize)
 	{
-		MonoObject* exception = nullptr;
-		MonoObject* returnObj = mono_runtime_invoke(method, instance, params, &exception);
-
-		if (exception)
-		{
-			mono_print_unhandled_exception(exception);
+		MonoObject* returnObj = nullptr;
+		if (!MonoUtils::InvokeChecked(method, instance, params, &returnObj))
 			return false;
-		}
 
 		if (returnObj == nullptr)
 			return false;
@@ -89,14 +78,9 @@ namespace Stimpi
 
 	bool ScriptClass::InvokeMethod(MonoObject* instance, MonoMethod* method, void** params, std::string& outValue)
 	{
-		MonoObject* exception = nullptr;
-		MonoObject* returnObj = mono_runtime_invoke(method, instance, params, &exception);
-
-		if (exception)
-		{
-			mono_print_unhandled_exception(exception);
+		MonoObject* returnObj = nullptr;
+		if (!MonoUtils::InvokeChecked(method, instance, params, &returnObj))
 			return false;
-		}
 
 		if (returnObj == nullptr || mono_object_get_class(returnObj) != mono_get_string_class())
 			return false;

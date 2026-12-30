@@ -2,7 +2,9 @@
 #include "Stimpi/Scripting/MonoUtils.h"
 
 #include "Stimpi/Log.h"
+#include "Stimpi/Scripting/GCHandle.h"
 
+#include "mono/metadata/appdomain.h"
 #include "mono/metadata/assembly.h"
 #include "mono/metadata/attrdefs.h"
 #include "mono/metadata/class.h"
@@ -14,32 +16,48 @@
 
 namespace Stimpi
 {
-	static uint32_t s_GCHandleCount = 0;
-
-	uint32_t MonoUtils::NewGCHandle(MonoObject* obj, bool pinned)
+	static void LogException(MonoObject* exception)
 	{
-		s_GCHandleCount++;
-		return mono_gchandle_new(obj, pinned);
+		GCHandle handle(exception);	// ToString allocates
+
+		MonoObject* toStringException = nullptr;
+		MonoString* text = mono_object_to_string(exception, &toStringException);
+		if (toStringException || text == nullptr)
+			ST_CORE_ERROR("[Script] Unhandled exception: {}", mono_class_get_name(mono_object_get_class(exception)));
+		else
+			ST_CORE_ERROR("[Script] Unhandled exception: {}", MonoUtils::MonoStringToUTF8(text));
 	}
 
-	void MonoUtils::FreeGCHandle(uint32_t handle)
+	bool MonoUtils::InvokeChecked(MonoMethod* method, MonoObject* instance, void** params, MonoObject** outResult)
 	{
-		s_GCHandleCount--;
-		mono_gchandle_free(handle);
+		MonoObject* exception = nullptr;
+		MonoObject* result = mono_runtime_invoke(method, instance, params, &exception);
+		if (exception)
+		{
+			LogException(exception);
+			return false;
+		}
+
+		if (outResult)
+			*outResult = result;
+		return true;
 	}
 
-	uint32_t MonoUtils::GetGCHandleCount()
+	MonoObject* MonoUtils::CreateObject(MonoClass* monoClass)
 	{
-		return s_GCHandleCount;
-	}
+		MonoObject* object = mono_object_new(mono_domain_get(), monoClass);
+		if (object == nullptr)
+		{
+			ST_CORE_ERROR("[Script] Failed to create an object of class {}", mono_class_get_name(monoClass));
+			return nullptr;
+		}
 
-	ScopedGCHandle::ScopedGCHandle(void* obj) 
-		: m_Handle(mono_gchandle_new((MonoObject*)obj, true))
-	{}
+		// Not mono_runtime_object_init, it aborts the process if the constructor throws
+		GCHandle handle(object);
+		if (MonoMethod* constructor = mono_class_get_method_from_name(monoClass, ".ctor", 0))
+			InvokeChecked(constructor, object, nullptr);
 
-	ScopedGCHandle::~ScopedGCHandle()
-	{ 
-		mono_gchandle_free(m_Handle);
+		return object;
 	}
 
 	void MonoUtils::PrintAssemblyTypes(MonoAssembly* assembly)

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Stimpi/Core/Core.h"
+#include "Stimpi/Scripting/GCHandle.h"
 #include "Stimpi/Scripting/MonoTypes.h"
 
 namespace Stimpi
@@ -25,7 +26,6 @@ namespace Stimpi
 	public:
 		ScriptObject(MonoObject* obj);
 		ScriptObject(std::string typeName);
-		~ScriptObject();
 
 		MonoObject* GetMonoObject() { return m_MonoObject; }
 		MonoType* GetMonoType() { return m_MonoType; }
@@ -42,9 +42,9 @@ namespace Stimpi
 	private:
 		void PopulateFieldsData();
 
-		MonoObject* m_MonoObject;
-		uint32_t m_GCHandle;
-		MonoType* m_MonoType;
+		MonoObject* m_MonoObject = nullptr;
+		GCHandle m_GCHandle;
+		MonoType* m_MonoType = nullptr;
 		std::unordered_map<std::string, std::shared_ptr<ScriptField>> m_Fields;
 	};
 

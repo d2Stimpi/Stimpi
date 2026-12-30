@@ -5,6 +5,7 @@
 #include "Stimpi/Log.h"
 #include "Stimpi/Scene/Component.h"
 #include "Stimpi/Scene/SceneManager.h"
+#include "Stimpi/Scripting/GCHandle.h"
 #include "Stimpi/Scripting/MonoUtils.h"
 #include "Stimpi/Scripting/ScriptEngine.h"
 #include "Stimpi/Utils/TypeName.h"
@@ -87,22 +88,16 @@ namespace Stimpi
 		// Find constructor method to initialize Entity ID
 		MonoMethod* constructor = mono_class_get_method_from_name(klass, ".ctor", 1);
 		MonoArray* monoArray = mono_array_new(ScriptEngine::GetAppDomain(), klass, entities.size());
-		ScopedGCHandle arrayHandle(monoArray);
+		GCHandle arrayHandle((MonoObject*)monoArray);
 		uint32_t i = 0;
 		for (auto& entity : entities)
 		{
-			MonoObject* exception = nullptr;
-			MonoObject* object = mono_object_new(ScriptEngine::GetAppDomain(), klass);
-			ScopedGCHandle objectHandle(object);
-			mono_runtime_object_init(object);
+			MonoObject* object = MonoUtils::CreateObject(klass);
+			GCHandle objectHandle(object);
 
 			uint32_t entityID = entity;
 			void* param = &entityID;
-			mono_runtime_invoke(constructor, object, &param, &exception);
-			if (exception)
-			{
-				mono_print_unhandled_exception(exception);
-			}
+			MonoUtils::InvokeChecked(constructor, object, &param);
 			mono_array_setref(monoArray, i++, object);
 		}
 		return monoArray;

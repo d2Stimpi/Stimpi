@@ -136,6 +136,19 @@ namespace StimpiTest
 		m_Scene->OnSceneStop();
 	}
 
+	TEST_F(ScriptLifecycleTest, ExceptionInConstructorDoesNotStopTheEngine)
+	{
+		Entity throwing = AddScript("ThrowingConstructorScript");
+		Entity counting = AddScript("CountingScript");
+
+		m_Scene->OnScenePlay();
+		RunFrames(2);
+
+		EXPECT_EQ(2, GetField<int>(throwing, "Updates"));
+		EXPECT_EQ(2, GetField<int>(counting, "Updates"));
+		m_Scene->OnSceneStop();
+	}
+
 	// Lower priority values first, scripts without the attribute last
 	TEST_F(ScriptLifecycleTest, DISABLED_ScriptOrderSortsUpdates)
 	{

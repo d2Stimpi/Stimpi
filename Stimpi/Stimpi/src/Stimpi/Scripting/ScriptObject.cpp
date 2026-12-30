@@ -17,33 +17,25 @@ namespace Stimpi
 	/* ======== ScriptObject ======== */
 
 	ScriptObject::ScriptObject(MonoObject* obj)
-		: m_MonoObject(obj), m_GCHandle(0)
+		: m_MonoObject(obj), m_GCHandle(obj)
 	{
 		MonoClass* klass = mono_object_get_class(m_MonoObject);
 		m_MonoType = mono_class_get_type(klass);
-		m_GCHandle = MonoUtils::NewGCHandle(m_MonoObject, true);
 
 		PopulateFieldsData();
 	}
 
 
 	ScriptObject::ScriptObject(std::string typeName)
-		: m_MonoObject(nullptr), m_GCHandle(0)
 	{
 		MonoType* monoType = mono_reflection_type_from_name((char*)typeName.c_str(), ScriptEngine::GetCoreAssemblyImage());
 		if (monoType)
 		{
-			m_MonoObject = mono_object_new(ScriptEngine::GetAppDomain(), mono_class_from_mono_type(monoType));
-			m_GCHandle = MonoUtils::NewGCHandle(m_MonoObject, true);
-			mono_runtime_object_init(m_MonoObject);
+			m_MonoType = monoType;
+			m_MonoObject = MonoUtils::CreateObject(mono_class_from_mono_type(monoType));
+			m_GCHandle = GCHandle(m_MonoObject);
 			PopulateFieldsData();
 		}
-	}
-
-	ScriptObject::~ScriptObject()
-	{
-		if (m_GCHandle != 0)
-			MonoUtils::FreeGCHandle(m_GCHandle);
 	}
 
 	void ScriptObject::GetFieldValue(const std::string& fieldName, void* data)
@@ -242,8 +234,8 @@ namespace Stimpi
 
 		if (m_GetMethod && ownerObject)
 		{
-			MonoObject* result;
-			result = mono_runtime_invoke(m_GetMethod, ownerObject->GetMonoObject(), nullptr, nullptr);
+			MonoObject* result = nullptr;
+			MonoUtils::InvokeChecked(m_GetMethod, ownerObject->GetMonoObject(), nullptr, &result);
 			if (result)
 				retObject = std::make_shared<ScriptObject>(result);
 		}
@@ -257,7 +249,7 @@ namespace Stimpi
 		if (m_SetMethod && ownerObject)
 		{
 			void* param = (void*)dataObject->GetMonoObject();
-			mono_runtime_invoke(m_SetMethod, ownerObject->GetMonoObject(), &param, nullptr);
+			MonoUtils::InvokeChecked(m_SetMethod, ownerObject->GetMonoObject(), &param);
 		}
 	}
 }

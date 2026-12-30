@@ -5,6 +5,7 @@
 #include "Stimpi/Scene/Component.h"
 #include "Stimpi/Scene/EntityManager.h"
 #include "Stimpi/Scene/SceneManager.h"
+#include "Stimpi/Scripting/GCHandle.h"
 #include "Stimpi/Scripting/MonoUtils.h"
 #include "Stimpi/Scripting/ScriptEngine.h"
 
@@ -633,14 +634,12 @@ namespace Stimpi
 				uint32_t size = collision->m_Contacts.size();
 				MonoClass* klass = mono_class_from_mono_type(monoType); // C# - ContactPoint struct
 				MonoArray* monoArray = mono_array_new(ScriptEngine::GetAppDomain(), klass, size);
-				ScopedGCHandle arrayHandle(monoArray);
-				MonoReflectionType* monoReflectionType = mono_type_get_object(ScriptEngine::GetAppDomain(), monoType);
+				GCHandle arrayHandle((MonoObject*)monoArray);
 				uint32_t i = 0;
 				for (auto& contact : collision->m_Contacts)
 				{
-					MonoObject* object = mono_object_new(ScriptEngine::GetAppDomain(), mono_class_from_mono_type(monoType));
-					ScopedGCHandle objectHandle(object);
-					mono_runtime_object_init(object);
+					MonoObject* object = MonoUtils::CreateObject(klass);
+					GCHandle objectHandle(object);
 					MonoClassField* point1Field = mono_class_get_field_from_name(klass, "Point");
 					mono_field_set_value(object, point1Field, &contact.m_Point);
 					MonoClassField* pointImpactVelocty = mono_class_get_field_from_name(klass, "ImpactVelocty");

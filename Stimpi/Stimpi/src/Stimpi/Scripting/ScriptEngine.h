@@ -124,7 +124,6 @@ namespace Stimpi
 		static void LoadInternalClasses();
 
 		static MonoClass* GetClassInAssembly(MonoAssembly* assembly, const char* namespaceName, const char* className);
-		static MonoObject* InstantiateClass(MonoClass* monoClass);
 
 		static std::filesystem::path GetCoreScriptPath();
 		static std::filesystem::path GetClientScriptPath();

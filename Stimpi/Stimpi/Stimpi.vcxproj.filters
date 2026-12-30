@@ -304,6 +304,9 @@
     <ClInclude Include="src\Stimpi\Scene\Utils\SceneUtils.h">
       <Filter>Stimpi\Scene\Utils</Filter>
     </ClInclude>
+    <ClInclude Include="src\Stimpi\Scripting\GCHandle.h">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClInclude>
     <ClInclude Include="src\Stimpi\Scripting\Glue\Glue.h">
       <Filter>Stimpi\Scripting\Glue</Filter>
     </ClInclude>
@@ -591,6 +594,9 @@
     </ClCompile>
     <ClCompile Include="src\Stimpi\Scene\Utils\SceneUtils.cpp">
       <Filter>Stimpi\Scene\Utils</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Scripting\GCHandle.cpp">
+      <Filter>Stimpi\Scripting</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Scripting\Glue\ContainersGlue.cpp">
       <Filter>Stimpi\Scripting\Glue</Filter>

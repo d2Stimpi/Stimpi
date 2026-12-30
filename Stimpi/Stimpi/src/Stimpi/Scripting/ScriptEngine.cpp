@@ -12,6 +12,7 @@
 #include "Stimpi/Scene/SceneManager.h"
 #include "Stimpi/Scene/Component.h"
 
+#include "Stimpi/Scripting/GCHandle.h"
 #include "Stimpi/Scripting/MonoUtils.h"
 #include "Stimpi/Scripting/ScriptGlue.h"
 #include "Stimpi/Scripting/ScriptGlueTypes.h"
@@ -624,19 +625,6 @@ namespace Stimpi
 		return klass;
 	}
 
-	MonoObject* ScriptEngine::InstantiateClass(MonoClass* monoClass)
-	{
-		MonoObject* instance = mono_object_new(s_Data->m_AppDomain, monoClass);
-		if (instance == nullptr)
-			ST_CORE_ERROR("[ScriptClass] Error instantiating class instance");
-
-		ScopedGCHandle handle(instance);
-		// Call parameterless constructor
-		mono_runtime_object_init(instance);
-
-		return instance;
-	}
-
 	std::filesystem::path ScriptEngine::GetCoreScriptPath()
 	{
 		return ResourceManager::GetScriptsPath() / s_CoreScriptName;
@@ -933,13 +921,7 @@ namespace Stimpi
 
 	std::string ScriptEngine::GetStringFromMonoString(MonoString* monoString)
 	{
-		if (monoString == nullptr)
-			return "";
-
-		char* cStr = mono_string_to_utf8(monoString);
-		std::string str = cStr;
-		mono_free(cStr);
-		return str;
+		return MonoUtils::MonoStringToUTF8(monoString);
 	}
 
 	void ScriptEngine::AddInternalCall(const std::string& name, const void* function)
@@ -965,6 +947,6 @@ namespace Stimpi
 
 	uint32_t ScriptEngine::GetGCHandleCount()
 	{
-		return MonoUtils::GetGCHandleCount();
+		return GCHandle::GetCount();
 	}
 }
