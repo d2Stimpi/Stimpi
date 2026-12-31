@@ -88,14 +88,14 @@ namespace Sandbox
             Contact[] contacts = collision.Contacts;
             if (contacts != null)
             {
-                if (log) Console.WriteLine($"Contact impact velocity: {collision.ImpactVelocty.X}, {collision.ImpactVelocty.Y}");
+                if (log) Console.WriteLine($"Contact impact velocity: {collision.ImpactVelocity.X}, {collision.ImpactVelocity.Y}");
                 if (log) Console.WriteLine($"Contact points count: {contacts.Length}");
                 foreach (Contact contact in contacts)
                 {
                     if (contact != null)
                     {
                         if (log) Console.WriteLine($"Contact point: {contact.Point.X}, {contact.Point.Y}");
-                        if (log) Console.WriteLine($"Contact point impact velocity: {contact.ImpactVelocty.X}, {contact.ImpactVelocty.Y}");
+                        if (log) Console.WriteLine($"Contact point impact velocity: {contact.ImpactVelocity.X}, {contact.ImpactVelocity.Y}");
                     }
                     else
                         if (log) Console.WriteLine("Invalid contact !?");

@@ -643,8 +643,8 @@ namespace Stimpi
 					GCHandle objectHandle(object);
 					MonoClassField* point1Field = mono_class_get_field_from_name(klass, "Point");
 					mono_field_set_value(object, point1Field, &contact.m_Point);
-					MonoClassField* pointImpactVelocty = mono_class_get_field_from_name(klass, "ImpactVelocty");
-					mono_field_set_value(object, pointImpactVelocty, &contact.m_ImpactVelocity);
+					MonoClassField* pointImpactVelocity = mono_class_get_field_from_name(klass, "ImpactVelocity");
+					mono_field_set_value(object, pointImpactVelocity, &contact.m_ImpactVelocity);
 					mono_array_setref(monoArray, i++, object);
 				}
 				return monoArray;
