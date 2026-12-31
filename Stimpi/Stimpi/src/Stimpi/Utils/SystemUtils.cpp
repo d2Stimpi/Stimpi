@@ -40,6 +40,21 @@ namespace Stimpi
 		return std::filesystem::last_write_time(filePath.GetPath());
 	}
 
+	bool FileSystem::WriteToFile(const FilePath& filePath, const std::string& content)
+	{
+		std::ofstream stream(filePath.GetPath());
+		stream << content << std::endl;
+		stream.close();
+
+		if (!stream)
+		{
+			ST_CORE_ERROR("Failed to write {}", filePath.string());
+			return false;
+		}
+
+		return true;
+	}
+
 	std::string System::ExecuteCmd(const std::string& cmd)
 	{
 		std::system(cmd.c_str());

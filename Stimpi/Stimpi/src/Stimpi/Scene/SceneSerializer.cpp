@@ -2,8 +2,8 @@
 #include "Stimpi/Scene/SceneSerializer.h"
 
 #include "Stimpi/Scene/Component.h"
-#include "Stimpi/Scene/ResourceManager.h"
 #include "Stimpi/Scene/Entity.h"
+#include "Stimpi/Utils/SystemUtils.h"
 
 namespace Stimpi
 {
@@ -31,7 +31,7 @@ namespace Stimpi
 
 		out << YAML::EndMap;
 
-		ResourceManager::Instance()->WriteToFile(filePath, out.c_str());
+		FileSystem::WriteToFile(filePath, out.c_str());
 	}
 
 	bool SceneSerializer::Deseriealize(const std::string& filePath)

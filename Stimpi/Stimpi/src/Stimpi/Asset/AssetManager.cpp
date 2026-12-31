@@ -1,14 +1,14 @@
 #include "stpch.h"
 #include "Stimpi/Asset/AssetManager.h"
 
-#include "Stimpi/Core/Project.h"
+#include "Stimpi/Core/ProjectManager.h"
 
 namespace Stimpi
 {
 
 	Stimpi::AssetHandle AssetManager::GetAssetHandle(const AssetMetadata& metadata)
 	{
-		return Project::GetAssetManager()->GetAssetHandle(metadata);
+		return ProjectManager::GetActiveProject()->GetAssetManager()->GetAssetHandle(metadata);
 	}
 
 }

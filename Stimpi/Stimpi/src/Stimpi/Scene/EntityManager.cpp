@@ -2,6 +2,7 @@
 #include "Stimpi/Scene/EntityManager.h"
 
 #include "Stimpi/Log.h"
+#include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/Scene/SceneManager.h"
 #include "Stimpi/Scene/Component.h"
 
@@ -16,7 +17,7 @@ namespace Stimpi
 		auto scene = SceneManager::Instance()->GetActiveScene();
 		ST_CORE_ASSERT(!scene);
 
-		uint32_t defaultIndex = Project::GetDefaultSortingLayerIndex();
+		uint32_t defaultIndex = ProjectManager::GetActiveProject()->GetDefaultSortingLayerIndex();
 
 		auto sortingView = scene->m_Registry.view<SortingGroupComponent, DefaultGroupComponent>();
 		sortingView.each([](SortingGroupComponent& sor, DefaultGroupComponent& def)

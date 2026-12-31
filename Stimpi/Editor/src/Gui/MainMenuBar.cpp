@@ -3,7 +3,7 @@
 
 #include "Stimpi/Log.h"
 
-#include "Stimpi/Core/Project.h"
+#include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/Graphics/Renderer2D.h"
 
 #include "Stimpi/Asset/AssetManager.h"
@@ -66,7 +66,7 @@ namespace Stimpi
 						if (!filePath.empty())
 						{
 							AssetMetadata sceneMetadata = { AssetType::SCENE, filePath };
-							auto assetManager = Project::GetEditorAssetManager();
+							auto assetManager = ProjectManager::GetActiveProject()->GetEditorAssetManager();
 							AssetHandle sceneAssetHandle = assetManager->CreateAsset(sceneMetadata);
 							auto scene = AssetManager::GetAsset<Scene>(sceneAssetHandle);
 
@@ -98,17 +98,8 @@ namespace Stimpi
 						}
 					}
 
-					if (ImGui::MenuItem("Project...##FileOpen"))
-					{
-						std::string filePath = FileDialogs::OpenFile("d2S Project (*.d2sproj)\0*.d2sproj\0");
-						if (!filePath.empty())
-						{
-							Project::Load(filePath);
-							// Load NodeGraph registry from assets folder
-							auto registryPath = Project::GetGraphsRegistryPath();
-							NGraphRegistry::DeserializeGraphRegistry(registryPath);
-						}
-					}
+					// TODO: disabled until projects can be switched. The scene, the scripts and the registries of the old project would stay in use
+					ImGui::MenuItem("Project...##FileOpen", nullptr, false, false);
 
 					ImGui::EndMenu();
 				}
@@ -129,9 +120,9 @@ namespace Stimpi
 						std::string projectFilePath = FileDialogs::SaveFile("d2S Project (*.d2sproj)\0*.d2sproj\0");
 						if (!projectFilePath.empty())
 						{
-							Project::Save(projectFilePath);
+							ProjectManager::GetActiveProject()->Save(projectFilePath);
 							// Save NodeGraph registry in assets folder
-							auto registryPath = Project::GetGraphsRegistryPath();
+							auto registryPath = ProjectManager::GetActiveProject()->GetGraphsRegistryPath();
 							NGraphRegistry::SerializeGraphRegistry(registryPath);
 						}
 					}
@@ -211,7 +202,7 @@ namespace Stimpi
 			{
 				if (ImGui::MenuItem("Import Shader"))
 				{
-					auto shader = ShaderImporter::LoadShader(Project::GetResourcesDir() / "shaders\/circle.shader");
+					auto shader = ShaderImporter::LoadShader(ProjectManager::GetActiveProject()->GetResourcesDir() / "shaders\/circle.shader");
 				}
 
 				if (ImGui::MenuItem("Run system cmd"))
@@ -334,7 +325,7 @@ namespace Stimpi
 			{
 				if (ImGui::MenuItem("Folder Watcher"))
 				{
-					std::filesystem::path assetsPath = ResourceManager::GetProjectPath();
+					std::filesystem::path assetsPath = ProjectManager::GetActiveProject()->GetProjectDir();
 					FileWatcher::AddWatcher(std::filesystem::absolute(assetsPath), FileWatchListener([](SystemShellEvent* e) {
 							ST_CORE_INFO("Watcher - received event: [{}] {} - {}", (int)e->GetEventType(), e->GetFilePath(), e->GetNewFilePath());
 						}));
@@ -342,7 +333,7 @@ namespace Stimpi
 
 				if (ImGui::MenuItem("File Watcher"))
 				{
-					std::filesystem::path assetsPath = ResourceManager::GetProjectPath();
+					std::filesystem::path assetsPath = ProjectManager::GetActiveProject()->GetProjectDir();
 					std::string filePathStr = std::filesystem::absolute(assetsPath).string() + "\\file.txt";
 					std::filesystem::path filePath = filePathStr;
 					FileWatcher::AddWatcher(std::filesystem::absolute(filePath), FileWatchListener([](SystemShellEvent* e) {
@@ -352,7 +343,7 @@ namespace Stimpi
 
 				if (ImGui::MenuItem("Remove Watcher"))
 				{
-					std::filesystem::path assetsPath = ResourceManager::GetProjectPath();
+					std::filesystem::path assetsPath = ProjectManager::GetActiveProject()->GetProjectDir();
 					FileWatcher::RemoveWatcher(std::filesystem::absolute(assetsPath));
 				}
 

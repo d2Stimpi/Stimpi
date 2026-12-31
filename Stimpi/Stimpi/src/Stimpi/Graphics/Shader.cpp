@@ -8,7 +8,6 @@
 #include "Stimpi/Platform/OpenGLShader.h"
 #include "Stimpi/Log.h"
 
-#include "Stimpi/Scene/ResourceManager.h"
 #include "Stimpi/VisualScripting/ExecTree.h"
 
 namespace Stimpi

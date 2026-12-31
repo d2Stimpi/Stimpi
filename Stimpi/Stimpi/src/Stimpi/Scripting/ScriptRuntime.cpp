@@ -3,7 +3,7 @@
 
 #include "Stimpi/Log.h"
 #include "Stimpi/Core/Event.h"
-#include "Stimpi/Scene/ResourceManager.h"
+#include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/Scripting/SceneScripts.h"
 #include "Stimpi/Scripting/ScriptDomain.h"
 #include "Stimpi/Scripting/ScriptGlue.h"
@@ -40,8 +40,8 @@ namespace Stimpi
 		ST_CORE_ASSERT_MSG(s_Runtime != nullptr, "There can only be one ScriptRuntime");
 		s_Runtime = this;
 
-		m_CorePath = NormalizePath(ResourceManager::GetScriptsPath() / s_CoreAssemblyName);
-		m_AssetScriptsPath = NormalizePath(ResourceManager::GetAssetsPath() / "scripts");
+		m_CorePath = NormalizePath(ProjectManager::GetActiveProject()->GetScriptsDir() / s_CoreAssemblyName);
+		m_AssetScriptsPath = NormalizePath(ProjectManager::GetActiveProject()->GetAssetsDir() / "scripts");
 
 		StartMono();
 		ScriptGlue::RegisterFunctions();	// Once, Mono keeps them for every app domain

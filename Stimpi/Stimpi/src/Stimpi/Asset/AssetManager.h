@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Stimpi/Asset/AssetManagerBase.h"
-#include "Stimpi/Core/Project.h"
+#include "Stimpi/Core/ProjectManager.h"
 
 namespace Stimpi
 {
@@ -11,7 +11,7 @@ namespace Stimpi
 		template<typename T>
 		static std::shared_ptr<T> GetAsset(AssetHandle handle)
 		{
-			std::shared_ptr<Asset> asset = Project::GetAssetManager()->GetAsset(handle);
+			std::shared_ptr<Asset> asset = ProjectManager::GetActiveProject()->GetAssetManager()->GetAsset(handle);
 			return std::static_pointer_cast<T>(asset);
 		}
 

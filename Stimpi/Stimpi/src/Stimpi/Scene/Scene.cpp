@@ -9,7 +9,7 @@
 #include "Stimpi/Scene/Entity.h"
 #include "Stimpi/Scene/EntityHierarchy.h"
 #include "Stimpi/Scene/Component.h"
-#include "Stimpi/Scene/ResourceManager.h"
+#include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/Scene/Utils/SceneUtils.h"
 
 #include "Stimpi/Physics/ContactListener.h"
@@ -19,7 +19,6 @@
 #include "Stimpi/Graphics/Renderer2D.h"
 
 #include "Stimpi/Core/InputManager.h"
-#include "Stimpi/Core/Project.h"
 #include "Stimpi/Core/Time.h"
 #include "Stimpi/Core/Volumes/Shapes.h"
 #include "Stimpi/Debug/Statistics.h"
@@ -87,8 +86,8 @@ namespace Stimpi
 		m_ComponentObserver->InitComponentObservers(m_Registry, this);
 
 		m_RuntimeState = RuntimeState::STOPPED;
-		m_DefaultShader = ShaderImporter::LoadShader(Project::GetResourcesDir() / "shaders\/shader.shader");
-		m_DefaultSolidColorShader = ShaderImporter::LoadShader(Project::GetResourcesDir() / "shaders\/solidcolor.shader");
+		m_DefaultShader = ShaderImporter::LoadShader(ProjectManager::GetActiveProject()->GetResourcesDir() / "shaders\/shader.shader");
+		m_DefaultSolidColorShader = ShaderImporter::LoadShader(ProjectManager::GetActiveProject()->GetResourcesDir() / "shaders\/solidcolor.shader");
 
 		// Prepare Custom Shaders for usage, create required VAOs and BOs
 		auto& customShaders = ShaderRegistry::GetShaderNames();
@@ -253,7 +252,7 @@ namespace Stimpi
 			Entity m_Entity;
 		};
 
-		const auto axis = Project::GetGraphicsConfig().m_RenderingOrderAxis;
+		const auto axis = ProjectManager::GetActiveProject()->GetGraphicsConfig().m_RenderingOrderAxis;
 		if (axis == RenderingOrderAxis::None)
 			return;
 
@@ -786,7 +785,7 @@ namespace Stimpi
 	{
 		ST_PROFILE_FUNCTION();
 
-		glm::vec2 gravityForce = Project::GetPhysicsConfig().m_GravityForce;
+		glm::vec2 gravityForce = ProjectManager::GetActiveProject()->GetPhysicsConfig().m_GravityForce;
 
 		m_PhysicsWorld = new b2World({ gravityForce.x, gravityForce.y });
 		m_Registry.view<RigidBody2DComponent>().each([=](auto e, auto& rb2d)

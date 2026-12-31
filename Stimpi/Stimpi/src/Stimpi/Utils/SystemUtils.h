@@ -12,6 +12,8 @@ namespace Stimpi
 	public:
 		static char* ReadBytes(const FilePath& filePath, uint32_t* outSize);
 		static FileTimeType LastWriteTime(const FilePath& filePath);
+		// Replaces the content of the file. Logs an error and returns false on failure
+		static bool WriteToFile(const FilePath& filePath, const std::string& content);
 	};
 
 	class ST_API System

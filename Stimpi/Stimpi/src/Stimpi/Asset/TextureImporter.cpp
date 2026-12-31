@@ -3,7 +3,7 @@
 
 #include "Stimpi/Log.h"
 #include "Stimpi/Utils/ThreadPool.h"
-#include "Stimpi/Core/Project.h"
+#include "Stimpi/Core/ProjectManager.h"
 
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
@@ -13,7 +13,7 @@ namespace Stimpi
 
 	std::shared_ptr<Asset> TextureImporter::ImportTexture(AssetHandle handle, const AssetMetadata& metadata)
 	{
-		FilePath assetPath = Project::GetAssestsDir() / metadata.m_FilePath.string();
+		FilePath assetPath = ProjectManager::GetActiveProject()->GetAssetsDir() / metadata.m_FilePath.string();
 		return std::static_pointer_cast<Asset>(LoadTexture(assetPath));
 	}
 

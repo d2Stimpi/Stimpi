@@ -3,7 +3,6 @@
 
 #include "Stimpi/Log.h"
 #include "Stimpi/Utils/ThreadPool.h"
-#include "Stimpi/Scene/ResourceManager.h"
 
 #include "Stimpi/Platform/OpenGLTypes.h"
 #include <stb_image.h>

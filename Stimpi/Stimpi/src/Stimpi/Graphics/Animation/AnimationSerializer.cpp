@@ -3,10 +3,10 @@
 
 #include "Stimpi/Log.h"
 #include "Stimpi/Utils/FilePath.h"
-#include "Stimpi/Scene/ResourceManager.h"
-#include "Stimpi/Core/Project.h"
+#include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/Asset/AssetManager.h"
 #include "Stimpi/Core/Runtime.h"
+#include "Stimpi/Utils/SystemUtils.h"
 
 #include <yaml-cpp/yaml.h>
 
@@ -62,7 +62,7 @@ namespace Stimpi
 		}
 		out << YAML::EndMap;
 
-		ResourceManager::Instance()->WriteToFile(filePath, out.c_str());
+		FileSystem::WriteToFile(filePath, out.c_str());
 	}
 
 	bool AnimationSerializer::Deseriealize(const std::string& filePath)
@@ -78,7 +78,7 @@ namespace Stimpi
 			// Temp legacy TODO: remove after converting files
 			if (animation["Texture"])
 			{
-				handle = Project::GetEditorAssetManager()->GetAssetHandle(animation["Texture"].as<std::string>());
+				handle = ProjectManager::GetActiveProject()->GetEditorAssetManager()->GetAssetHandle(animation["Texture"].as<std::string>());
 			}
 
 			if (animation["TextureAssetHandle"])
@@ -88,7 +88,7 @@ namespace Stimpi
 				// Check asset type, expected Texture
 				if (Runtime::IsEditorMode())
 				{
-					AssetMetadata metadata = Project::GetEditorAssetManager()->GetAssetMetadata(handle);
+					AssetMetadata metadata = ProjectManager::GetActiveProject()->GetEditorAssetManager()->GetAssetMetadata(handle);
 					ST_CORE_ASSERT_MSG(metadata.m_Type != AssetType::TEXTURE, "Animation: wrong asset type used!");
 				}
 			}

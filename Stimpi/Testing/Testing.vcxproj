@@ -332,6 +332,7 @@ IF EXIST $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll\ (xcopy /Q /E /Y /I 
     <ClInclude Include="..\vendor\googletest\googletest\test\gtest-typed-test_test.h" />
     <ClInclude Include="..\vendor\googletest\googletest\test\production.h" />
     <ClInclude Include="src\CmdStackTest.h" />
+    <ClInclude Include="src\ProjectTest.h" />
     <ClInclude Include="src\SceneTest\SceneTestUtils.h" />
     <ClInclude Include="src\SceneTest\SpacialHashGridTest.h" />
     <ClInclude Include="src\Scripting\CSharpTests.h" />
@@ -341,6 +342,7 @@ IF EXIST $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll\ (xcopy /Q /E /Y /I 
   <ItemGroup>
     <ClCompile Include="..\vendor\googletest\googletest\src\gtest-all.cc" />
     <ClCompile Include="src\CmdStackTest.cpp" />
+    <ClCompile Include="src\ProjectTest.cpp" />
     <ClCompile Include="src\SceneTest\SceneTestUtils.cpp" />
     <ClCompile Include="src\SceneTest\SpacialHashGridTest.cpp" />
     <ClCompile Include="src\Scripting\CSharpTests.cpp" />

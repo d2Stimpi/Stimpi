@@ -2,7 +2,7 @@
 #include "Stimpi/Asset/ShaderImporter.h"
 
 #include "Stimpi/Log.h"
-#include "Stimpi/Core/Project.h"
+#include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/VisualScripting/ExecTreeSerializer.h"
 
 
@@ -16,7 +16,7 @@ namespace Stimpi
 
 	std::shared_ptr<Stimpi::Asset> ShaderImporter::ImportShader(AssetHandle handle, const AssetMetadata& metadata)
 	{
-		FilePath assetPath = Project::GetAssestsDir() / metadata.m_FilePath.string();
+		FilePath assetPath = ProjectManager::GetActiveProject()->GetAssetsDir() / metadata.m_FilePath.string();
 		return std::static_pointer_cast<Asset>(LoadShader(assetPath, handle));
 	}
 
@@ -159,7 +159,7 @@ namespace Stimpi
 	bool ShaderImporter::LoadShaderGraph(Shader* shader, const FilePath& filePath, AssetHandle handle)
 	{
 		std::string fileName = fmt::format("{}.egh", handle);
-		FilePath graphPath = FilePath(Project::GetResourcesSubdir(Project::Subdir::VisualScripting) / fileName);
+		FilePath graphPath = FilePath(ProjectManager::GetActiveProject()->GetResourcesSubdir(Project::Subdir::VisualScripting) / fileName);
 		if (graphPath.Exists())
 		{
 			// Deserialize the ExecTree

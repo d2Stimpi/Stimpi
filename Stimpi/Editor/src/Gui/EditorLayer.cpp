@@ -11,12 +11,11 @@
 #include "Stimpi/Cmd/CommandStack.h"
 #include "Stimpi/Core/Time.h"
 #include "Stimpi/Core/WindowManager.h"
-#include "Stimpi/Core/Project.h"
 #include "Stimpi/Graphics/Shader.h"
 #include "Stimpi/Graphics/Renderer2D.h"
 #include "Stimpi/Log.h"
 #include "Stimpi/Scene/SceneManager.h"
-#include "Stimpi/Scene/ResourceManager.h"
+#include "Stimpi/Core/ProjectManager.h"
 
 #include "Gui/EditorUtils.h"
 #include "Gui/Gizmo2D.h"
@@ -68,7 +67,7 @@ namespace Stimpi
 		EditorResources::LoadTextues();
 
 		// Scene Init
-		m_ShaderChecker = ShaderImporter::LoadShader(Project::GetResourcesDir() / "shaders\/checkerboard.shader");
+		m_ShaderChecker = ShaderImporter::LoadShader(ProjectManager::GetActiveProject()->GetResourcesDir() / "shaders\/checkerboard.shader");
 		// Editor camera init
 		m_EditorCamera = std::make_shared<Camera>(0.0f, 128.0f, 0.0f, 72.0f); // TODO: expose to Editor
 		m_EditorCamera->SetPosition({ 0.0f, 0.0f, 0.0f });
@@ -101,7 +100,7 @@ namespace Stimpi
 
 			m_ContentBrowserWindow.OnProjectChanged();
 		};
-		ResourceManager::Instance()->RegisterOnProjectChangedListener(onProjectChanged);
+		ProjectManager::RegisterOnProjectChangedListener(onProjectChanged);
 
 
 		// Window/Panel context set
@@ -126,10 +125,10 @@ namespace Stimpi
 			});
 
 		// Prefab asset update handler registration
-		auto assetManager = Project::GetEditorAssetManager();
+		auto assetManager = ProjectManager::GetActiveProject()->GetEditorAssetManager();
 		assetManager->RegisterAssetReloadHandler(new AssetReloadHandler([](AssetHandle assetHandle) -> void
 			{
-				auto assetManager = Project::GetEditorAssetManager();
+				auto assetManager = ProjectManager::GetActiveProject()->GetEditorAssetManager();
 				auto asset = assetManager->GetAsset(assetHandle);
 				if (asset->GetType() == AssetType::PREFAB)
 				{

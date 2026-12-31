@@ -1,51 +1,45 @@
 #include "stpch.h"
 #include "Stimpi/Core/Project.h"
 
+#include "Stimpi/Log.h"
 #include "Stimpi/Core/ProjectSerializer.h"
-#include "Stimpi/VisualScripting/ExecTreeRegistry.h"
 
 #define EDITOR_OVERRIDE_FALLBACK
 
 namespace Stimpi
 {
-	ProjectConfig Project::m_Config;
-	std::shared_ptr<AssetManagerBase> Project::m_AssetManager;
-
-	std::filesystem::path Project::GetResourcesSubdir(const Subdir& subdir)
+	Project::Project()
 	{
-		switch (subdir)
-		{
-		case Subdir::VisualScripting:	return GetResourcesDir() / "vs";
-		case Subdir::Icons:				return GetResourcesDir() / "icons";
-		case Subdir::Misc:				return GetResourcesDir() / "misc";
-		case Subdir::Shaders:			return GetResourcesDir() / "shaders";
-		default:						return GetResourcesDir() / "resources";
-		}
-
-		return m_Config.m_ProjectDir / "resources";
-	}
-
-	void Project::Save(std::filesystem::path projectFilePath)
-	{
-		ProjectSerializer::Serialize(projectFilePath, m_Config);
-
-		// Saving AssetRegistry only makes sense in Editor mode
+#ifndef EDITOR_OVERRIDE_FALLBACK
 		if (Runtime::GetRuntimeMode() == RuntimeMode::EDITOR)
-		{
-			std::filesystem::path registry = GetResourcesDir() / GetProjectRegistryName();
-			GetEditorAssetManager()->SerializeAssetRegistry(registry);
-		}
+			m_AssetManager = std::make_shared<AssetManagerEditor>();
+		else // RuntimeMode::APPLICATION
+			m_AssetManager = std::make_shared<AssetManagerRuntime>();
+#else
+		// TODO: Temporary override to fallback to AssetManagerEditor until AssetManagerRuntime is implemented
+		ST_CORE_WARN("Regardless of GetRuntimeMode() - always use AssetManagerEditor!");
+		m_AssetManager = std::make_shared<AssetManagerEditor>();
+#endif
 	}
 
-	void Project::Load(std::filesystem::path projectFilePath)
+	std::shared_ptr<Project> Project::Load(const std::filesystem::path& projectFilePath)
 	{
-		m_Config = ProjectSerializer::Deserialize(projectFilePath);
+		std::shared_ptr<Project> project(new Project());
+
+		if (!ProjectSerializer::Deserialize(projectFilePath, project->m_Config))
+			return nullptr;
 
 		// The saved ProjectDir is absolute. If it doesn't exist here (web build, another PC), use the project file's own folder
-		if (!std::filesystem::exists(m_Config.m_ProjectDir))
+		if (!std::filesystem::exists(project->m_Config.m_ProjectDir))
 		{
-			m_Config.m_ProjectDir = std::filesystem::absolute(projectFilePath).lexically_normal().parent_path();
-			ST_CORE_INFO("ProjectDir not found, using {}", m_Config.m_ProjectDir.string());
+			project->m_Config.m_ProjectDir = std::filesystem::absolute(projectFilePath).lexically_normal().parent_path();
+			ST_CORE_INFO("ProjectDir not found, using {}", project->m_Config.m_ProjectDir.string());
+		}
+
+		if (!std::filesystem::exists(project->GetAssetsDir()))
+		{
+			ST_CORE_ERROR("Invalid project {}, assets folder not found: {}", projectFilePath.string(), project->GetAssetsDir().string());
+			return nullptr;
 		}
 
 #ifndef EDITOR_OVERRIDE_FALLBACK
@@ -53,17 +47,41 @@ namespace Stimpi
 		if (Runtime::GetRuntimeMode() == RuntimeMode::EDITOR)
 #endif
 		{
-			std::filesystem::path registry = GetResourcesDir() / GetProjectRegistryName();
-			GetEditorAssetManager()->DeserializeAssetRegistry(registry);
+			if (!project->GetEditorAssetManager()->DeserializeAssetRegistry(project->GetAssetRegistryPath()))
+				return nullptr;
 		}
 
-		// Load Project specific ExecTrees
-		ExecTreeRegistry::LoadProjectExecTrees(GetResourcesSubdir(Subdir::VisualScripting));
+		return project;
+	}
+
+	bool Project::Save(const std::filesystem::path& projectFilePath)
+	{
+		if (!ProjectSerializer::Serialize(projectFilePath, m_Config))
+			return false;
+
+		// Saving AssetRegistry only makes sense in Editor mode
+		if (Runtime::GetRuntimeMode() == RuntimeMode::EDITOR)
+			return GetEditorAssetManager()->SerializeAssetRegistry(GetAssetRegistryPath());
+
+		return true;
+	}
+
+	std::filesystem::path Project::GetResourcesSubdir(const Subdir& subdir) const
+	{
+		switch (subdir)
+		{
+		case Subdir::VisualScripting:	return GetResourcesDir() / "vs";
+		case Subdir::Icons:				return GetResourcesDir() / "icons";
+		case Subdir::Misc:				return GetResourcesDir() / "misc";
+		case Subdir::Shaders:			return GetResourcesDir() / "shaders";
+		}
+
+		return GetResourcesDir();
 	}
 
 	void Project::UpdateDefaultSortingLayerIndex()
 	{
-		std::string defaultName = Project::GetDefaultSortingLayerName();
+		std::string defaultName = GetDefaultSortingLayerName();
 
 		for (auto& layer : m_Config.m_SortingLayers)
 		{
@@ -75,37 +93,14 @@ namespace Stimpi
 		}
 	}
 
-	std::shared_ptr<Stimpi::AssetManagerBase> Project::GetAssetManager()
+	std::filesystem::path Project::GetAssetRegistryPath() const
 	{
-		if (m_AssetManager == nullptr)
-		{
-#ifndef EDITOR_OVERRIDE_FALLBACK 
-			if (Runtime::GetRuntimeMode() == RuntimeMode::EDITOR)
-				m_AssetManager = std::make_shared<AssetManagerEditor>();
-			else // RuntimeMode::APPLICATION
-				m_AssetManager = std::make_shared<AssetManagerRuntime>();
-#else
-			// TODO: Temporary override to fallback to AssetManagerEditor until AssetManagerRuntime is implemented
-			ST_CORE_WARN("Regardless of GetRuntimeMode() - always use AssetManagerEditor!");
-			m_AssetManager = std::make_shared<AssetManagerEditor>();
-#endif
-		}
-
-		return m_AssetManager;
+		return GetResourcesDir() / (m_Config.m_Name + "_Registry.d2ar");
 	}
 
-	std::string Project::GetProjectRegistryName()
+	std::string Project::GetGraphsRegistryPath() const
 	{
-		std::string registryName = m_Config.m_Name;
-		return registryName.append("_Registry.d2ar");
-	}
-
-	std::string Project::GetGraphsRegistryPath()
-	{
-		std::string registryName = m_Config.m_Name;
-		registryName.append("_GraphsRegistry.d2ar");
-		std::filesystem::path registryPath = GetResourcesDir() / registryName;
-		return registryPath.string();
+		return (GetResourcesDir() / (m_Config.m_Name + "_GraphsRegistry.d2ar")).string();
 	}
 
 }

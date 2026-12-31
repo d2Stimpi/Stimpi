@@ -47,8 +47,10 @@ namespace Stimpi
 		AssetHandle RegisterAsset(const AssetMetadata& metadata);
 		bool IsAssetRegistered(const FilePath& filePath);
 
-		void SerializeAssetRegistry(const FilePath& filePath);
-		void DeserializeAssetRegistry(const FilePath& filePath);
+		const AssetRegistry& GetAssetRegistry() const { return m_AssetRegistry; }
+		bool SerializeAssetRegistry(const FilePath& filePath);
+		// Returns false if the file can't be read. A missing file is not an error, a new project has none
+		bool DeserializeAssetRegistry(const FilePath& filePath);
 
 		// Stats
 		size_t GetLoadedAssetsCount();

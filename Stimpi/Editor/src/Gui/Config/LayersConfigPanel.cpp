@@ -2,7 +2,7 @@
 #include "Gui/Config/LayersConfigPanel.h"
 
 #include "Stimpi/Log.h"
-#include "Stimpi/Core/Project.h"
+#include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/Scene/SceneManager.h"
 #include "Stimpi/Scene/EntityManager.h"
 
@@ -40,7 +40,7 @@ namespace Stimpi
 					bool mouseCaptured = false;
 					bool itemHovered = false;
 
-					auto& layers = Project::GetSortingLayers();
+					auto& layers = ProjectManager::GetActiveProject()->GetSortingLayers();
 					for (size_t i = 0; i < layers.size(); i++)
 					{
 						auto& layer = layers[i];
@@ -100,7 +100,7 @@ namespace Stimpi
 							}
 
 							// Update sorting layer index data
-							Project::UpdateDefaultSortingLayerIndex();
+							ProjectManager::GetActiveProject()->UpdateDefaultSortingLayerIndex();
 							EntityManager::UpdateSortingLayerIndexing();
 						});
 						
@@ -144,7 +144,7 @@ namespace Stimpi
 
 	void LayersConfigPanel::RemoveLayer(const size_t index)
 	{
-		auto& layers = Project::GetSortingLayers();
+		auto& layers = ProjectManager::GetActiveProject()->GetSortingLayers();
 
 		// Prevent removing default layer
 		if (layers[index]->m_Name == Project::GetDefaultSortingLayerName())

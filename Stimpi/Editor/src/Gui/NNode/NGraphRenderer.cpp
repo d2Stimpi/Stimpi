@@ -6,7 +6,7 @@
 
 #include "Stimpi/Asset/TextureImporter.h"
 #include "Stimpi/Asset/AssetManager.h"
-#include "Stimpi/Core/Project.h"
+#include "Stimpi/Core/ProjectManager.h"
 
 namespace Stimpi
 {
@@ -28,8 +28,8 @@ namespace Stimpi
 	void NGraphRenderer::SetPanelContext(NGraphPanel* panelContext)
 	{
 		s_Context.m_PanelContext = panelContext;
-		s_Context.m_HeaderImage = TextureImporter::LoadTexture(Project::GetAssestsDir() / "textures\/Gradient2.png");
-		s_Context.m_HighlightImage = TextureImporter::LoadTexture(Project::GetAssestsDir() / "textures\/Highlight.png");
+		s_Context.m_HeaderImage = TextureImporter::LoadTexture(ProjectManager::GetActiveProject()->GetAssetsDir() / "textures\/Gradient2.png");
+		s_Context.m_HighlightImage = TextureImporter::LoadTexture(ProjectManager::GetActiveProject()->GetAssetsDir() / "textures\/Highlight.png");
 	}
 
 	void NGraphRenderer::SetDrawList(ImDrawList* drawList)

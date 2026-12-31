@@ -3,7 +3,7 @@
 
 #include "Stimpi/Log.h"
 #include "Stimpi/VisualScripting/ExecTreeSerializer.h"
-#include "Stimpi/Core/Project.h"
+#include "Stimpi/Core/ProjectManager.h"
 
 namespace Stimpi
 {
@@ -80,7 +80,7 @@ namespace Stimpi
 
 		ExecTreeSerializer execTreeSerializer(execTree);
 		std::string fileName = fmt::format("{}.egh", uuid);
-		FilePath path = Project::GetResourcesSubdir(Project::Subdir::VisualScripting) / fileName;
+		FilePath path = ProjectManager::GetActiveProject()->GetResourcesSubdir(Project::Subdir::VisualScripting) / fileName;
 		execTreeSerializer.Serialize(path);
 	}
 

@@ -5,8 +5,8 @@
 
 #include "Stimpi/Log.h"
 #include "Stimpi/Utils/FilePath.h"
-#include "Stimpi/Scene/ResourceManager.h"
 #include "Stimpi/Utils/YamlCustomTypes.h"
+#include "Stimpi/Utils/SystemUtils.h"
 
 namespace Stimpi
 {
@@ -147,7 +147,7 @@ namespace Stimpi
 		}
 		out << YAML::EndMap;
 
-		ResourceManager::Instance()->WriteToFile(filePath, out.c_str());
+		FileSystem::WriteToFile(filePath, out.c_str());
 	}
 
 	void NGraphSerializer::Serialize(const FilePath& filePath)

@@ -2,7 +2,7 @@
 #include "RuntimeApplication.h"
 #include "RuntimeLayer.h"
 
-#include "Stimpi/Scene/ResourceManager.h"
+#include "Stimpi/Core/ProjectManager.h"
 
 namespace Stimpi
 {
@@ -11,7 +11,8 @@ namespace Stimpi
 		//SET_EDITOR_RUNTIME_MODE
 
 		// Load project data
-		Stimpi::ResourceManager::LoadDefaultProject();
+		if (!Stimpi::ProjectManager::OpenProject("../Sandbox.d2sproj"))
+			throw std::runtime_error("Failed to open the project");
 
 		return new RuntimeApplication();
 	}

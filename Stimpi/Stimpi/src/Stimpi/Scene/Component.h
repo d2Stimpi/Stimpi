@@ -1,13 +1,12 @@
 #pragma once
 
 #include "Stimpi/Core/Core.h"
-#include "Stimpi/Core/Project.h"
+#include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/Core/UUID.h"
 #include "Stimpi/Graphics/Texture.h"
 #include "Stimpi/Graphics/Material.h"
 #include "Stimpi/Graphics/ShaderRegistry.h"
 #include "Stimpi/Graphics/Animation/AnimatedSprite.h"
-#include "Stimpi/Scene/ResourceManager.h"
 #include "Stimpi/Scene/ScriptableEntity.h"
 #include "Stimpi/Scene/Camera.h"
 #include "Stimpi/Scripting/ScriptInstance.h"
@@ -357,7 +356,7 @@ namespace Stimpi
 			ST_CORE_ASSERT_MSG(!Runtime::IsEditorMode(), "SpriteComponent - not Editor mode runtime!");
 			if (filePath.Exists())
 			{
-				m_TextureAssetHandle = Project::GetEditorAssetManager()->GetAssetHandle(filePath);
+				m_TextureAssetHandle = ProjectManager::GetActiveProject()->GetEditorAssetManager()->GetAssetHandle(filePath);
 				if (m_TextureAssetHandle == 0)
 					ST_CORE_INFO("Asset {} is not registered!", filePath.string());
 			}
@@ -370,7 +369,7 @@ namespace Stimpi
 		{
 			out << YAML::Key << "SpriteComponent";
 			out << YAML::BeginMap;
-				//out << YAML::Key << "FilePath" << YAML::Value << m_FilePath.GetRelativePath(Project::GetAssestsDir()).string();
+				//out << YAML::Key << "FilePath" << YAML::Value << m_FilePath.GetRelativePath(ProjectManager::GetActiveProject()->GetAssetsDir()).string();
 				out << YAML::Key << "AssetHandle" << YAML::Value << m_TextureAssetHandle;
 
 				out << YAML::Key << "Enabled" << YAML::Value << m_Enable;
@@ -393,13 +392,13 @@ namespace Stimpi
 				FilePath filePath;
 				if (!node["FilePath"].as<std::string>().empty())
 				{
-					filePath = Project::GetAssestsDir() / node["FilePath"].as<std::string>();
+					filePath = ProjectManager::GetActiveProject()->GetAssetsDir() / node["FilePath"].as<std::string>();
 				}
 
 				if (filePath.Exists())
 				{
-					FilePath relativePath = std::filesystem::relative(filePath, ResourceManager::GetAssetsPath());
-					m_TextureAssetHandle = Project::GetEditorAssetManager()->GetAssetHandle(relativePath);
+					FilePath relativePath = std::filesystem::relative(filePath, ProjectManager::GetActiveProject()->GetAssetsDir());
+					m_TextureAssetHandle = ProjectManager::GetActiveProject()->GetEditorAssetManager()->GetAssetHandle(relativePath);
 					if (m_TextureAssetHandle == 0)
 						ST_CORE_INFO("Asset {} is not registered!", filePath.string());
 				}
@@ -449,7 +448,7 @@ namespace Stimpi
 
 		void UpdateLayerIndex()
 		{
-			auto& sortingLayers = Project::GetSortingLayers();
+			auto& sortingLayers = ProjectManager::GetActiveProject()->GetSortingLayers();
 			auto found = std::find_if(sortingLayers.begin(), sortingLayers.end(),
 				[&](auto& layer) {
 					return layer->m_Name == m_SortingLayerName;
@@ -501,7 +500,7 @@ namespace Stimpi
 
 		DefaultGroupComponent()
 		{
-			m_LayerIndex = Project::GetDefaultSortingLayerIndex();
+			m_LayerIndex = ProjectManager::GetActiveProject()->GetDefaultSortingLayerIndex();
 			m_Position = glm::vec3(0.0f, 0.0f, 0.0f);
 		}
 	};

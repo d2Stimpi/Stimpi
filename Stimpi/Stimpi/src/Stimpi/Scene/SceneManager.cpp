@@ -2,7 +2,7 @@
 #include "Stimpi/Scene/SceneManager.h"
 
 #include "Stimpi/Log.h"
-#include "Stimpi/Core/Project.h"
+#include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/Scene/SceneSerializer.h"
 #include "Stimpi/Asset/AssetManager.h"
 #include "Stimpi/Asset/SceneAssetBuilder.h"
@@ -67,7 +67,7 @@ namespace Stimpi
 
 	void SceneManager::LoadStartingScene()
 	{
-		LoadScene(Project::GetStartingScenePath().string());
+		LoadScene(ProjectManager::GetActiveProject()->GetStartingScenePath().string());
 	}
 
 	void SceneManager::NotifyOnSceneChange()

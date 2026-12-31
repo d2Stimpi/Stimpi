@@ -154,6 +154,9 @@
     <ClInclude Include="src\Stimpi\Core\Project.h">
       <Filter>Stimpi\Core</Filter>
     </ClInclude>
+    <ClInclude Include="src\Stimpi\Core\ProjectManager.h">
+      <Filter>Stimpi\Core</Filter>
+    </ClInclude>
     <ClInclude Include="src\Stimpi\Core\ProjectSerializer.h">
       <Filter>Stimpi\Core</Filter>
     </ClInclude>
@@ -284,9 +287,6 @@
       <Filter>Stimpi\Scene</Filter>
     </ClInclude>
     <ClInclude Include="src\Stimpi\Scene\EntityManager.h">
-      <Filter>Stimpi\Scene</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Stimpi\Scene\ResourceManager.h">
       <Filter>Stimpi\Scene</Filter>
     </ClInclude>
     <ClInclude Include="src\Stimpi\Scene\Scene.h">
@@ -466,6 +466,9 @@
     <ClCompile Include="src\Stimpi\Core\Project.cpp">
       <Filter>Stimpi\Core</Filter>
     </ClCompile>
+    <ClCompile Include="src\Stimpi\Core\ProjectManager.cpp">
+      <Filter>Stimpi\Core</Filter>
+    </ClCompile>
     <ClCompile Include="src\Stimpi\Core\ProjectSerializer.cpp">
       <Filter>Stimpi\Core</Filter>
     </ClCompile>
@@ -593,9 +596,6 @@
       <Filter>Stimpi\Scene</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Scene\EntityManager.cpp">
-      <Filter>Stimpi\Scene</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Stimpi\Scene\ResourceManager.cpp">
       <Filter>Stimpi\Scene</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Scene\Scene.cpp">

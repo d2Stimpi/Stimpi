@@ -1,13 +1,15 @@
 #include "stpch.h"
 #include "Stimpi/Core/ProjectSerializer.h"
-#include "Stimpi/Scene/ResourceManager.h"
+
+#include "Stimpi/Log.h"
+#include "Stimpi/Utils/SystemUtils.h"
 
 #include <yaml-cpp/yaml.h>
 
 namespace Stimpi
 {
 
-	bool ProjectSerializer::Serialize(std::filesystem::path projectFilePath, ProjectConfig projectConfig)
+	bool ProjectSerializer::Serialize(const std::filesystem::path& projectFilePath, const ProjectConfig& projectConfig)
 	{
 		YAML::Emitter out;
 
@@ -20,7 +22,7 @@ namespace Stimpi
 				out << YAML::Key << "Name" << YAML::Value << projectConfig.m_Name;
 				out << YAML::Key << "StartingScene" << YAML::Value << projectConfig.m_StartingScene;
 				out << YAML::Key << "ProjectDir" << YAML::Value << projectConfig.m_ProjectDir.string();
-				out << YAML::Key << "AssetsSubDir" << YAML::Value << projectConfig.m_AssestsSubDir.string();
+				out << YAML::Key << "AssetsSubDir" << YAML::Value << projectConfig.m_AssetsSubDir.string();
 				out << YAML::Key << "ScriptsSubDir" << YAML::Value << projectConfig.m_ScriptsSubDir.string();
 
 				// Graphic config
@@ -64,89 +66,99 @@ namespace Stimpi
 		}
 		out << YAML::EndMap;
 
-		ResourceManager::Instance()->WriteToFile(projectFilePath.string(), out.c_str());
-		return true;
+		return FileSystem::WriteToFile(projectFilePath, out.c_str());
 	}
 
-	ProjectConfig ProjectSerializer::Deserialize(std::filesystem::path projectFilePath)
+	bool ProjectSerializer::Deserialize(const std::filesystem::path& projectFilePath, ProjectConfig& projectConfig)
 	{
-		YAML::Node loadData = YAML::LoadFile(projectFilePath.string());
-		YAML::Node node = loadData["Project"];
-
-		ProjectConfig projectConfig;
-
-		if (node["Name"])
+		try
 		{
-			projectConfig.m_Name = node["Name"].as<std::string>();
-		}
-		if (node["StartingScene"])
-		{
-			projectConfig.m_StartingScene = node["StartingScene"].as<std::string>();
-		}
-		if (node["ProjectDir"])
-		{
-			projectConfig.m_ProjectDir = node["ProjectDir"].as<std::string>();
-		}
-		if (node["AssetsSubDir"])
-		{
-			projectConfig.m_AssestsSubDir = node["AssetsSubDir"].as<std::string>();
-		}
-		if (node["ScriptsSubDir"])
-		{
-			projectConfig.m_ScriptsSubDir = node["ScriptsSubDir"].as<std::string>();
-		}
-
-		// Graphics config
-		if (node["Graphics"])
-		{
-			YAML::Node graphics = node["Graphics"];
-			if (graphics["RenderingOrderAxis"])
+			YAML::Node loadData = YAML::LoadFile(projectFilePath.string());
+			YAML::Node node = loadData["Project"];
+			if (!node)
 			{
-				projectConfig.m_GraphicsConfig.m_RenderingOrderAxis = StringToRenderingOrderAxis(graphics["RenderingOrderAxis"].as<std::string>());
+				ST_CORE_ERROR("{} is not a project file", projectFilePath.string());
+				return false;
 			}
-			else
-			{
-				projectConfig.m_GraphicsConfig.m_RenderingOrderAxis = RenderingOrderAxis::None;
-			}
-		}
 
-		// Physics config
-		if (node["Physics"])
-		{
-			YAML::Node physics = node["Physics"];
-			if (physics["GravityFoce"])
+			if (node["Name"])
 			{
-				YAML::Node gravity = physics["GravityFoce"];
-				projectConfig.m_PhysicsConfig.m_GravityForce = glm::vec2(gravity[0].as<float>(), gravity[1].as<float>());
+				projectConfig.m_Name = node["Name"].as<std::string>();
 			}
-		}
-
-		// SortingLayers config
-		if (node["SortingLayers"])
-		{
-			uint32_t layerIndex = 0;
-			YAML::Node sortingLayers = node["SortingLayers"];
-			for (YAML::const_iterator it = sortingLayers.begin(); it != sortingLayers.end(); it++)
+			if (node["StartingScene"])
 			{
-				YAML::Node layerNode = it->second;
-				std::shared_ptr<SortingLayer> newLayer;
-				
-				if (layerNode["Name"])
+				projectConfig.m_StartingScene = node["StartingScene"].as<std::string>();
+			}
+			if (node["ProjectDir"])
+			{
+				projectConfig.m_ProjectDir = node["ProjectDir"].as<std::string>();
+			}
+			if (node["AssetsSubDir"])
+			{
+				projectConfig.m_AssetsSubDir = node["AssetsSubDir"].as<std::string>();
+			}
+			if (node["ScriptsSubDir"])
+			{
+				projectConfig.m_ScriptsSubDir = node["ScriptsSubDir"].as<std::string>();
+			}
+
+			// Graphics config
+			if (node["Graphics"])
+			{
+				YAML::Node graphics = node["Graphics"];
+				if (graphics["RenderingOrderAxis"])
 				{
-					newLayer = std::make_shared<SortingLayer>(layerNode["Name"].as<std::string>(), layerIndex);
-					// Cache the "Default" layer value
-					if (newLayer->m_Name == Project::GetDefaultSortingLayerName())
-						projectConfig.m_DefaultLayerIndex = layerIndex;
-
-					layerIndex++;
+					projectConfig.m_GraphicsConfig.m_RenderingOrderAxis = StringToRenderingOrderAxis(graphics["RenderingOrderAxis"].as<std::string>());
 				}
+				else
+				{
+					projectConfig.m_GraphicsConfig.m_RenderingOrderAxis = RenderingOrderAxis::None;
+				}
+			}
 
-				if (newLayer)
-					projectConfig.m_SortingLayers.emplace_back(newLayer);
+			// Physics config
+			if (node["Physics"])
+			{
+				YAML::Node physics = node["Physics"];
+				if (physics["GravityFoce"])
+				{
+					YAML::Node gravity = physics["GravityFoce"];
+					projectConfig.m_PhysicsConfig.m_GravityForce = glm::vec2(gravity[0].as<float>(), gravity[1].as<float>());
+				}
+			}
+
+			// SortingLayers config
+			if (node["SortingLayers"])
+			{
+				uint32_t layerIndex = 0;
+				YAML::Node sortingLayers = node["SortingLayers"];
+				for (YAML::const_iterator it = sortingLayers.begin(); it != sortingLayers.end(); it++)
+				{
+					YAML::Node layerNode = it->second;
+					std::shared_ptr<SortingLayer> newLayer;
+				
+					if (layerNode["Name"])
+					{
+						newLayer = std::make_shared<SortingLayer>(layerNode["Name"].as<std::string>(), layerIndex);
+						// Cache the "Default" layer value
+						if (newLayer->m_Name == Project::GetDefaultSortingLayerName())
+							projectConfig.m_DefaultLayerIndex = layerIndex;
+
+						layerIndex++;
+					}
+
+					if (newLayer)
+						projectConfig.m_SortingLayers.emplace_back(newLayer);
+				}
 			}
 		}
+		catch (const YAML::Exception& e)
+		{
+			ST_CORE_ERROR("Failed to read project file {}: {}", projectFilePath.string(), e.what());
+			return false;
+		}
 
-		return projectConfig;
+		return true;
 	}
 
 }

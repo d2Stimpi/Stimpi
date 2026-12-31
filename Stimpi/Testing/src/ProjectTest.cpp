@@ -1,0 +1,165 @@
+#include "ProjectTest.h"
+
+#include "Stimpi/Core/ProjectManager.h"
+#include "Stimpi/Graphics/ShaderRegistry.h"
+#include "Stimpi/Utils/SystemUtils.h"
+#include "Stimpi/Utils/YamlUtils.h"
+
+#include <fstream>
+
+using namespace Stimpi;
+
+namespace StimpiTest
+{
+	static const FilePath s_ShaderPath = "shaders/project_test.shader";
+
+	void ProjectTest::SetUp()
+	{
+		m_TestDir = std::filesystem::temp_directory_path() / "StimpiProjectTest";
+		std::filesystem::remove_all(m_TestDir);
+		std::filesystem::create_directories(m_TestDir);
+	}
+
+	void ProjectTest::TearDown()
+	{
+		std::filesystem::remove_all(m_TestDir);
+	}
+
+	std::filesystem::path ProjectTest::CreateProject(const std::string& name)
+	{
+		auto dir = m_TestDir / name;
+		std::filesystem::create_directories(dir / "assets");
+		std::filesystem::create_directories(dir / "resources");
+
+		auto projectFile = dir / (name + ".d2sproj");
+		WriteFile(projectFile,
+			"Project:\n"
+			"  Name: " + name + "\n"
+			"  StartingScene: Start.d2s\n"
+			"  AssetsSubDir: assets\n"
+			"  ScriptsSubDir: resources/scripts\n"
+			"  SortingLayers:\n"
+			"    Layer:\n"
+			"      Name: Background\n"
+			"    Layer:\n"
+			"      Name: Default\n");
+		WriteFile(dir / "resources" / (name + "_Registry.d2ar"),
+			"AssetRegistry:\n"
+			"  Asset:\n"
+			"    Handle: 1234567\n"
+			"    Metadata:\n"
+			"      AssetType: SHADER\n"
+			"      FilePath: " + s_ShaderPath.string() + "\n");
+		return projectFile;
+	}
+
+	void ProjectTest::WriteFile(const std::filesystem::path& path, const std::string& content)
+	{
+		std::ofstream(path) << content;
+	}
+
+	TEST_F(ProjectTest, Load)
+	{
+		auto project = Project::Load(CreateProject("First"));
+		ASSERT_NE(project, nullptr);
+
+		EXPECT_EQ(project->GetConfig().m_Name, "First");
+		EXPECT_EQ(project->GetProjectDir(), m_TestDir / "First");
+		EXPECT_EQ(project->GetAssetsDir(), m_TestDir / "First" / "assets");
+		EXPECT_EQ(project->GetStartingScenePath(), m_TestDir / "First" / "assets" / "scenes" / "Start.d2s");
+		EXPECT_EQ(project->GetSortingLayers().size(), 2);
+		EXPECT_EQ(project->GetDefaultSortingLayerIndex(), 1);
+		EXPECT_EQ(project->GetEditorAssetManager()->GetAssetRegistry().size(), 1);
+		EXPECT_TRUE(project->GetEditorAssetManager()->IsAssetRegistered(s_ShaderPath));
+	}
+
+	TEST_F(ProjectTest, LoadWithoutRegistry)
+	{
+		auto projectFile = CreateProject("First");
+		std::filesystem::remove(m_TestDir / "First" / "resources" / "First_Registry.d2ar");
+
+		auto project = Project::Load(projectFile);
+		ASSERT_NE(project, nullptr);
+		EXPECT_TRUE(project->GetEditorAssetManager()->GetAssetRegistry().empty());
+	}
+
+	TEST_F(ProjectTest, LoadFailure)
+	{
+		EXPECT_EQ(Project::Load(m_TestDir / "Missing.d2sproj"), nullptr);
+
+		auto projectFile = CreateProject("Broken");
+		WriteFile(projectFile, "Scene:\n  Name: Broken\n");
+		EXPECT_EQ(Project::Load(projectFile), nullptr);
+		WriteFile(projectFile, "Project: {Name: [");
+		EXPECT_EQ(Project::Load(projectFile), nullptr);
+
+		projectFile = CreateProject("BrokenRegistry");
+		WriteFile(m_TestDir / "BrokenRegistry" / "resources" / "BrokenRegistry_Registry.d2ar", "AssetRegistry: {Asset: [");
+		EXPECT_EQ(Project::Load(projectFile), nullptr);
+
+		projectFile = CreateProject("NoAssets");
+		std::filesystem::remove_all(m_TestDir / "NoAssets" / "assets");
+		EXPECT_EQ(Project::Load(projectFile), nullptr);
+	}
+
+	TEST_F(ProjectTest, ProjectsAreIndependent)
+	{
+		auto activeProject = ProjectManager::GetActiveProject();
+		auto shaderNames = ShaderRegistry::GetShaderNames();
+
+		auto first = Project::Load(CreateProject("First"));
+		auto second = Project::Load(CreateProject("Second"));
+		ASSERT_NE(first, nullptr);
+		ASSERT_NE(second, nullptr);
+
+		first->GetEditorAssetManager()->RegisterAsset({ AssetType::TEXTURE, "textures/first.png" });
+		first->GetPhysicsConfig().m_GravityForce = { 1.0f, 2.0f };
+
+		EXPECT_EQ(first->GetEditorAssetManager()->GetAssetRegistry().size(), 2);
+		EXPECT_EQ(second->GetEditorAssetManager()->GetAssetRegistry().size(), 1);
+		EXPECT_NE(second->GetPhysicsConfig().m_GravityForce, first->GetPhysicsConfig().m_GravityForce);
+
+		// Loading doesn't affect the active project
+		EXPECT_EQ(ProjectManager::GetActiveProject(), activeProject);
+		EXPECT_EQ(ShaderRegistry::GetShaderNames(), shaderNames);
+		EXPECT_FALSE(activeProject->GetEditorAssetManager()->IsAssetRegistered(s_ShaderPath));
+	}
+
+	TEST_F(ProjectTest, OpenWhileAnotherIsActive)
+	{
+		auto activeProject = ProjectManager::GetActiveProject();
+		ASSERT_NE(activeProject, nullptr);
+
+		EXPECT_FALSE(ProjectManager::OpenProject(CreateProject("First")));
+		EXPECT_EQ(ProjectManager::GetActiveProject(), activeProject);
+	}
+
+	TEST_F(ProjectTest, SaveAndLoad)
+	{
+		auto projectFile = CreateProject("First");
+		auto project = Project::Load(projectFile);
+		ASSERT_NE(project, nullptr);
+
+		project->GetPhysicsConfig().m_GravityForce = { 1.0f, -9.5f };
+		ASSERT_TRUE(project->Save(projectFile));
+
+		auto loaded = Project::Load(projectFile);
+		ASSERT_NE(loaded, nullptr);
+		EXPECT_EQ(loaded->GetConfig().m_Name, "First");
+		EXPECT_EQ(loaded->GetProjectDir(), project->GetProjectDir());
+		EXPECT_EQ(loaded->GetPhysicsConfig().m_GravityForce, glm::vec2(1.0f, -9.5f));
+		EXPECT_EQ(loaded->GetSortingLayers().size(), 2);
+	}
+
+	TEST_F(ProjectTest, WriteToFile)
+	{
+		EXPECT_TRUE(FileSystem::WriteToFile(m_TestDir / "a.yaml", "Value: 1"));
+		EXPECT_TRUE(FileSystem::WriteToFile(m_TestDir / "b.yaml", "Value: 2"));
+		EXPECT_FALSE(FileSystem::WriteToFile(m_TestDir / "missing_folder" / "a.yaml", "Value: 1"));
+
+		EXPECT_FALSE(YamlUtils::CompareFiles(m_TestDir / "a.yaml", m_TestDir / "b.yaml"));
+		// Replaces the old content
+		EXPECT_TRUE(YamlUtils::WriteToFile(m_TestDir / "b.yaml", YAML::Load("Value: 1")));
+		EXPECT_TRUE(YamlUtils::CompareFiles(m_TestDir / "a.yaml", m_TestDir / "b.yaml"));
+	}
+}
