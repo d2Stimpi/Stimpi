@@ -224,7 +224,7 @@ namespace Stimpi
 
         /* Scripting */
         [MethodImplAttribute(MethodImplOptions.InternalCall)]
-        public extern static object GetScriptInstace(uint entityID);
+        public extern static object GetScriptInstance(uint entityID);
         [MethodImplAttribute(MethodImplOptions.InternalCall)]
         public extern static object CreateScriptInstance(string name);
     }

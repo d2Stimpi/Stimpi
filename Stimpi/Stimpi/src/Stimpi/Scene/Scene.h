@@ -111,7 +111,7 @@ namespace Stimpi
 		// Scripting
 		void InitializeScripts();
 		void UpdateScripts(Timestep ts);
-		void DeinitializeScritps();
+		void DeinitializeScripts();
 
 		// Physics
 		void InitializePhysics();

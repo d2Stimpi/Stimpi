@@ -17,7 +17,7 @@ git submodule update --init --recursive        # Box2D, yaml-cpp, spdlog, google
 
 - The configurations are `Debug`, `Release` and `Dist`. The `.vcxproj` files are generated, so change project settings in the `premake5.lua` files (the root one, each subproject's own, and `Dependancies.lua`), then regenerate.
 - The C# projects need NuGet restore (`/t:Restore`, or VS does it automatically) because `Stimpi-ScriptCore` uses Roslyn packages.
-- C++ output goes to `bin/<Config>-windows-x86_64/<Project>/`. `Stimpi.dll` is built as a shared library and post-build-copied next to every executable (Editor, Runtime, Application, Testing), along with `SDL2.dll` and `yaml-cppd.dll`.
+- C++ output goes to `bin/<Config>-<Platform>-x86_64/<Project>/` (for example `bin/Debug-x64-x86_64/Editor/`). `Stimpi.dll` is built as a shared library and post-build-copied next to every executable (Editor, Runtime, Application, Testing), along with `SDL2.dll` and `yaml-cppd.dll`.
 - The C# assemblies build to `resources/scripts/`. `Demo-Script.dll` is also copied to `assets/scripts/`. These DLLs are committed to git.
 
 ## Run and test
@@ -26,7 +26,7 @@ git submodule update --init --recursive        # Box2D, yaml-cpp, spdlog, google
 - `Editor` is the start project. `Runtime` is the standalone game player. `Application` is an older OpenGL test sandbox.
 - Tests use GoogleTest in the `Testing` project and run against the real engine: `Testing/src/main.cpp` opens an SDL window and GL context, loads `Sandbox.d2sproj` and creates the `ScriptRuntime` before `RUN_ALL_TESTS()`. Run from `Stimpi/Testing/`:
   ```powershell
-  ..\bin\Debug-windows-x86_64\Testing\Testing.exe --gtest_filter=CmdStackTest.*
+  ..\bin\Debug-x64-x86_64\Testing\Testing.exe --gtest_filter=CmdStackTest.*
   ```
 
 ## Architecture

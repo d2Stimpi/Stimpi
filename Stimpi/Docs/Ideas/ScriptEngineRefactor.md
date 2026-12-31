@@ -271,7 +271,7 @@ All steps are done on the branch `ScriptingRefactor`. Decided for step 10: C# st
 - The list of deferred entity references in `ScriptSerializer.cpp` is still static. It is only used while a scene loads, and empty after that.
 - `AppDomain` is a small class of its own, used by `ScriptDomain` and by the temporary domain of `ScriptCatalog`.
 - Asset DLLs can use types of core and client, but not of each other. No asset DLL does this today.
-- Renaming the misspelled functions (`RegisterFucntions`, `ScriptSeriaizer`, ...) is not done.
+- The misspelled functions (`RegisterFucntions`, `ScriptSeriaizer`, ...) were renamed after the refactor. This document uses the old names.
 
 ### Preparation
 

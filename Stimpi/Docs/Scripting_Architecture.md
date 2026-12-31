@@ -184,8 +184,8 @@ ScriptRuntime::ScriptRuntime()
 	m_AssetScriptsPath = NormalizePath(ResourceManager::GetAssetsPath() / "scripts");
 
 	StartMono();
-	ScriptGlue::RegisterFucntions();	// Once, Mono keeps them for every app domain
-	ScriptSeriaizer::RegisterSirializableTypes();
+	ScriptGlue::RegisterFunctions();	// Once, Mono keeps them for every app domain
+	ScriptSerializer::RegisterSerializableTypes();
 	BuildCatalog();
 	AddFileWatchers();
 }
@@ -677,7 +677,7 @@ ScriptComponent:
 ```cpp
 // SceneSerializer.cpp
 // Script fields can reference entities that appear later in the file
-DefferedEntityReferencesScope defferedReferences;
+DeferredEntityReferencesScope deferredReferences;
 ```
 
 Older scene files store the handle as `ID`. They can still be loaded, and are saved with the UUID.
@@ -856,7 +856,6 @@ Reload tests are skipped in `x64-NoDomain`.
 - **Internal call signatures are not checked** against their C# declarations.
 - **Asset DLLs can't use each other's types.**
 - **Any playing scene delays the reload** of all scenes.
-- **Some names are misspelled**, such as `ScriptSeriaizer`, `RegisterFucntions` and `GetScriptInstace`. Search for them as written here.
 
 ## 16. Reference
 

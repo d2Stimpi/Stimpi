@@ -107,7 +107,7 @@ namespace Stimpi
 
         public T As<T>() where T : Entity, new()
         {
-            object instance = InternalCalls.GetScriptInstace(ID);
+            object instance = InternalCalls.GetScriptInstance(ID);
             if (instance is T)
                 return instance as T;
 

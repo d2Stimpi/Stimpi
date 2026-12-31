@@ -46,8 +46,8 @@ namespace Stimpi
 		m_AssetScriptsPath = NormalizePath(ResourceManager::GetAssetsPath() / "scripts");
 
 		StartMono();
-		ScriptGlue::RegisterFucntions();	// Once, Mono keeps them for every app domain
-		ScriptSeriaizer::RegisterSirializableTypes();
+		ScriptGlue::RegisterFunctions();	// Once, Mono keeps them for every app domain
+		ScriptSerializer::RegisterSerializableTypes();
 		BuildCatalog();
 		AddFileWatchers();
 	}

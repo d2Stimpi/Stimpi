@@ -8,7 +8,7 @@ namespace Stimpi
 	{
 	public:
 		// Internal calls, once per process
-		static void RegisterFucntions();
+		static void RegisterFunctions();
 		// Component types that C# can use, they are different in each domain
 		static void RegisterComponents(MonoImage* coreImage, ComponentTypeMap& componentTypes);
 	};

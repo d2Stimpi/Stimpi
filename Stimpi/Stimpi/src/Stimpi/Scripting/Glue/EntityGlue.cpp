@@ -187,7 +187,7 @@ namespace Stimpi
 		return entity;
 	}
 
-	static MonoObject* GetScriptInstace(uint32_t entityID)
+	static MonoObject* GetScriptInstance(uint32_t entityID)
 	{
 		auto scene = ScriptScope::GetScene();
 		ST_CORE_ASSERT(!scene);
@@ -239,7 +239,7 @@ namespace Stimpi
 		ST_ADD_INTERNAL_CALL(Entity_IsValidEntityID);
 		ST_ADD_INTERNAL_CALL(Entity_Instantiate);
 		ST_ADD_INTERNAL_CALL(Entity_InstantiatePrefab);
-		ST_ADD_INTERNAL_CALL(GetScriptInstace);
+		ST_ADD_INTERNAL_CALL(GetScriptInstance);
 		ST_ADD_INTERNAL_CALL(CreateScriptInstance);
 
 		ST_ADD_INTERNAL_CALL(TagComponent_GetString);

@@ -622,7 +622,7 @@ namespace Stimpi
 		ST_PROFILE_FUNCTION();
 
 		if (m_EnableScripting)
-			DeinitializeScritps();
+			DeinitializeScripts();
 
 		DeinitializePhysics();
 
@@ -762,7 +762,7 @@ namespace Stimpi
 		m_Scripts->OnUpdate(ts);
 	}
 
-	void Scene::DeinitializeScritps()
+	void Scene::DeinitializeScripts()
 	{
 		ST_PROFILE_FUNCTION();
 

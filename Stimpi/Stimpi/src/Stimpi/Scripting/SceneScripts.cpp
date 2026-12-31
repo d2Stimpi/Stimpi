@@ -49,7 +49,7 @@ namespace Stimpi
 		m_UpdateListChanged = true;
 
 		if (component.m_SavedFields)
-			ScriptSeriaizer::DeserializeFields(*component.m_SavedFields, *instance);
+			ScriptSerializer::DeserializeFields(*component.m_SavedFields, *instance);
 
 		if (m_Playing)
 			instance->InvokeOnCreate();
@@ -127,7 +127,7 @@ namespace Stimpi
 	{
 		ScriptScope scope(m_Scene);
 		if (auto instance = GetInstance(entity))
-			entity.GetComponent<ScriptComponent>().m_SavedFields = ScriptSeriaizer::SerializeFields(*instance);
+			entity.GetComponent<ScriptComponent>().m_SavedFields = ScriptSerializer::SerializeFields(*instance);
 	}
 
 	void SceneScripts::Reload()

@@ -96,13 +96,13 @@ namespace Stimpi
 		entityObj->SetFieldValue("ID", &handle);
 	}
 
-	void ScriptSeriaizer::BeginDeferredEntityReferences()
+	void ScriptSerializer::BeginDeferredEntityReferences()
 	{
 		s_PendingEntityReferences.clear();
 		s_DeferEntityReferences = true;
 	}
 
-	void ScriptSeriaizer::ResolveDeferredEntityReferences()
+	void ScriptSerializer::ResolveDeferredEntityReferences()
 	{
 		for (auto& pending : s_PendingEntityReferences)
 		{
@@ -127,7 +127,7 @@ namespace Stimpi
 			out << YAML::Key << "Field";
 			out << YAML::BeginMap;
 			{
-				out << YAML::Key << "Type" << ScriptSeriaizer::FieldTypeToString(field->GetType());
+				out << YAML::Key << "Type" << ScriptSerializer::FieldTypeToString(field->GetType());
 				out << YAML::Key << "FieldTypeName" << field->GetFieldTypeName();
 				out << YAML::Key << "Name" << field->GetName();
 				out << YAML::Key << "FieldData";
@@ -170,7 +170,7 @@ namespace Stimpi
 			out << YAML::Key << "Field";
 			out << YAML::BeginMap;
 			{
-				out << YAML::Key << "Type" << ScriptSeriaizer::FieldTypeToString(field->GetType());
+				out << YAML::Key << "Type" << ScriptSerializer::FieldTypeToString(field->GetType());
 				out << YAML::Key << "FieldTypeName" << field->GetFieldTypeName();
 				out << YAML::Key << "Name" << field->GetName();
 				out << YAML::Key << "FieldData";
@@ -212,7 +212,7 @@ namespace Stimpi
 		property->SetData(compObj.get(), entityObj.get());
 	}
 
-	/* ======== ScriptSeriaizer generic functions ======== */
+	/* ======== ScriptSerializer generic functions ======== */
 
 	static void CallSerializeByTypeFunction(YAML::Emitter& out, Scene* scene, ScriptObject* ownerObj, ScriptField* field)
 	{
@@ -248,7 +248,7 @@ namespace Stimpi
 		}
 	}
 
-	void ScriptSeriaizer::RegisterSirializableTypes()
+	void ScriptSerializer::RegisterSerializableTypes()
 	{
 		ST_REGISTER_FIELD_TYPE_SERIALIZE(s_EntityType, EntitySerialize);
 		ST_REGISTER_FIELD_TYPE_SERIALIZE(s_ComponentType, ComponentSerialize);
@@ -256,17 +256,17 @@ namespace Stimpi
 		ST_REGISTER_FIELD_TYPE_DESERIALIZE(s_ComponentType, ComponentDeserialize);
 	}
 
-	void ScriptSeriaizer::SerializeScriptField(YAML::Emitter& out, Scene* scene, ScriptObject* ownerObj, ScriptField* field)
+	void ScriptSerializer::SerializeScriptField(YAML::Emitter& out, Scene* scene, ScriptObject* ownerObj, ScriptField* field)
 	{
 		CallSerializeByTypeFunction(out, scene, ownerObj, field);
 	}
 
-	void ScriptSeriaizer::DeserializeScriptField(const YAML::Node& node, Scene* scene, ScriptObject* ownerObj, ScriptField* field)
+	void ScriptSerializer::DeserializeScriptField(const YAML::Node& node, Scene* scene, ScriptObject* ownerObj, ScriptField* field)
 	{
 		CallDeserializeByTypeFunction(node, scene, ownerObj, field);
 	}
 
-	std::shared_ptr<const YAML::Node> ScriptSeriaizer::SerializeFields(ScriptInstance& instance)
+	std::shared_ptr<const YAML::Node> ScriptSerializer::SerializeFields(ScriptInstance& instance)
 	{
 		Scene* scene = instance.GetEntity().GetScene();
 
@@ -279,7 +279,7 @@ namespace Stimpi
 		return std::make_shared<const YAML::Node>(YAML::Load(out.c_str()));
 	}
 
-	void ScriptSeriaizer::DeserializeFields(const YAML::Node& fields, ScriptInstance& instance)
+	void ScriptSerializer::DeserializeFields(const YAML::Node& fields, ScriptInstance& instance)
 	{
 		Scene* scene = instance.GetEntity().GetScene();
 
@@ -299,7 +299,7 @@ namespace Stimpi
 		}
 	}
 
-	std::string ScriptSeriaizer::FieldTypeToString(FieldType type)
+	std::string ScriptSerializer::FieldTypeToString(FieldType type)
 	{
 		switch (type)
 		{
@@ -314,7 +314,7 @@ namespace Stimpi
 		return "UNKNOWN";
 	}
 
-	Stimpi::FieldType ScriptSeriaizer::StringToFieldType(std::string type)
+	Stimpi::FieldType ScriptSerializer::StringToFieldType(std::string type)
 	{
 		if (type == "FIELD_TYPE_FLOAT")		return FieldType::FIELD_TYPE_FLOAT;
 		if (type == "FIELD_TYPE_INT")		return FieldType::FIELD_TYPE_INT;

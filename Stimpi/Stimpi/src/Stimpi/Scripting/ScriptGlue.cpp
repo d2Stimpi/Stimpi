@@ -5,7 +5,7 @@
 
 namespace Stimpi
 {
-	void ScriptGlue::RegisterFucntions()
+	void ScriptGlue::RegisterFunctions()
 	{
 		RegisterEntityGlue();
 		RegisterRenderingGlue();

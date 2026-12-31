@@ -190,7 +190,7 @@ namespace Demo
             if (/*tag == "Immovable_1" || */tag == "Player" || tag == "Demo.Projectile")
                 collide = false;
             
-            var obj = InternalCalls.GetScriptInstace(other);
+            var obj = InternalCalls.GetScriptInstance(other);
             if (obj != null)
             {
                 var type = obj.GetType();

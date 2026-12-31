@@ -8,10 +8,10 @@
 
 namespace Stimpi
 {
-	class ST_API ScriptSeriaizer
+	class ST_API ScriptSerializer
 	{
 	public:
-		static void RegisterSirializableTypes();
+		static void RegisterSerializableTypes();
 
 		// scene: the scene that owns the script instance. Entity references are saved as the
 		// target's UUIDComponent value and resolved back to a handle in this scene on load.
@@ -34,15 +34,15 @@ namespace Stimpi
 
 	// TODO: Track potential scene load fails. Handle what the destructor does when the load fails. 
 	// Currently this is harmless, because it only sets IDs on objects that still exist and warns about the rest.
-	class ST_API DefferedEntityReferencesScope
+	class ST_API DeferredEntityReferencesScope
 	{
 	public:
-		DefferedEntityReferencesScope() { ScriptSeriaizer::BeginDeferredEntityReferences(); }
-		~DefferedEntityReferencesScope() { ScriptSeriaizer::ResolveDeferredEntityReferences(); }
+		DeferredEntityReferencesScope() { ScriptSerializer::BeginDeferredEntityReferences(); }
+		~DeferredEntityReferencesScope() { ScriptSerializer::ResolveDeferredEntityReferences(); }
 
-		DefferedEntityReferencesScope(const DefferedEntityReferencesScope&) = delete;
-		DefferedEntityReferencesScope& operator=(const DefferedEntityReferencesScope&) = delete;
-		DefferedEntityReferencesScope(DefferedEntityReferencesScope&&) = delete;
-		DefferedEntityReferencesScope& operator=(DefferedEntityReferencesScope&&) = delete;
+		DeferredEntityReferencesScope(const DeferredEntityReferencesScope&) = delete;
+		DeferredEntityReferencesScope& operator=(const DeferredEntityReferencesScope&) = delete;
+		DeferredEntityReferencesScope(DeferredEntityReferencesScope&&) = delete;
+		DeferredEntityReferencesScope& operator=(DeferredEntityReferencesScope&&) = delete;
 	};
 }
