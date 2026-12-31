@@ -18,7 +18,6 @@ namespace Stimpi
 
 		std::string m_StartingScene = "Unnamed.d2s";
 
-		std::filesystem::path m_ProjectDir;
 		std::filesystem::path m_AssetsSubDir;
 		std::filesystem::path m_ScriptsSubDir;
 
@@ -50,11 +49,13 @@ namespace Stimpi
 
 		// Only reads files, the active project is not affected. Returns nullptr on failure
 		static std::shared_ptr<Project> Load(const std::filesystem::path& projectFilePath);
-		bool Save(const std::filesystem::path& projectFilePath);
+		// Saves to the file it was loaded from
+		bool Save();
 
 		const ProjectConfig& GetConfig() const { return m_Config; }
 
-		std::filesystem::path GetProjectDir() const { return m_Config.m_ProjectDir; }
+		// The folder of the project file, so a project can be moved
+		std::filesystem::path GetProjectDir() const { return m_FilePath.parent_path(); }
 		std::filesystem::path GetAssetsDir() const { return GetProjectDir() / m_Config.m_AssetsSubDir; }
 		std::filesystem::path GetScriptsDir() const { return GetProjectDir() / m_Config.m_ScriptsSubDir; }
 		std::filesystem::path GetResourcesDir() const { return GetProjectDir() / "resources"; }
@@ -82,6 +83,7 @@ namespace Stimpi
 		Project();
 
 	private:
+		std::filesystem::path m_FilePath;	// absolute
 		ProjectConfig m_Config;
 
 		std::shared_ptr<AssetManagerBase> m_AssetManager;

@@ -21,7 +21,6 @@ namespace Stimpi
 			{
 				out << YAML::Key << "Name" << YAML::Value << projectConfig.m_Name;
 				out << YAML::Key << "StartingScene" << YAML::Value << projectConfig.m_StartingScene;
-				out << YAML::Key << "ProjectDir" << YAML::Value << projectConfig.m_ProjectDir.string();
 				out << YAML::Key << "AssetsSubDir" << YAML::Value << projectConfig.m_AssetsSubDir.string();
 				out << YAML::Key << "ScriptsSubDir" << YAML::Value << projectConfig.m_ScriptsSubDir.string();
 
@@ -88,10 +87,6 @@ namespace Stimpi
 			if (node["StartingScene"])
 			{
 				projectConfig.m_StartingScene = node["StartingScene"].as<std::string>();
-			}
-			if (node["ProjectDir"])
-			{
-				projectConfig.m_ProjectDir = node["ProjectDir"].as<std::string>();
 			}
 			if (node["AssetsSubDir"])
 			{

@@ -22,7 +22,7 @@ git submodule update --init --recursive        # Box2D, yaml-cpp, spdlog, google
 
 ## Run and test
 
-- **Working directory matters.** The executables load the project with the relative path `../Sandbox.d2sproj` (`ResourceManager::LoadDefaultProject`) and Mono with `../mono/lib/mono/4.5`. They must run with a project folder such as `Stimpi/Editor/` as the working directory, which is the VS debugger default. Running them from `bin/` will fail.
+- **Working directory matters.** The executables load the project with the relative path `../Sandbox.d2sproj` (in each `CreateApplication`) and Mono with `../mono/lib/mono/4.5`. They must run with a project folder such as `Stimpi/Editor/` as the working directory, which is the VS debugger default. Running them from `bin/` will fail.
 - `Editor` is the start project. `Runtime` is the standalone game player. `Application` is an older OpenGL test sandbox.
 - Tests use GoogleTest in the `Testing` project and run against the real engine: `Testing/src/main.cpp` opens an SDL window and GL context, loads `Sandbox.d2sproj` and creates the `ScriptRuntime` before `RUN_ALL_TESTS()`. Run from `Stimpi/Testing/`:
   ```powershell
@@ -33,9 +33,9 @@ git submodule update --init --recursive        # Box2D, yaml-cpp, spdlog, google
 
 **Projects.** `Stimpi` (engine DLL, exported with `ST_API` / `STIMPI_BUILD_DLL`, precompiled header `stpch.h`), `Editor`, `Runtime`, `Application`, `Testing`, `ImGUI`, `GLAD`, and the C# projects `Stimpi-ScriptCore` (the scripting API), `Sandbox-Script` and `Demo-Script` (game scripts, both asset script assemblies).
 
-**Startup.** The client defines `Stimpi::CreateApplication()`, and `Core/EntryPoint.h` supplies `main`. The client then pushes a `Layer` (`EditorLayer`, `RuntimeLayer`) onto the `Application`'s `LayerStack`. Calling `SET_EDITOR_RUNTIME_MODE` before loading the project switches `Project` to `AssetManagerEditor`; otherwise it uses `AssetManagerRuntime` (`Core/Project.cpp`).
+**Startup.** The client defines `Stimpi::CreateApplication()`, and `Core/EntryPoint.h` supplies `main`. The client then pushes a `Layer` (`EditorLayer`, `RuntimeLayer`) onto the `Application`'s `LayerStack`. Calling `SET_EDITOR_RUNTIME_MODE` before opening the project switches `Project` to `AssetManagerEditor`; otherwise it uses `AssetManagerRuntime` (`Core/Project.cpp`).
 
-**Project and assets.** A `.d2sproj` YAML file (`Sandbox.d2sproj`) defines the asset and script directories, the starting scene, sorting layers and physics settings. Assets are referenced by `AssetHandle` (UUID) through `AssetManager::GetAsset<T>()`. Each asset type has an `*Importer` (texture, shader, scene, prefab, animation) and an `*AssetBuilder`. Scenes (`.d2s`), prefabs (`.fab`), animations and projects are all YAML, serialized via `Utils/Serializer` and `YamlCustomTypes`.
+**Project and assets.** `ProjectManager::GetActiveProject()` returns the open `Project`: its settings, folders and asset manager. Only one can be open, switching isn't supported yet. A `.d2sproj` YAML file (`Sandbox.d2sproj`) defines the asset and script directories, the starting scene, sorting layers and physics settings. Assets are referenced by `AssetHandle` (UUID) through `AssetManager::GetAsset<T>()`. Each asset type has an `*Importer` (texture, shader, scene, prefab, animation) and an `*AssetBuilder`. Scenes (`.d2s`), prefabs (`.fab`), animations and projects are all YAML, serialized via `Utils/Serializer` and `YamlCustomTypes`.
 
 **Scene / ECS.** `Scene` wraps an EnTT registry. `Entity` is a handle into it, and components live in `Scene/Component.h`. Prefabs (`Asset/Prefab*`) are a work in progress (see `PrefabRefactorTodo.docx`). Editor actions go through the undo/redo `Cmd/CommandStack`.
 

@@ -25,16 +25,10 @@ namespace Stimpi
 	std::shared_ptr<Project> Project::Load(const std::filesystem::path& projectFilePath)
 	{
 		std::shared_ptr<Project> project(new Project());
+		project->m_FilePath = std::filesystem::absolute(projectFilePath).lexically_normal();
 
 		if (!ProjectSerializer::Deserialize(projectFilePath, project->m_Config))
 			return nullptr;
-
-		// The saved ProjectDir is absolute. If it doesn't exist here (web build, another PC), use the project file's own folder
-		if (!std::filesystem::exists(project->m_Config.m_ProjectDir))
-		{
-			project->m_Config.m_ProjectDir = std::filesystem::absolute(projectFilePath).lexically_normal().parent_path();
-			ST_CORE_INFO("ProjectDir not found, using {}", project->m_Config.m_ProjectDir.string());
-		}
 
 		if (!std::filesystem::exists(project->GetAssetsDir()))
 		{
@@ -54,9 +48,9 @@ namespace Stimpi
 		return project;
 	}
 
-	bool Project::Save(const std::filesystem::path& projectFilePath)
+	bool Project::Save()
 	{
-		if (!ProjectSerializer::Serialize(projectFilePath, m_Config))
+		if (!ProjectSerializer::Serialize(m_FilePath, m_Config))
 			return false;
 
 		// Saving AssetRegistry only makes sense in Editor mode

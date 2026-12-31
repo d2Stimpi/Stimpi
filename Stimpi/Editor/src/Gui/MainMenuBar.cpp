@@ -115,16 +115,12 @@ namespace Stimpi
 						}
 					}
 
-					if (ImGui::MenuItem("Project...##FileSave"))
+					if (ImGui::MenuItem("Project##FileSave"))
 					{
-						std::string projectFilePath = FileDialogs::SaveFile("d2S Project (*.d2sproj)\0*.d2sproj\0");
-						if (!projectFilePath.empty())
-						{
-							ProjectManager::GetActiveProject()->Save(projectFilePath);
-							// Save NodeGraph registry in assets folder
-							auto registryPath = ProjectManager::GetActiveProject()->GetGraphsRegistryPath();
-							NGraphRegistry::SerializeGraphRegistry(registryPath);
-						}
+						ProjectManager::GetActiveProject()->Save();
+						// Save NodeGraph registry in assets folder
+						auto registryPath = ProjectManager::GetActiveProject()->GetGraphsRegistryPath();
+						NGraphRegistry::SerializeGraphRegistry(registryPath);
 					}
 
 					ImGui::EndMenu();

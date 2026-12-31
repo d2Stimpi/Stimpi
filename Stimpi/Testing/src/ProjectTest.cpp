@@ -73,6 +73,26 @@ namespace StimpiTest
 		EXPECT_TRUE(project->GetEditorAssetManager()->IsAssetRegistered(s_ShaderPath));
 	}
 
+	TEST_F(ProjectTest, MovedProject)
+	{
+		auto projectFile = CreateProject("First");
+		// Written by older versions, and still exists
+		WriteFile(projectFile, "Project:\n  Name: First\n  ProjectDir: " + m_TestDir.generic_string() + "/First\n  AssetsSubDir: assets\n");
+		std::filesystem::copy(m_TestDir / "First", m_TestDir / "Copy", std::filesystem::copy_options::recursive);
+
+		auto project = Project::Load(m_TestDir / "Copy" / "First.d2sproj");
+		ASSERT_NE(project, nullptr);
+		EXPECT_EQ(project->GetProjectDir(), m_TestDir / "Copy");
+
+		// Relative path, with another working directory after loading
+		auto workingDir = std::filesystem::current_path();
+		std::filesystem::current_path(m_TestDir / "Copy" / "assets");
+		project = Project::Load("../First.d2sproj");
+		std::filesystem::current_path(workingDir);
+		ASSERT_NE(project, nullptr);
+		EXPECT_EQ(project->GetProjectDir(), m_TestDir / "Copy");
+	}
+
 	TEST_F(ProjectTest, LoadWithoutRegistry)
 	{
 		auto projectFile = CreateProject("First");
@@ -141,7 +161,7 @@ namespace StimpiTest
 		ASSERT_NE(project, nullptr);
 
 		project->GetPhysicsConfig().m_GravityForce = { 1.0f, -9.5f };
-		ASSERT_TRUE(project->Save(projectFile));
+		ASSERT_TRUE(project->Save());
 
 		auto loaded = Project::Load(projectFile);
 		ASSERT_NE(loaded, nullptr);

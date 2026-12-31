@@ -180,8 +180,8 @@ ScriptRuntime::ScriptRuntime()
 {
 	s_Runtime = this;
 
-	m_CorePath = NormalizePath(ResourceManager::GetScriptsPath() / s_CoreAssemblyName);
-	m_AssetScriptsPath = NormalizePath(ResourceManager::GetAssetsPath() / "scripts");
+	m_CorePath = NormalizePath(ProjectManager::GetActiveProject()->GetScriptsDir() / s_CoreAssemblyName);
+	m_AssetScriptsPath = NormalizePath(ProjectManager::GetActiveProject()->GetAssetsDir() / "scripts");
 
 	StartMono();
 	ScriptGlue::RegisterFunctions();	// Once, Mono keeps them for every app domain
