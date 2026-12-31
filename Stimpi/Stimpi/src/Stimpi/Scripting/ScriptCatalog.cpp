@@ -10,29 +10,23 @@
 
 namespace Stimpi
 {
-	bool ScriptCatalog::Build(const std::filesystem::path& corePath, const std::filesystem::path& clientPath, const std::vector<std::filesystem::path>& otherPaths)
+	bool ScriptCatalog::Build(const std::filesystem::path& corePath, const std::vector<std::filesystem::path>& otherPaths)
 	{
-		std::vector<std::filesystem::path> paths = { corePath, clientPath };
+		std::vector<std::filesystem::path> paths = { corePath };
 		paths.insert(paths.end(), otherPaths.begin(), otherPaths.end());
 		std::vector<AssemblyEntry> entries = ReadAssemblies(paths);
-		if (!HasCoreAndClient(entries))
+		if (!HasCore(entries))
 			return false;
 
 		m_CorePath = corePath;
-		m_ClientPath = clientPath;
 		m_Assemblies = std::move(entries);
 		RefreshClasses();
 		return true;
 	}
 
-	bool ScriptCatalog::HasCoreAndClient(const std::vector<AssemblyEntry>& entries) const
+	bool ScriptCatalog::HasCore(const std::vector<AssemblyEntry>& entries) const
 	{
-		for (auto& path : { m_CorePath, m_ClientPath })
-		{
-			if (Contains(m_Assemblies, path) && !Contains(entries, path))
-				return false;
-		}
-		return true;
+		return !Contains(m_Assemblies, m_CorePath) || Contains(entries, m_CorePath);
 	}
 
 	bool ScriptCatalog::Contains(const std::vector<AssemblyEntry>& entries, const std::filesystem::path& path)
@@ -42,8 +36,8 @@ namespace Stimpi
 
 	bool ScriptCatalog::Update(const std::filesystem::path& path)
 	{
-		std::vector<AssemblyEntry> entries = ReadAssemblies({ m_CorePath, m_ClientPath, path });
-		if (!HasCoreAndClient(entries) || !Contains(entries, path))
+		std::vector<AssemblyEntry> entries = ReadAssemblies({ m_CorePath, path });
+		if (!HasCore(entries) || !Contains(entries, path))
 			return false;
 
 		auto it = std::find_if(m_Assemblies.begin(), m_Assemblies.end(), [&](const AssemblyEntry& entry) { return entry.m_Path == path; });
@@ -58,7 +52,7 @@ namespace Stimpi
 
 	bool ScriptCatalog::Remove(const std::filesystem::path& path)
 	{
-		if (!HasCoreAndClient(ReadAssemblies({ m_CorePath, m_ClientPath })))
+		if (!HasCore(ReadAssemblies({ m_CorePath })))
 			return false;
 
 		m_Assemblies.erase(std::remove_if(m_Assemblies.begin(), m_Assemblies.end(),

@@ -27,7 +27,7 @@ namespace Stimpi
 
 	/**
 	 * An app domain with the script assemblies, and everything that points into them. Assemblies other than core
-	 * and client are loaded when one of their classes is used for the first time. Scripts are reloaded by
+	 * are loaded when one of their classes is used for the first time. Scripts are reloaded by
 	 * destroying it and creating a new one. Each scene with scripts has its own, so that C# static variables start
 	 * fresh in each scene. Without hot reload support (web, NoDomain) all scenes share one.
 	 */
@@ -41,7 +41,7 @@ namespace Stimpi
 		ScriptDomain& operator=(const ScriptDomain&) = delete;
 
 		// Returns false if the core assembly is missing, there are no script classes then.
-		bool LoadCore(const std::filesystem::path& corePath, const std::filesystem::path& clientPath);
+		bool LoadCore(const std::filesystem::path& corePath);
 		// Loads the assembly if it isn't loaded yet, the path has to be the same each time. Returns nullptr if it can't be loaded
 		MonoAssembly* GetAssembly(const std::filesystem::path& path);
 		// Also true if loading it failed
@@ -54,7 +54,7 @@ namespace Stimpi
 
 		// Class derived from Entity, by full name. Loads its assembly if needed
 		std::shared_ptr<ScriptClass> FindEntityClass(const std::string& fullName);
-		// Any class of the core or client assembly
+		// Any class of the core assembly, or a class derived from Entity
 		std::shared_ptr<ScriptClass> FindClass(const std::string& namespaceName, const std::string& className);
 
 		ScriptClass& GetEntityBaseClass() { return *m_EntityBaseClass; }	// C# Stimpi.Entity
@@ -63,11 +63,10 @@ namespace Stimpi
 
 		MonoDomain* GetMonoDomain() const { return m_AppDomain.Get(); }
 		MonoImage* GetCoreImage() const;
-		MonoImage* GetClientImage() const;
 
 		// C# objects of this domain
 		MonoReflectionType* GetReflectionType(MonoType* type) const;
-		MonoReflectionType* FindReflectionType(std::string typeName) const;	// Of the core or client assembly
+		MonoReflectionType* FindReflectionType(std::string typeName);	// Same types as FindClass
 		MonoString* CreateString(const std::string& str) const;
 
 	private:
@@ -75,12 +74,11 @@ namespace Stimpi
 
 		const ScriptCatalog& m_Catalog;
 		MonoAssembly* m_CoreAssembly = nullptr;
-		MonoAssembly* m_ClientAssembly = nullptr;
 		std::map<std::filesystem::path, MonoAssembly*> m_Assemblies;
 
 		std::shared_ptr<ScriptClass> m_EntityBaseClass;
 		std::unordered_map<std::string, std::shared_ptr<ScriptClass>> m_EntityClasses;
-		std::unordered_map<std::string, std::shared_ptr<ScriptClass>> m_OtherClasses;
+		std::unordered_map<std::string, std::shared_ptr<ScriptClass>> m_CoreClasses;
 		std::unique_ptr<ScriptInstance> m_AttributeLookup;
 		ComponentTypeMap m_ComponentTypes;
 	};

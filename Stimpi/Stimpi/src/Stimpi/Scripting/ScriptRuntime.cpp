@@ -26,7 +26,6 @@ namespace Stimpi
 	static constexpr int s_MaxFailedReloads = 5;
 
 	static constexpr const char* s_CoreAssemblyName = "Stimpi-ScriptCore.dll";
-	static constexpr const char* s_ClientAssemblyName = "Sandbox-Script.dll";
 
 	// Absolute, and the same for each spelling of a path, because assemblies are looked up by path
 	static std::filesystem::path NormalizePath(const std::filesystem::path& path)
@@ -42,7 +41,6 @@ namespace Stimpi
 		s_Runtime = this;
 
 		m_CorePath = NormalizePath(ResourceManager::GetScriptsPath() / s_CoreAssemblyName);
-		m_ClientPath = NormalizePath(ResourceManager::GetScriptsPath() / s_ClientAssemblyName);
 		m_AssetScriptsPath = NormalizePath(ResourceManager::GetAssetsPath() / "scripts");
 
 		StartMono();
@@ -112,7 +110,7 @@ namespace Stimpi
 		};
 
 		// They need absolute paths
-		for (auto& path : { m_CorePath, m_ClientPath, m_AssetScriptsPath })
+		for (auto& path : { m_CorePath, m_AssetScriptsPath })
 			FileWatcher::AddWatcher(path, listener);
 #endif
 	}
@@ -120,14 +118,14 @@ namespace Stimpi
 	void ScriptRuntime::RemoveFileWatchers()
 	{
 #if ST_SCRIPT_HOT_RELOAD
-		for (auto& path : { m_CorePath, m_ClientPath, m_AssetScriptsPath })
+		for (auto& path : { m_CorePath, m_AssetScriptsPath })
 			FileWatcher::RemoveWatcher(path);
 #endif
 	}
 
 	bool ScriptRuntime::BuildCatalog()
 	{
-		return m_Catalog.Build(m_CorePath, m_ClientPath, GetOtherAssemblies());
+		return m_Catalog.Build(m_CorePath, GetOtherAssemblies());
 	}
 
 	std::vector<std::filesystem::path> ScriptRuntime::GetOtherAssemblies() const
@@ -148,7 +146,7 @@ namespace Stimpi
 	std::shared_ptr<ScriptDomain> ScriptRuntime::LoadDomain()
 	{
 		auto domain = std::make_shared<ScriptDomain>(m_Catalog);
-		if (!domain->LoadCore(m_CorePath, m_ClientPath))
+		if (!domain->LoadCore(m_CorePath))
 			ST_CORE_ERROR("[ScriptRuntime] Failed to load {}, scripting is not available", s_CoreAssemblyName);
 		return domain;
 	}
@@ -180,7 +178,7 @@ namespace Stimpi
 
 		if (!BuildCatalog())
 		{
-			ST_CORE_ERROR("[ScriptRuntime] Failed to read the core or client scripts, the previous version is kept");
+			ST_CORE_ERROR("[ScriptRuntime] Failed to read the core scripts, the previous version is kept");
 			m_FullReloadFailed = true;
 			return false;
 		}
@@ -234,7 +232,7 @@ namespace Stimpi
 		bool updated = std::filesystem::exists(path) ? m_Catalog.Update(path) : m_Catalog.Remove(path);
 		if (!updated)
 		{
-			// Ex: it, core or client is still being written. The version that is already loaded stays in use
+			// Ex: it or core is still being written. The version that is already loaded stays in use
 			ST_CORE_ERROR("[ScriptRuntime] Failed to reload {}, the previous version is kept", path.string());
 			return false;
 		}
@@ -320,7 +318,7 @@ namespace Stimpi
 		m_ChangedFiles.clear();
 
 		// A full reload includes the asset assemblies, but failed ones can already be loaded while it waits
-		if (files.count(m_CorePath) || files.count(m_ClientPath))
+		if (files.count(m_CorePath))
 			m_ReloadPending = true;
 		if (m_ReloadPending && !IsAnyScenePlaying())
 			return;
@@ -328,7 +326,7 @@ namespace Stimpi
 		std::vector<std::filesystem::path> failed;
 		for (auto& path : files)
 		{
-			if (path != m_CorePath && path != m_ClientPath && !ReloadAssetAssembly(path))
+			if (path != m_CorePath && !ReloadAssetAssembly(path))
 				failed.push_back(path);
 		}
 

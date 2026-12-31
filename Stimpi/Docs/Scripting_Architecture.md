@@ -1,7 +1,7 @@
 # Scripting: Technical Documentation
 
 - **Scope:** the C# scripting system: `Stimpi/src/Stimpi/Scripting/`, its C# side `Stimpi-ScriptCore`, and the places where the engine and the editor use it.
-- **Date:** 2026-12-30, branch `ScriptingRefactor` at `22e9e3f`.
+- **Date:** 2026-12-31, branch `SandboxScriptAsset`.
 - **Audience:** developers who change the engine, add script API functions, or write C++ code that works with scripts.
 
 Code snippets are shortened. The file named with each snippet has the full version.
@@ -165,6 +165,7 @@ Stimpi/src/Stimpi/Scripting/
 
 Stimpi-ScriptCore/Source/   the C# API, builds Stimpi-ScriptCore.dll
 Sandbox-Script/Source/      the game scripts, builds Sandbox-Script.dll
+assets/scripts/             the asset DLLs that the engine loads
 ```
 
 ## 4. The classes in detail
@@ -180,7 +181,6 @@ ScriptRuntime::ScriptRuntime()
 	s_Runtime = this;
 
 	m_CorePath = NormalizePath(ResourceManager::GetScriptsPath() / s_CoreAssemblyName);
-	m_ClientPath = NormalizePath(ResourceManager::GetScriptsPath() / s_ClientAssemblyName);
 	m_AssetScriptsPath = NormalizePath(ResourceManager::GetAssetsPath() / "scripts");
 
 	StartMono();
@@ -227,18 +227,30 @@ This has two benefits. The inspector can list every script class although most D
 
 Rules:
 
-- If the core or client DLL was known and can't be read any more, `Build`, `Update` and `Remove` return `false` and change nothing.
+- If the core DLL was known and can't be read any more, `Build`, `Update` and `Remove` return `false` and change nothing.
 - If two DLLs contain a class with the same full name, the last one is used and a warning is logged.
 - A second DLL with the same assembly name, such as a copy, is skipped with an error.
-- Asset DLLs can use types from core and client, but not from each other.
+- Asset DLLs can use types from core, but not from each other. Code that several DLLs need belongs in `Stimpi-ScriptCore`.
 
 ### 4.3 ScriptDomain
 
-Everything that Mono loads for one scene. Other classes ask it for classes, strings and reflection types.
+Everything that Mono loads for one scene. There are two kinds of script DLLs:
+
+| | Core | Asset DLL |
+|---|---|---|
+| File | `Stimpi-ScriptCore.dll` | `Sandbox-Script.dll`, `Demo-Script.dll`, any other DLL |
+| Folder | `resources/scripts/` | `assets/scripts/` |
+| Content | The script API | Game scripts |
+| Loaded | With the domain | When one of its classes is used |
+| Required | Yes | No |
+
+`Sandbox-Script` has no special role. A project can have any number of asset DLLs, and the engine doesn't know their names.
+
+Other classes ask `ScriptDomain` for classes, strings and reflection types.
 
 ```cpp
 // ScriptDomain.cpp
-bool ScriptDomain::LoadCore(const std::filesystem::path& corePath, const std::filesystem::path& clientPath)
+bool ScriptDomain::LoadCore(const std::filesystem::path& corePath)
 {
 	AppDomainScope scope(GetMonoDomain());
 
@@ -251,12 +263,11 @@ bool ScriptDomain::LoadCore(const std::filesystem::path& corePath, const std::fi
 	ScriptGlue::RegisterComponents(GetCoreImage(), m_ComponentTypes);
 
 	m_Assemblies[corePath] = m_CoreAssembly;
-	m_ClientAssembly = GetAssembly(clientPath);
 	return true;
 }
 ```
 
-- **Core and client** are loaded when the domain is created.
+- **Core** is loaded when the domain is created.
 - **Asset DLLs** are loaded the first time one of their classes is needed. `FindEntityClass` asks the catalog for the path, then calls `GetAssembly`.
 - **A failed load is remembered**, so that it isn't tried again on each lookup. `RetryAssembly` clears that.
 - **Classes are cached** by their full name, so all instances of a class share one `ScriptClass`.
@@ -692,8 +703,8 @@ When a script DLL is rebuilt, the engine loads it without a restart.
 
 | Changed file | What is reloaded |
 |---|---|
-| `Stimpi-ScriptCore.dll` or `Sandbox-Script.dll` | All scenes with scripts |
-| A DLL in `assets/scripts/` | Only the scenes that have loaded it |
+| `Stimpi-ScriptCore.dll` | All scenes with scripts |
+| A DLL in `assets/scripts/`, such as `Sandbox-Script.dll` | Only the scenes that have loaded it |
 | A DLL that no scene uses | Nothing. The class list is updated |
 
 For each affected scene:
@@ -711,10 +722,10 @@ Safety rules:
 
 - **Files that are still being written.** Compilers write a DLL in several steps. The reload waits until there was no change for 200 ms.
 - **Scenes that are playing.** The reload waits until no scene is playing, so that the state of a running game isn't lost. There is one exception: if a DLL could not be loaded before, it is tried again during play, because nothing of it has to be unloaded.
-- **Core or client can't be read.** Loaded scenes keep their scripts. The reload is tried up to 5 times, and again when any script file changes.
-- **An asset DLL can't be read.** If only this DLL changed, the loaded version stays. In a full reload, its scripts are missing until it can be read. It is tried again as well, and the field values are kept.
+- **Core can't be read.** Loaded scenes keep their scripts. The reload is tried up to 5 times, and again when any script file changes.
+- **An asset DLL can't be read.** If only this DLL changed, the loaded version stays. In a full reload, its scripts are missing until it can be read. This can happen for a moment when core and the game scripts are built together. It is tried again as well, and the field values are kept.
 
-A scene that is opened while the core or client DLL is broken has no scripts until the next good build.
+A scene that is opened while the core DLL is broken has no scripts until the next good build.
 
 Reload can also be started by hand: **Reload Assembly** in the stats window.
 
@@ -732,7 +743,7 @@ Reload can also be started by hand: **Reload Assembly** in the stats window.
 
 | Operation | Time |
 |---|---|
-| Create a domain with core and client | about 2 ms |
+| Create a domain with core and `Sandbox-Script` | about 2 ms |
 | Unload a domain, including garbage collection | about 10 ms |
 | Load the whole scene, for comparison | about 240 ms |
 
@@ -758,10 +769,16 @@ Game scripts that also run on the web must not rely on fresh static variables. `
 ### 13.1 Write a script
 
 1. Add a public class derived from `Stimpi.Entity` to `Sandbox-Script/Source/`.
-2. Build `Sandbox-Script`. An open editor reloads it.
+2. Build `Sandbox-Script`. The build copies the DLL to `assets/scripts/`, and an open editor reloads it.
 3. Select an entity, add a **Script** component, and choose the class.
 
-### 13.2 Add a function to the script API
+### 13.2 Add a script DLL
+
+1. Copy the `Sandbox-Script` project folder, and change the project name in its `premake5.lua`. The build step there copies the DLL to `assets/scripts/`.
+2. Include the new folder in the main `premake5.lua`, and generate the projects again.
+3. For the web build, also follow `RuntimeWeb_Guide.md`.
+
+### 13.3 Add a function to the script API
 
 1. Declare it in `Stimpi-ScriptCore/Source/InternalCalls.cs` as `extern`.
 2. Write the C++ function in the matching `Scripting/Glue/*.cpp` file. Get the scene from `ScriptScope::GetScene()`.
@@ -771,13 +788,13 @@ Game scripts that also run on the web must not rely on fresh static variables. `
 
 A new file in `Glue/` also needs a line in `Glue.h` and `ScriptGlue.cpp`, and the projects have to be generated again with premake.
 
-### 13.3 Make a component available in C\#
+### 13.4 Make a component available in C\#
 
 1. Add a class with the same name to `Components.cs`, derived from `Component`.
 2. Add `RegisterComponent<MyComponent>(coreImage, componentTypes);` to `ScriptGlue::RegisterComponents`.
 3. Add internal calls for its data.
 
-### 13.4 Use a C# object from C++
+### 13.5 Use a C# object from C++
 
 Open a scope of the scene first. The inspector does it like this:
 
@@ -842,7 +859,7 @@ Reload tests are skipped in `x64-NoDomain`.
 |---|---|
 | "C# object used without a ScriptScope of its scene" | C++ code uses an object without a scope, or with a scope of another scene |
 | `MissingMethodException` for an internal call | It isn't registered, or the names differ |
-| "invalid class name" when an instance is created | The class was renamed or moved to another namespace, or its DLL failed to load |
+| "invalid class name" when an instance is created | The class was renamed or moved to another namespace, or its DLL failed to load or isn't in `assets/scripts/` |
 | `ID` is 0 in a script | It is used in the constructor instead of `OnCreate` |
 | A value from `OnUpdate` disappears after Stop | Expected: Stop restores the scene from before Play |
 | The DLL was rebuilt, but the old code runs | A scene is still playing, or no file event arrived. Look for `[ScriptRuntime] Script file event` in the log |
@@ -877,7 +894,6 @@ Reload tests are skipped in `x64-NoDomain`.
 | Constant | Value | File |
 |---|---|---|
 | `s_CoreAssemblyName` | `Stimpi-ScriptCore.dll` | `ScriptRuntime.cpp` |
-| `s_ClientAssemblyName` | `Sandbox-Script.dll` | `ScriptRuntime.cpp` |
 | `s_FileChangeDelay` | 200 ms | `ScriptRuntime.cpp` |
 | `s_MaxFailedReloads` | 5 | `ScriptRuntime.cpp` |
 | `MONO_LIB_PATH` | `../mono/lib/mono/4.5` | `ScriptRuntime.cpp` |

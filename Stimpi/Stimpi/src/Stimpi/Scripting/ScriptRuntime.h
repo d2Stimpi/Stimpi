@@ -46,7 +46,7 @@ namespace Stimpi
 		// Call once per frame, and when a scene stops. Reloads the scripts if their files changed
 		void Update();
 
-		// Loads the scripts of all scenes again. Keeps the loaded ones if the core or client DLL can't be read
+		// Loads the scripts of all scenes again. Keeps the loaded ones if the core DLL can't be read
 		// Waits while a scene is playing. Returns false if reading them failed
 		bool ReloadAssembly();
 		// Call when a DLL in the assets was changed, added or removed. Reloads only the scenes that use it
@@ -76,7 +76,6 @@ namespace Stimpi
 
 		// Absolute paths
 		std::filesystem::path m_CorePath;
-		std::filesystem::path m_ClientPath;
 		std::filesystem::path m_AssetScriptsPath;
 		std::vector<std::filesystem::path> m_AddedAssemblies;	// Added with AddScriptAssembly
 
