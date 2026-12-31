@@ -4,6 +4,8 @@
 #include "Stimpi/Core/ProjectManager.h"
 #include "Gui/EditorLayer.h"
 
+#include <stdexcept>
+
 class EditorApp : public Stimpi::Application
 {
 public:

@@ -4,6 +4,7 @@
 #include "Stimpi/Graphics/ShaderRegistry.h"
 #include "Stimpi/Utils/SystemUtils.h"
 #include "Stimpi/Utils/YamlUtils.h"
+#include "Stimpi/VisualScripting/ExecTreeRegistry.h"
 
 #include <fstream>
 
@@ -11,6 +12,17 @@ using namespace Stimpi;
 
 namespace StimpiTest
 {
+	// Project::Save only writes the asset registry in editor mode
+	class EditorModeScope
+	{
+	public:
+		EditorModeScope() : m_PreviousMode(Runtime::GetRuntimeMode()) { Runtime::SetRuntimeMode(RuntimeMode::EDITOR); }
+		~EditorModeScope() { Runtime::SetRuntimeMode(m_PreviousMode); }
+
+	private:
+		RuntimeMode m_PreviousMode;
+	};
+
 	static const FilePath s_ShaderPath = "shaders/project_test.shader";
 
 	void ProjectTest::SetUp()
@@ -161,7 +173,11 @@ namespace StimpiTest
 		ASSERT_NE(project, nullptr);
 
 		project->GetPhysicsConfig().m_GravityForce = { 1.0f, -9.5f };
-		ASSERT_TRUE(project->Save());
+		AssetHandle handle = project->GetEditorAssetManager()->RegisterAsset({ AssetType::TEXTURE, "textures/saved.png" });
+		{
+			EditorModeScope editorMode;
+			ASSERT_TRUE(project->Save());
+		}
 
 		auto loaded = Project::Load(projectFile);
 		ASSERT_NE(loaded, nullptr);
@@ -169,6 +185,41 @@ namespace StimpiTest
 		EXPECT_EQ(loaded->GetProjectDir(), project->GetProjectDir());
 		EXPECT_EQ(loaded->GetPhysicsConfig().m_GravityForce, glm::vec2(1.0f, -9.5f));
 		EXPECT_EQ(loaded->GetSortingLayers().size(), 2);
+		EXPECT_EQ(loaded->GetEditorAssetManager()->GetAssetRegistry().size(), 2);
+		EXPECT_EQ(loaded->GetEditorAssetManager()->GetAssetHandle(FilePath("textures/saved.png")), handle);
+		EXPECT_EQ(loaded->GetEditorAssetManager()->GetAssetMetadata(handle).m_Type, AssetType::TEXTURE);
+	}
+
+	TEST_F(ProjectTest, SaveWithoutProjectFileAccess)
+	{
+		auto projectFile = CreateProject("First");
+		auto project = Project::Load(projectFile);
+		ASSERT_NE(project, nullptr);
+		AssetHandle handle = project->GetEditorAssetManager()->RegisterAsset({ AssetType::TEXTURE, "textures/saved.png" });
+
+		// Windows makes a file read-only when nobody may write it
+		const auto writeAccess = std::filesystem::perms::owner_write | std::filesystem::perms::group_write | std::filesystem::perms::others_write;
+		std::filesystem::permissions(projectFile, writeAccess, std::filesystem::perm_options::remove);
+		{
+			EditorModeScope editorMode;
+			EXPECT_FALSE(project->Save());
+		}
+		std::filesystem::permissions(projectFile, writeAccess, std::filesystem::perm_options::add);
+
+		// The asset registry is saved anyway
+		auto loaded = Project::Load(projectFile);
+		ASSERT_NE(loaded, nullptr);
+		EXPECT_EQ(loaded->GetEditorAssetManager()->GetAssetHandle(FilePath("textures/saved.png")), handle);
+	}
+
+	TEST_F(ProjectTest, BrokenGraphFiles)
+	{
+		WriteFile(m_TestDir / "1111.egh", "Params: [");
+		WriteFile(m_TestDir / "99999999999999999999999999.egh", "Params: ~");
+		WriteFile(m_TestDir / "name.egh", "Params: ~");
+
+		EXPECT_NO_THROW(ExecTreeRegistry::LoadProjectExecTrees(m_TestDir));
+		EXPECT_EQ(ExecTreeRegistry::GetExecTree(1111), nullptr);
 	}
 
 	TEST_F(ProjectTest, WriteToFile)

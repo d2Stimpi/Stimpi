@@ -315,7 +315,7 @@ A browser app can't open files from the disk. Emscripten provides **MEMFS** inst
 ### Why the paths work
 
 - `WebMain.cpp` sets the working directory to `/`. The engine opens `../Sandbox.d2sproj`, and `..` of the root is still the root, so it finds `/Sandbox.d2sproj`.
-- `Sandbox.d2sproj` contains an absolute `ProjectDir` such as `C:/GitHub/Stimpi/Stimpi`. If that folder doesn't exist, `Project::Load` uses the folder of the project file, which is `/`.
+- The project's folder is the folder of its project file, which is `/`.
 - The asset registry stores paths with `\`. `FilePath` changes them to `/` on anything but Windows.
 
 ### What isn't included

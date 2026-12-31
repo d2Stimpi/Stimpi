@@ -56,19 +56,24 @@ namespace Stimpi
 			{
 				uuid = std::stoull(filePath.filename().stem().string());
 			}
-			catch (std::invalid_argument const& ex)
+			catch (const std::logic_error&)	// invalid_argument or out_of_range
 			{
 				ST_CORE_WARN("[ExecTreeRegistry] LoadProjectExecTrees: wrong file name format - {}", filePath.filename());
 				continue;
 			}
 
 			// Deserialize the ExecTree
-			std::shared_ptr<ExecTree> execTree = std::make_shared<ExecTree>(filenameStr);
-			ExecTreeSerializer serializer(execTree.get());
-			if (serializer.Deseriealize(filePath.string()))
+			try
 			{
-				
-				RegisterExecTree(uuid, execTree);
+				std::shared_ptr<ExecTree> execTree = std::make_shared<ExecTree>(filenameStr);
+				ExecTreeSerializer serializer(execTree.get());
+				if (serializer.Deseriealize(filePath.string()))
+					RegisterExecTree(uuid, execTree);
+			}
+			catch (const std::exception& e)
+			{
+				// The other graphs can still be used
+				ST_CORE_ERROR("[ExecTreeRegistry] Failed to load {}: {}", filenameStr, e.what());
 			}
 		}
 	}

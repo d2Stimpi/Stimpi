@@ -10,6 +10,8 @@
 
 #include "Scripting/CSharpTests.h"
 
+#include <stdexcept>
+
 std::unique_ptr<Stimpi::Window> g_Window;
 Stimpi::GLContext g_Context;
 

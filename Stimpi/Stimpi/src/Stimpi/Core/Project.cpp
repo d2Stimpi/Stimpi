@@ -24,40 +24,49 @@ namespace Stimpi
 
 	std::shared_ptr<Project> Project::Load(const std::filesystem::path& projectFilePath)
 	{
-		std::shared_ptr<Project> project(new Project());
-		project->m_FilePath = std::filesystem::absolute(projectFilePath).lexically_normal();
-
-		if (!ProjectSerializer::Deserialize(projectFilePath, project->m_Config))
-			return nullptr;
-
-		if (!std::filesystem::exists(project->GetAssetsDir()))
+		try
 		{
-			ST_CORE_ERROR("Invalid project {}, assets folder not found: {}", projectFilePath.string(), project->GetAssetsDir().string());
-			return nullptr;
-		}
+			std::shared_ptr<Project> project(new Project());
+			project->m_FilePath = std::filesystem::absolute(projectFilePath).lexically_normal();
+
+			if (!ProjectSerializer::Deserialize(projectFilePath, project->m_Config))
+				return nullptr;
+
+			if (!std::filesystem::exists(project->GetAssetsDir()))
+			{
+				ST_CORE_ERROR("Invalid project {}, assets folder not found: {}", projectFilePath.string(), project->GetAssetsDir().string());
+				return nullptr;
+			}
 
 #ifndef EDITOR_OVERRIDE_FALLBACK
-		// Loading AssetRegistry only makes sense in Editor mode
-		if (Runtime::GetRuntimeMode() == RuntimeMode::EDITOR)
+			// Loading AssetRegistry only makes sense in Editor mode
+			if (Runtime::GetRuntimeMode() == RuntimeMode::EDITOR)
 #endif
-		{
-			if (!project->GetEditorAssetManager()->DeserializeAssetRegistry(project->GetAssetRegistryPath()))
-				return nullptr;
-		}
+			{
+				if (!project->GetEditorAssetManager()->DeserializeAssetRegistry(project->GetAssetRegistryPath()))
+					return nullptr;
+			}
 
-		return project;
+			return project;
+		}
+		catch (const std::exception& e)
+		{
+			// Ex: no access to a folder, or a path that can't be converted to a string
+			ST_CORE_ERROR("Failed to load project: {}", e.what());
+			return nullptr;
+		}
 	}
 
 	bool Project::Save()
 	{
-		if (!ProjectSerializer::Serialize(m_FilePath, m_Config))
-			return false;
+		bool saved = ProjectSerializer::Serialize(m_FilePath, m_Config);
 
-		// Saving AssetRegistry only makes sense in Editor mode
+		// Saving AssetRegistry only makes sense in Editor mode.
+		// Also saved if the project file couldn't be, or the scenes would use handles that are lost
 		if (Runtime::GetRuntimeMode() == RuntimeMode::EDITOR)
-			return GetEditorAssetManager()->SerializeAssetRegistry(GetAssetRegistryPath());
+			saved = GetEditorAssetManager()->SerializeAssetRegistry(GetAssetRegistryPath()) && saved;
 
-		return true;
+		return saved;
 	}
 
 	std::filesystem::path Project::GetResourcesSubdir(const Subdir& subdir) const

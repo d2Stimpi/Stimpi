@@ -4,6 +4,8 @@
 
 #include "Stimpi/Core/ProjectManager.h"
 
+#include <stdexcept>
+
 namespace Stimpi
 {
 	Application* CreateApplication()

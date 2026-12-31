@@ -14,14 +14,14 @@ namespace Stimpi
 	{
 		if (s_ActiveProject)
 		{
-			ST_CORE_ERROR("Can't open {}, another project is already open", projectFilePath.string());
+			ST_CORE_ERROR("Can't open {}, another project is already open", projectFilePath.u8string());
 			return false;
 		}
 
 		auto project = Project::Load(projectFilePath);
 		if (!project)
 		{
-			ST_CORE_ERROR("Failed to open project {}", projectFilePath.string());
+			ST_CORE_ERROR("Failed to open project {}", projectFilePath.u8string());
 			return false;
 		}
 
@@ -44,6 +44,7 @@ namespace Stimpi
 		// First, the registries below use the active project
 		s_ActiveProject = project;
 
+		// TODO: only valid while Project always uses AssetManagerEditor, see EDITOR_OVERRIDE_FALLBACK
 		for (auto& [handle, metadata] : project->GetEditorAssetManager()->GetAssetRegistry())
 		{
 			if (metadata.m_Type == AssetType::SHADER)
