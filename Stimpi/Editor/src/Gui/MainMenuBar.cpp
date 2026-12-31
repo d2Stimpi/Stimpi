@@ -12,7 +12,10 @@
 #include "Stimpi/Scene/SceneManager.h"
 #include "Stimpi/Scene/SceneSerializer.h"
 
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptDomain.h"
+#include "Stimpi/Scripting/ScriptInstance.h"
+#include "Stimpi/Scripting/ScriptRuntime.h"
+#include "Stimpi/Scripting/ScriptScope.h"
 
 #include "Stimpi/Utils/PlatformUtils.h"
 #include "Stimpi/Utils/FileWatcher.h"
@@ -218,10 +221,9 @@ namespace Stimpi
 
 				if (ImGui::MenuItem("Test Custom Script"))
 				{
-					ScriptEngine::LoadCustomClassesFromCoreAssembly({ 
-						{ "Stimpi", "ClassCompiler" }
-					});
-					auto scriptClass = ScriptEngine::GetClassByClassIdentifier({ "Stimpi", "ClassCompiler" });
+					auto toolDomain = ScriptRuntime::Get().GetToolDomain();
+					ScriptScope scope(toolDomain.get());
+					auto scriptClass = toolDomain->FindClass("Stimpi", "ClassCompiler");
 					if (scriptClass)
 					{
 						auto scriptInstance = ScriptInstance(scriptClass);
@@ -244,14 +246,13 @@ namespace Stimpi
 						ST_CORE_INFO("Field {}, serializable: {}", field->GetName(), field->IsSerializable());
 					}*/
 
-					ScriptEngine::LoadCustomClassesFromCoreAssembly({
-						{ "Stimpi", "AttributeLookup" }
-						});
-					auto scriptClass = ScriptEngine::GetClassByClassIdentifier({ "Stimpi", "AttributeLookup" });
+					auto toolDomain = ScriptRuntime::Get().GetToolDomain();
+					ScriptScope scope(toolDomain.get());
+					auto scriptClass = toolDomain->FindClass("Stimpi", "AttributeLookup");
 					if (scriptClass)
 					{
 						auto scriptInstance = ScriptInstance(scriptClass);
-						auto type = ScriptEngine::GetMonoReflectionTypeByName("Demo.DemoPlayer");
+						auto type = toolDomain->FindReflectionType("Demo.DemoPlayer");
 						if (type)
 						{
 							void* params[2];
@@ -322,7 +323,7 @@ namespace Stimpi
 			{
 				if (ImGui::MenuItem("Reload"))
 				{
-					ScriptEngine::ReloadAssembly();
+					ScriptRuntime::Get().ReloadAssembly();
 				}
 
 				ImGui::EndMenu();

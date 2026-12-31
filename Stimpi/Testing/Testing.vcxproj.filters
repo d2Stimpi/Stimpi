@@ -153,6 +153,9 @@
     <ClInclude Include="src\Scripting\ScriptInternalCallsTest.h">
       <Filter>src\Scripting</Filter>
     </ClInclude>
+    <ClInclude Include="src\Scripting\ScriptLifecycleTest.h">
+      <Filter>src\Scripting</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\vendor\googletest\googletest\src\gtest-all.cc">
@@ -171,6 +174,9 @@
       <Filter>src\Scripting</Filter>
     </ClCompile>
     <ClCompile Include="src\Scripting\ScriptInternalCallsTest.cpp">
+      <Filter>src\Scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Scripting\ScriptLifecycleTest.cpp">
       <Filter>src\Scripting</Filter>
     </ClCompile>
     <ClCompile Include="src\main.cpp">

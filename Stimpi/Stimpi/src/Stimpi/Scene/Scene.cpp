@@ -24,7 +24,8 @@
 #include "Stimpi/Core/Volumes/Shapes.h"
 #include "Stimpi/Debug/Statistics.h"
 
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/SceneScripts.h"
+#include "Stimpi/Scripting/ScriptRuntime.h"
 
 // TODO: eventually decouple the scene from these includes
 // they should be behind a wrapper interface/class
@@ -81,12 +82,9 @@ namespace Stimpi
 
 		// Workaround - Create 0 value Entity and never use it. Fixes check for valid Entity
 		(void)m_Registry.create();
+		m_Scripts = std::make_unique<SceneScripts>(this);
 		m_ComponentObserver = std::make_shared<ComponentObserver>();
 		m_ComponentObserver->InitComponentObservers(m_Registry, this);
-
-		// Clear script instances - they are created in OnScriptConstruct
-		// Fixme / TODO: this following call prevents having multiple scenes active at the same time
-		//ScriptEngine::ClearScriptInstances();
 
 		m_RuntimeState = RuntimeState::STOPPED;
 		m_DefaultShader = ShaderImporter::LoadShader(Project::GetResourcesDir() / "shaders\/shader.shader");
@@ -457,16 +455,28 @@ namespace Stimpi
 
 	bool Scene::RemoveEntity(Entity entity)
 	{
-		bool valid = IsEntityValid(entity);
+		bool valid = entity && IsEntityValid(entity);
 		if (valid)
 		{
+			// While the entity is still complete, because this calls OnCollisionEnd in its script
+			DestroyPhysicsBody(entity);
+
 			// Remove all entities in the hierarchy
 			if (entity.HasComponent<HierarchyComponent>())
 			{
-				HierarchyComponent& hierarchy = entity.GetComponent<HierarchyComponent>();
-				for (auto& childID : hierarchy.m_Children)
+				UUID entityUUID = entity.GetComponent<UUIDComponent>().m_UUID;
+				Entity parent = GetEntityByUUID(entity.GetComponent<HierarchyComponent>().m_Parent);
+				if (parent && parent.HasComponent<HierarchyComponent>())
 				{
-					RemoveEntity(m_EntityUUIDMap[childID]);
+					auto& siblings = parent.GetComponent<HierarchyComponent>().m_Children;
+					siblings.erase(std::remove(siblings.begin(), siblings.end(), entityUUID), siblings.end());
+				}
+
+				// Copy, the component can be moved when the children are destroyed
+				auto children = entity.GetComponent<HierarchyComponent>().m_Children;
+				for (auto& childID : children)
+				{
+					RemoveEntity(GetEntityByUUID(childID));
 				}
 			}
 
@@ -532,19 +542,20 @@ namespace Stimpi
 			}
 		}
 
-		// Copy ScriptComponent after all other components, because OnCreate will be invoked then
-		if (entity.HasComponent<ScriptComponent>())
-		{
-			auto* storage = m_Registry.storage(entt::type_hash<ScriptComponent>::value());
-			storage->push(dst, storage->value(entity.GetHandle()));
-		}
-
 		// Generate a new UUID for the copy Entity
 		UUID newUUID;
 		newEntity.GetComponent<UUIDComponent>().m_UUID = newUUID;
 
 		m_EntityUUIDMap[newUUID] = newEntity;
 		m_Entities.push_back(newEntity);
+		// Last, because OnCreate is called if the scene is running
+		if (entity.HasComponent<ScriptComponent>())
+		{
+			m_Scripts->SaveFields(entity);
+			ScriptComponent script = entity.GetComponent<ScriptComponent>();
+			newEntity.AddComponent<ScriptComponent>(script);
+		}
+
 		return newEntity;
 	}
 
@@ -611,7 +622,7 @@ namespace Stimpi
 		ST_PROFILE_FUNCTION();
 
 		if (m_EnableScripting)
-			DeinitializeScritps();
+			DeinitializeScripts();
 
 		DeinitializePhysics();
 
@@ -733,7 +744,7 @@ namespace Stimpi
 			});
 
 		// Create C# scripts
-		ScriptEngine::OnScenePlay();
+		m_Scripts->OnPlay();
 	}
 
 	void Scene::UpdateScripts(Timestep ts)
@@ -748,10 +759,10 @@ namespace Stimpi
 				}
 			});
 
-		ScriptEngine::OnSceneUpdate(ts);
+		m_Scripts->OnUpdate(ts);
 	}
 
-	void Scene::DeinitializeScritps()
+	void Scene::DeinitializeScripts()
 	{
 		ST_PROFILE_FUNCTION();
 
@@ -764,7 +775,9 @@ namespace Stimpi
 				}
 			});
 		
-		ScriptEngine::OnSceneStop();
+		m_Scripts->OnStop();
+		if (ScriptRuntime::Exists())
+			ScriptRuntime::Get().Update();
 	}
 
 	/* ======== Physics ======== */

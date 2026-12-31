@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptRuntime.h"
 
 #include <gtest/gtest.h>
 

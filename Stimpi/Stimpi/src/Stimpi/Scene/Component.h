@@ -10,7 +10,7 @@
 #include "Stimpi/Scene/ResourceManager.h"
 #include "Stimpi/Scene/ScriptableEntity.h"
 #include "Stimpi/Scene/Camera.h"
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/ScriptInstance.h"
 #include "Stimpi/Scripting/ScriptSerializer.h"
 #include "Stimpi/Asset/AssetManager.h"
 
@@ -852,86 +852,31 @@ namespace Stimpi
 
 	// Scripting
 
+	// The script instance itself is created and owned by SceneScripts
 	struct ScriptComponent
 	{
 		std::string m_ScriptName;
-		std::shared_ptr<ScriptInstance> m_ScriptInstance;
 
-		// Internal use only, for saving field values when reloading assembly
-		YAML::Node m_FieldsSnapshot;
+		// Field values set on each new instance. They are kept if the script class can't be found, ex: it failed
+		// to compile. SceneScripts::SaveFields updates them, the current values are in the instance.
+		// Not a plain Node, because assigning a Node also changes the other nodes that share its data.
+		std::shared_ptr<const YAML::Node> m_SavedFields;
 
 		ScriptComponent() = default;
-		ScriptComponent(const ScriptComponent& other) :
-			m_ScriptName(other.m_ScriptName),
-			m_ScriptInstance(other.m_ScriptInstance),	// This will be replaced with new instance after ComponentObserver::OnScriptConstruct
-			m_FieldsSnapshot(other.m_FieldsSnapshot)
-		{
-			MakeFieldDataSnapshot();
-		}
-
 		ScriptComponent(const std::string& scriptName)
 			: m_ScriptName(scriptName)
 		{
 		}
 
-		// TODO: Investigate deeper.
-		// When ReloadAssembly is triggered the script layout may change significantly,
-		// so that it no longer supports the snapshot saved fields and data. The code
-		// does not check this nor log/warn about mismatch.
-		void MakeFieldDataSnapshot()
-		{
-			YAML::Emitter out;
-
-			out << YAML::BeginMap;
-			if (m_ScriptInstance)
-			{
-				out << YAML::Key << "ScriptFields";
-				out << YAML::BeginMap;
-				{
-					auto& fields = m_ScriptInstance->GetFields();
-					auto& object = m_ScriptInstance->GetInstance();
-					Scene* scene = m_ScriptInstance->GetEntity().GetScene();
-					for (auto& item : fields)
-					{
-						auto& field = item.second;
-						ScriptSeriaizer::SerializeScriptField(out, scene, object.get(), field.get());
-					}
-				}
-				out << YAML::EndMap;
-			}
-			out << YAML::EndMap;
-
-			ST_CORE_INFO(out.c_str());
-			m_FieldsSnapshot = YAML::Load(out.c_str());
-		}
-
-		void RestoreFiledData()
-		{
-			PopulateScriptInstanceData(m_FieldsSnapshot);
-		}
-
+		// Call SceneScripts::SaveFields first, to write the current values
 		void Serialize(YAML::Emitter& out)
 		{
 			out << YAML::Key << "ScriptComponent";
 			out << YAML::BeginMap;
 			{
 				out << YAML::Key << "ScriptName" << YAML::Value << m_ScriptName;
-				if (m_ScriptInstance)
-				{
-					out << YAML::Key << "ScriptFields";
-					out << YAML::BeginMap;
-					{
-						auto& fields = m_ScriptInstance->GetFields();
-						auto& object = m_ScriptInstance->GetInstance();
-						Scene* scene = m_ScriptInstance->GetEntity().GetScene();
-						for (auto& item : fields)
-						{
-							auto& field = item.second;
-							ScriptSeriaizer::SerializeScriptField(out, scene, object.get(), field.get());
-						}
-					}
-					out << YAML::EndMap;
-				}
+				if (m_SavedFields)
+					out << YAML::Key << "ScriptFields" << YAML::Value << *m_SavedFields;
 			}
 			out << YAML::EndMap;
 		}
@@ -943,37 +888,9 @@ namespace Stimpi
 			{
 				m_ScriptName = node["ScriptName"].as<std::string>();
 			}
-		}
-
-		void PopulateScriptInstanceData(const YAML::Node& node)
-		{
-			if (node["ScriptFields"] && m_ScriptInstance)
+			if (node["ScriptFields"])
 			{
-				YAML::Node fields = node["ScriptFields"];
-				Scene* scene = m_ScriptInstance->GetEntity().GetScene();
-				for (YAML::const_iterator it = fields.begin(); it != fields.end(); it++)
-				{
-					YAML::Node fieldNode = it->second;
-					auto& object = m_ScriptInstance->GetInstance();
-					
-					if (!fieldNode["Name"] || !fieldNode["Type"] || !fieldNode["FieldData"])
-						return;
-
-					std::string fieldName = fieldNode["Name"].as<std::string>();
-					FieldType fieldType = ScriptSeriaizer::StringToFieldType(fieldNode["Type"].as<std::string>());
-					if ((fieldType == FieldType::FIELD_TYPE_CLASS) || (fieldType == FieldType::FIELD_TYPE_STRUCT))
-					{
-						auto field = m_ScriptInstance->GetFieldByName(fieldName);
-						if (field)
-						{
-							ScriptSeriaizer::DeserializeScriptField(fieldNode, scene, object.get(), field.get());
-						}
-					}
-					else
-					{
-						// TODO: handle other types
-					}
-				}
+				m_SavedFields = std::make_shared<const YAML::Node>(node["ScriptFields"]);
 			}
 		}
 	};

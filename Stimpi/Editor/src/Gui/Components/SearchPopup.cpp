@@ -24,7 +24,7 @@ namespace Stimpi
 
 	static Context s_Context;
 
-	bool SearchPopup::OnImGuiRender(const char* popupName, std::vector<std::string>& data)
+	bool SearchPopup::OnImGuiRender(const char* popupName, const std::vector<std::string>& data)
 	{
 		bool itemSelected = false;
 

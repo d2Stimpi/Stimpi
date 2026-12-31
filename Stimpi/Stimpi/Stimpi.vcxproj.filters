@@ -49,6 +49,9 @@
     <Filter Include="Stimpi\Scripting">
       <UniqueIdentifier>{7DD8F909-69D1-185C-9203-FEE07E5BF867}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Stimpi\Scripting\Glue">
+      <UniqueIdentifier>{19F8F02E-8564-AC29-4E58-4487BA83CE91}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Stimpi\Utils">
       <UniqueIdentifier>{5BDF334A-4742-C3EE-F0C7-FBA4DC098F71}</UniqueIdentifier>
     </Filter>
@@ -301,13 +304,49 @@
     <ClInclude Include="src\Stimpi\Scene\Utils\SceneUtils.h">
       <Filter>Stimpi\Scene\Utils</Filter>
     </ClInclude>
-    <ClInclude Include="src\Stimpi\Scripting\ScriptEngine.h">
+    <ClInclude Include="src\Stimpi\Scripting\AppDomain.h">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Scripting\GCHandle.h">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Scripting\Glue\Glue.h">
+      <Filter>Stimpi\Scripting\Glue</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Scripting\MonoTypes.h">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Scripting\MonoUtils.h">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Scripting\SceneScripts.h">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Scripting\ScriptCatalog.h">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Scripting\ScriptClass.h">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Scripting\ScriptDomain.h">
       <Filter>Stimpi\Scripting</Filter>
     </ClInclude>
     <ClInclude Include="src\Stimpi\Scripting\ScriptGlue.h">
       <Filter>Stimpi\Scripting</Filter>
     </ClInclude>
     <ClInclude Include="src\Stimpi\Scripting\ScriptGlueTypes.h">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Scripting\ScriptInstance.h">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Scripting\ScriptObject.h">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Scripting\ScriptRuntime.h">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Scripting\ScriptScope.h">
       <Filter>Stimpi\Scripting</Filter>
     </ClInclude>
     <ClInclude Include="src\Stimpi\Scripting\ScriptSerializer.h">
@@ -571,10 +610,55 @@
     <ClCompile Include="src\Stimpi\Scene\Utils\SceneUtils.cpp">
       <Filter>Stimpi\Scene\Utils</Filter>
     </ClCompile>
-    <ClCompile Include="src\Stimpi\Scripting\ScriptEngine.cpp">
+    <ClCompile Include="src\Stimpi\Scripting\AppDomain.cpp">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Scripting\GCHandle.cpp">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Scripting\Glue\ContainersGlue.cpp">
+      <Filter>Stimpi\Scripting\Glue</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Scripting\Glue\EntityGlue.cpp">
+      <Filter>Stimpi\Scripting\Glue</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Scripting\Glue\InputGlue.cpp">
+      <Filter>Stimpi\Scripting\Glue</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Scripting\Glue\PhysicsGlue.cpp">
+      <Filter>Stimpi\Scripting\Glue</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Scripting\Glue\RenderingGlue.cpp">
+      <Filter>Stimpi\Scripting\Glue</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Scripting\MonoUtils.cpp">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Scripting\SceneScripts.cpp">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Scripting\ScriptCatalog.cpp">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Scripting\ScriptClass.cpp">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Scripting\ScriptDomain.cpp">
       <Filter>Stimpi\Scripting</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Scripting\ScriptGlue.cpp">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Scripting\ScriptInstance.cpp">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Scripting\ScriptObject.cpp">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Scripting\ScriptRuntime.cpp">
+      <Filter>Stimpi\Scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Scripting\ScriptScope.cpp">
       <Filter>Stimpi\Scripting</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Scripting\ScriptSerializer.cpp">

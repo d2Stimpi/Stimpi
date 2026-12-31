@@ -3,7 +3,12 @@
 
 #include "Stimpi/Scene/Scene.h"
 #include "Stimpi/Scene/SceneManager.h"
-#include "Stimpi/Scripting/ScriptEngine.h"
+#include "Stimpi/Scripting/SceneScripts.h"
+#include "Stimpi/Scripting/MonoUtils.h"
+#include "Stimpi/Scripting/ScriptClass.h"
+#include "Stimpi/Scripting/ScriptDomain.h"
+#include "Stimpi/Scripting/ScriptRuntime.h"
+#include "Stimpi/Scripting/ScriptScope.h"
 
 #include <SDL.h>
 #include <gtest/gtest.h>
@@ -14,14 +19,25 @@ namespace StimpiTest
 {
 	static const char* s_TestAssemblyName = "Test-Scripts.dll";
 
-	static std::unique_ptr<ScriptClass> s_TestRunner;
 	static std::string s_LoadError;
+
+	std::filesystem::path GetTestAssemblyPath()
+	{
+		return std::filesystem::weakly_canonical(std::filesystem::temp_directory_path()) / "StimpiTests" / s_TestAssemblyName;
+	}
+
+	// Uses the domain of the current ScriptScope
+	static bool InvokeTestRunner(const std::string& method, int parameterCount, void** params, std::string& result)
+	{
+		ScriptClass testRunner("StimpiTest", "TestRunner", ScriptScope::GetDomain().GetAssembly(GetTestAssemblyPath()));
+		return testRunner.InvokeMethod(nullptr, testRunner.GetMethod(method, parameterCount), params, result);
+	}
 
 	/* Internal calls, declared in Test-Scripts/Source/Framework/TestScene.cs */
 
 	static uint32_t TestScene_CreateEntity(MonoString* name)
 	{
-		return SceneManager::Instance()->GetActiveScene()->CreateEntity(ScriptEngine::GetStringFromMonoString(name));
+		return ScriptScope::GetScene()->CreateEntity(MonoUtils::MonoStringToUTF8(name));
 	}
 
 	/* Tests */
@@ -38,18 +54,19 @@ namespace StimpiTest
 	public:
 		CSharpTest(const std::string& testName) : m_TestName(testName) {}
 
-		// Script calls use the active scene, give each test an empty one
+		// Give each test an empty scene
 		void SetUp() override
 		{
-			ScriptEngine::ClearScriptInstances();
 			SceneManager::Instance()->NewScene();
 		}
 
 		void TestBody() override
 		{
-			void* params[] = { ScriptEngine::CreateMonoString(m_TestName) };
+			SceneManager::Instance()->GetActiveScene()->GetScripts()->CreateDomain();
+			ScriptScope scope(SceneManager::Instance()->GetActiveScene());
+			void* params[] = { ScriptScope::GetDomain().CreateString(m_TestName) };
 			std::string error;
-			ASSERT_TRUE(s_TestRunner->InvokeMethod(nullptr, s_TestRunner->GetMethod("Run", 1), params, error)) << "TestRunner.Run failed";
+			ASSERT_TRUE(InvokeTestRunner("Run", 1, params, error)) << "TestRunner.Run failed";
 			if (!error.empty())
 				ADD_FAILURE() << error;
 		}
@@ -72,18 +89,24 @@ namespace StimpiTest
 			return {};
 		}
 
-		MonoAssembly* assembly = ScriptEngine::LoadMonoAssembly(assemblyPath.string());
-		if (assembly == nullptr)
+		// Reload tests change the file, so they need their own copy
+		std::error_code error;
+		std::filesystem::create_directories(GetTestAssemblyPath().parent_path(), error);
+		std::filesystem::copy_file(assemblyPath, GetTestAssemblyPath(), std::filesystem::copy_options::overwrite_existing, error);
+
+		// Also has the entity scripts used by ScriptLifecycleTest
+		if (error || !ScriptRuntime::Get().AddScriptAssembly(GetTestAssemblyPath()))
 		{
-			s_LoadError = "Failed to load " + assemblyPath.string();
+			s_LoadError = "Failed to load " + GetTestAssemblyPath().string() + " " + error.message();
 			return {};
 		}
 
-		ScriptEngine::AddInternalCall("StimpiTest.TestScene::TestScene_CreateEntity", (const void*)TestScene_CreateEntity);
-		s_TestRunner = std::make_unique<ScriptClass>("StimpiTest", "TestRunner", assembly);
+		MonoUtils::AddInternalCall("StimpiTest.TestScene::TestScene_CreateEntity", (const void*)TestScene_CreateEntity);
 
+		auto toolDomain = ScriptRuntime::Get().GetToolDomain();
+		ScriptScope scope(toolDomain.get());
 		std::string allNames;
-		if (!s_TestRunner->InvokeMethod(nullptr, s_TestRunner->GetMethod("GetTestNames", 0), nullptr, allNames))
+		if (!InvokeTestRunner("GetTestNames", 0, nullptr, allNames))
 		{
 			s_LoadError = "TestRunner.GetTestNames failed";
 			return {};

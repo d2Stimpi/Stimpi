@@ -9,7 +9,7 @@ namespace Stimpi
     public class Contact
     {
         public Vector2 Point;
-        public Vector2 ImpactVelocty;
+        public Vector2 ImpactVelocity;
 
         public Contact()
         {
@@ -22,7 +22,7 @@ namespace Stimpi
         public uint OwnerID;            // To mirror C++ struct layout
         public uint OtherID;            // ID of colliding Entity
 
-        public Vector2 ImpactVelocty
+        public Vector2 ImpactVelocity
         {
             get
             {

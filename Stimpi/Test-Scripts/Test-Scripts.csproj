@@ -101,6 +101,7 @@
     <Compile Include="Source\Framework\Assert.cs" />
     <Compile Include="Source\Framework\TestRunner.cs" />
     <Compile Include="Source\Framework\TestScene.cs" />
+    <Compile Include="Source\Scripts\LifecycleScripts.cs" />
     <Compile Include="Source\Tests\SpacialHashGridTest.cs" />
   </ItemGroup>
   <ItemGroup>

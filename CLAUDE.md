@@ -17,16 +17,16 @@ git submodule update --init --recursive        # Box2D, yaml-cpp, spdlog, google
 
 - The configurations are `Debug`, `Release` and `Dist`. The `.vcxproj` files are generated, so change project settings in the `premake5.lua` files (the root one, each subproject's own, and `Dependancies.lua`), then regenerate.
 - The C# projects need NuGet restore (`/t:Restore`, or VS does it automatically) because `Stimpi-ScriptCore` uses Roslyn packages.
-- C++ output goes to `bin/<Config>-windows-x86_64/<Project>/`. `Stimpi.dll` is built as a shared library and post-build-copied next to every executable (Editor, Runtime, Application, Testing), along with `SDL2.dll` and `yaml-cppd.dll`.
+- C++ output goes to `bin/<Config>-<Platform>-x86_64/<Project>/` (for example `bin/Debug-x64-x86_64/Editor/`). `Stimpi.dll` is built as a shared library and post-build-copied next to every executable (Editor, Runtime, Application, Testing), along with `SDL2.dll` and `yaml-cppd.dll`.
 - The C# assemblies build to `resources/scripts/`. `Demo-Script.dll` is also copied to `assets/scripts/`. These DLLs are committed to git.
 
 ## Run and test
 
 - **Working directory matters.** The executables load the project with the relative path `../Sandbox.d2sproj` (`ResourceManager::LoadDefaultProject`) and Mono with `../mono/lib/mono/4.5`. They must run with a project folder such as `Stimpi/Editor/` as the working directory, which is the VS debugger default. Running them from `bin/` will fail.
 - `Editor` is the start project. `Runtime` is the standalone game player. `Application` is an older OpenGL test sandbox.
-- Tests use GoogleTest in the `Testing` project and run against the real engine: `Testing/src/main.cpp` opens an SDL window and GL context, loads `Sandbox.d2sproj` and initializes the ScriptEngine before `RUN_ALL_TESTS()`. Run from `Stimpi/Testing/`:
+- Tests use GoogleTest in the `Testing` project and run against the real engine: `Testing/src/main.cpp` opens an SDL window and GL context, loads `Sandbox.d2sproj` and creates the `ScriptRuntime` before `RUN_ALL_TESTS()`. Run from `Stimpi/Testing/`:
   ```powershell
-  ..\bin\Debug-windows-x86_64\Testing\Testing.exe --gtest_filter=CmdStackTest.*
+  ..\bin\Debug-x64-x86_64\Testing\Testing.exe --gtest_filter=CmdStackTest.*
   ```
 
 ## Architecture
@@ -41,11 +41,16 @@ git submodule update --init --recursive        # Box2D, yaml-cpp, spdlog, google
 
 **Adding or changing a component touches about 10 files.** Use the `add-component` skill.
 
-**C# scripting bridge.** `Scripting/ScriptEngine` hosts Mono. It loads `Stimpi-ScriptCore.dll` and the client `Sandbox-Script.dll` from the project's scripts dir, plus any asset assemblies in `assets/scripts/`, and hot-reloads them through `FileWatcher`. A C++↔C# call has to be registered on both sides: `ST_ADD_INTERNAL_CALL(Name)` in `ScriptGlue.cpp`, and a matching `[MethodImpl(MethodImplOptions.InternalCall)] extern` declaration in `InternalCalls.cs`. The names and signatures must match exactly. Public script fields are reflected and serialized by `ScriptSerializer` and edited in `ScriptFieldFragment`.
+**C# scripting.** See `Stimpi/Docs/Scripting_Architecture.md`. The code is in `Scripting/`:
+- `ScriptRuntime` (owned by `Application`) runs Mono, knows the script DLLs through `ScriptCatalog`, and hot-reloads them through `FileWatcher`. The DLLs are `Stimpi-ScriptCore.dll` and the client `Sandbox-Script.dll` from the project's scripts dir, plus asset assemblies in `assets/scripts/`, which are loaded on first use.
+- Each `Scene` owns a `SceneScripts` with its script instances and its own Mono app domain (`ScriptDomain`). C# static variables don't survive a scene change. Web and `x64-NoDomain` builds have no app domains (`ST_SCRIPT_HOT_RELOAD 0`): all scenes share one, and there is no reload.
+- C++ code that uses C# objects (`ScriptObject`, `ScriptField`...) needs a `ScriptScope` of their scene. Never store a Mono pointer in a static variable, it is only valid in its domain.
+- A C++↔C# call has to be registered on both sides: `ST_ADD_INTERNAL_CALL(Name)` in one of the `Scripting/Glue/*.cpp` files, and a matching `[MethodImpl(MethodImplOptions.InternalCall)] extern` declaration in `InternalCalls.cs`. The names and signatures must match exactly.
+- `ScriptSerializer` saves public script fields of type `Entity` or a component. They are edited in `ScriptFieldFragment`.
 
 **Rendering.** `Renderer2D` batches through the `RenderAPI` / `RenderCommand` abstraction, whose only backend is `Platform/OpenGL*`. Shaders come through `ShaderRegistry`, and the editor's Node Graph (`Editor/src/Gui/NNode`, `VisualScripting/ExecTree*`) generates dynamic shaders at runtime.
 
-**Editor.** `EditorLayer` owns the ImGui panels (`Gui/Panels`, `SceneViewWindow`, `ContentBrowserWindow`, `PlayPanel`, `Gizmo2D`, and others). Play mode drives `ScriptEngine::OnScenePlay/OnSceneUpdate/OnSceneStop`.
+**Editor.** `EditorLayer` owns the ImGui panels (`Gui/Panels`, `SceneViewWindow`, `ContentBrowserWindow`, `PlayPanel`, `Gizmo2D`, and others). Play mode drives `Scene::OnScenePlay/OnUpdate/OnSceneStop`, which call the same steps in `SceneScripts`.
 
 ## Conventions
 

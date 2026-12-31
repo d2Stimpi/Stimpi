@@ -43,7 +43,7 @@ namespace Stimpi
 		emitter << scene;
 
 		// Script fields can reference entities that appear later in the file
-		DefferedEntityReferencesScope defferedReferences;
+		DeferredEntityReferencesScope deferredReferences;
 
 		for (YAML::const_iterator it = scene.begin(); it != scene.end(); it++)
 		{
@@ -87,8 +87,7 @@ namespace Stimpi
 				}
 				if (entityNode["ScriptComponent"])
 				{
-					ScriptComponent& scriptComponent = entity.AddComponent<ScriptComponent>(entityNode["ScriptComponent"]);
-					scriptComponent.PopulateScriptInstanceData(entityNode["ScriptComponent"]);
+					entity.AddComponent<ScriptComponent>(entityNode["ScriptComponent"]);
 				}
 				if (entityNode["CameraComponent"])
 				{

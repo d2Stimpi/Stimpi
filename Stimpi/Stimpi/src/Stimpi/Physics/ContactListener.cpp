@@ -1,6 +1,9 @@
 #include "stpch.h"
 #include "Stimpi/Physics/ContactListener.h"
 
+#include "Stimpi/Scene/Scene.h"
+#include "Stimpi/Scripting/SceneScripts.h"
+
 #include "Stimpi/Log.h"
 #include "Stimpi/Scene/Entity.h"
 #include "Stimpi/Scene/Component.h"
@@ -35,7 +38,7 @@ namespace Stimpi
 		Entity owner = { (entt::entity)collision.m_Owner, m_Scene };
 		if (owner.HasComponent<ScriptComponent>())
 		{
-			auto instance = ScriptEngine::GetScriptInstance(owner);
+			auto instance = m_Scene->GetScripts()->GetInstance(owner);
 			if (instance == nullptr)
 			{
 				//ST_CORE_INFO("Skipp processing physics event, no Script instance! OwnerID: {}", (uint32_t)owner);

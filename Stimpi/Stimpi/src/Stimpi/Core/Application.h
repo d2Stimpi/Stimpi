@@ -9,6 +9,8 @@
 
 namespace Stimpi
 {
+	class ScriptRuntime;
+
 	class ST_API Application
 	{
 	public:
@@ -29,6 +31,7 @@ namespace Stimpi
 		std::unique_ptr<Window> m_Window;
 		GLContext m_Context;
 	private:
+		std::unique_ptr<ScriptRuntime> m_ScriptRuntime;	// Before the layers, they can own scenes
 		LayerStack m_LayerStack;
 		bool m_Running{ true };
 
