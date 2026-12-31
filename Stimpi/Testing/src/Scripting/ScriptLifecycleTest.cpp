@@ -7,6 +7,7 @@
 #include "Stimpi/Scripting/MonoUtils.h"
 #include "Stimpi/Scripting/SceneScripts.h"
 #include "Stimpi/Scripting/ScriptCatalog.h"
+#include "Stimpi/Scripting/ScriptDomain.h"
 #include "Stimpi/Scripting/AppDomain.h"
 #include "Stimpi/Scripting/GCHandle.h"
 #include "Stimpi/Scripting/ScriptRuntime.h"
@@ -184,8 +185,8 @@ namespace StimpiTest
 	{
 		SKIP_WITHOUT_HOT_RELOAD();
 
-		// A client script, it doesn't need the test assembly
-		m_Scene->CreateEntity("Client").AddComponent<ScriptComponent>("Demo.DemoPlayer");
+		// A script of the game, it doesn't need the test assembly
+		m_Scene->CreateEntity("Game").AddComponent<ScriptComponent>("Demo.DemoPlayer");
 		std::weak_ptr<ScriptDomain> previousDomain = m_Scene->GetScripts()->GetDomain();
 		ASSERT_FALSE(previousDomain.expired());
 
@@ -227,9 +228,9 @@ namespace StimpiTest
 	{
 		SKIP_WITHOUT_HOT_RELOAD();
 
-		// Same assembly name as the client assembly
+		// Same assembly name as an asset assembly that is already known
 		auto path = std::filesystem::temp_directory_path() / "StimpiTests" / "Sandbox-Script - Copy.dll";
-		std::filesystem::copy_file(ResourceManager::GetScriptsPath() / "Sandbox-Script.dll", path, std::filesystem::copy_options::overwrite_existing);
+		std::filesystem::copy_file(ResourceManager::GetAssetsPath() / "scripts" / "Sandbox-Script.dll", path, std::filesystem::copy_options::overwrite_existing);
 		auto names = ScriptRuntime::Get().GetCatalog().GetClassNames();
 		AddScript("CountingScript");
 		std::weak_ptr<ScriptDomain> previousDomain = m_Scene->GetScripts()->GetDomain();
@@ -327,19 +328,57 @@ namespace StimpiTest
 		EXPECT_TRUE(previousDomain.expired());
 	}
 
-	TEST_F(ScriptLifecycleTest, FileWatcherEventReloadsTheClientAssembly)
+	TEST_F(ScriptLifecycleTest, FileWatcherEventReloadsTheCoreAssembly)
 	{
 		SKIP_WITHOUT_HOT_RELOAD();
 
 		AddScript("CountingScript");
 		std::weak_ptr<ScriptDomain> previousDomain = m_Scene->GetScripts()->GetDomain();
 
-		auto path = std::filesystem::weakly_canonical(std::filesystem::absolute(ResourceManager::GetScriptsPath() / "Sandbox-Script.dll"));
+		auto path = std::filesystem::weakly_canonical(std::filesystem::absolute(ResourceManager::GetScriptsPath() / "Stimpi-ScriptCore.dll"));
 		FileWatcher::ProcessShellEvent(std::make_shared<SystemShellEvent>(SystemShellEventType::SH_UPDATED, path.string(), ""));
 		std::this_thread::sleep_for(std::chrono::milliseconds(250));
 		ScriptRuntime::Get().Update();
 		EXPECT_TRUE(previousDomain.expired());
 		EXPECT_NE(nullptr, m_Scene->GetScripts()->GetDomain());
+	}
+
+	// The scripts of the game are an asset assembly, in a folder that is watched
+	TEST_F(ScriptLifecycleTest, FileWatcherEventReloadsAnAssetAssembly)
+	{
+		SKIP_WITHOUT_HOT_RELOAD();
+
+		Entity entity = m_Scene->CreateEntity("Ball");
+		entity.AddComponent<ScriptComponent>("Stimpi.Ball");
+		ASSERT_NE(nullptr, GetInstance(entity));
+		std::weak_ptr<ScriptDomain> previousDomain = m_Scene->GetScripts()->GetDomain();
+
+		Scene otherScene;	// Doesn't use the assembly
+		AddScript(&otherScene, "CountingScript");
+		std::weak_ptr<ScriptDomain> otherDomain = otherScene.GetScripts()->GetDomain();
+
+		auto path = std::filesystem::weakly_canonical(std::filesystem::absolute(ResourceManager::GetAssetsPath() / "scripts" / "Sandbox-Script.dll"));
+		EXPECT_FALSE(otherDomain.lock()->UsesAssembly(path));
+		FileWatcher::ProcessShellEvent(std::make_shared<SystemShellEvent>(SystemShellEventType::SH_UPDATED, path.string(), ""));
+		std::this_thread::sleep_for(std::chrono::milliseconds(250));
+		ScriptRuntime::Get().Update();
+		EXPECT_TRUE(previousDomain.expired());
+		EXPECT_FALSE(otherDomain.expired());
+		EXPECT_NE(nullptr, GetInstance(entity));
+	}
+
+	TEST_F(ScriptLifecycleTest, ClassesAreFoundInAssetAssemblies)
+	{
+		Entity entity = AddScript("CountingScript");
+		ScriptScope scope(m_Scene);
+		auto& domain = *m_Scene->GetScripts()->GetDomain();
+
+		EXPECT_NE(nullptr, domain.FindClass("Stimpi", "AttributeLookup"));	// core
+		EXPECT_NE(nullptr, domain.FindClass("Stimpi", "Ball"));
+		EXPECT_EQ(nullptr, domain.FindClass("Stimpi", "NoSuchClass"));
+		EXPECT_NE(nullptr, domain.FindReflectionType("Stimpi.QuadComponent"));	// core
+		EXPECT_NE(nullptr, domain.FindReflectionType("Stimpi.Ball"));
+		EXPECT_EQ(nullptr, domain.FindReflectionType("Stimpi.NoSuchClass"));
 	}
 
 	// Ex: the file is locked for longer, there is no file event when that ends
@@ -373,6 +412,29 @@ namespace StimpiTest
 		{
 			BrokenTestAssembly broken;
 			ScriptRuntime::Get().ReloadAssembly();
+			EXPECT_EQ(nullptr, GetInstance(owner));
+		}
+
+		std::this_thread::sleep_for(std::chrono::milliseconds(250));
+		ScriptRuntime::Get().Update();
+		ASSERT_NE(nullptr, GetInstance(owner));
+		EXPECT_EQ((uint32_t)target, GetEntityField(owner, "Target"));
+	}
+
+	// Core and the game scripts are built together, and core is ready first
+	TEST_F(ScriptLifecycleTest, AssetThatIsStillWrittenDuringACoreReloadIsTriedAgain)
+	{
+		SKIP_WITHOUT_HOT_RELOAD();
+
+		Entity owner = AddScript("ReferenceScript");
+		Entity target = m_Scene->CreateEntity("Target");
+		SetEntityField(owner, "Target", target);
+		{
+			BrokenTestAssembly broken;
+			ScriptRuntime::Get().OnScriptFileChanged(ResourceManager::GetScriptsPath() / "Stimpi-ScriptCore.dll");
+			ScriptRuntime::Get().OnScriptFileChanged(GetTestAssemblyPath());
+			std::this_thread::sleep_for(std::chrono::milliseconds(250));
+			ScriptRuntime::Get().Update();
 			EXPECT_EQ(nullptr, GetInstance(owner));
 		}
 
@@ -419,33 +481,29 @@ namespace StimpiTest
 		EXPECT_TRUE(previousDomain.expired());
 	}
 
-	// Uses copies, the real ones belong to the project
-	TEST_F(ScriptLifecycleTest, CatalogIsKeptIfCoreOrClientIsBroken)
+	// Uses a copy, the real one belongs to the project
+	TEST_F(ScriptLifecycleTest, CatalogIsKeptIfCoreIsBroken)
 	{
 		SKIP_WITHOUT_HOT_RELOAD();
 
 		auto folder = std::filesystem::temp_directory_path() / "StimpiTests" / "Catalog";
 		std::filesystem::create_directories(folder);
-		std::filesystem::path core = folder / "Stimpi-ScriptCore.dll", client = folder / "Sandbox-Script.dll";
-		for (auto& path : { core, client })
-			std::filesystem::copy_file(ResourceManager::GetScriptsPath() / path.filename(), path, std::filesystem::copy_options::overwrite_existing);
+		std::filesystem::path core = folder / "Stimpi-ScriptCore.dll";
+		std::filesystem::copy_file(ResourceManager::GetScriptsPath() / core.filename(), core, std::filesystem::copy_options::overwrite_existing);
 
 		ScriptCatalog catalog;
-		ASSERT_TRUE(catalog.Build(core, client, { GetTestAssemblyPath() }));
+		ASSERT_TRUE(catalog.Build(core, { GetTestAssemblyPath() }));
 		auto names = catalog.GetClassNames();
 		ASSERT_FALSE(names.empty());
 
-		for (auto& path : { core, client })
-		{
-			std::string content = ReadFile(path);
-			WriteFile(path, content.substr(0, content.size() / 2));
-			EXPECT_FALSE(catalog.Build(core, client, { GetTestAssemblyPath() }));
-			EXPECT_FALSE(catalog.Update(GetTestAssemblyPath()));
-			EXPECT_FALSE(catalog.Remove(GetTestAssemblyPath()));
-			EXPECT_EQ(names, catalog.GetClassNames());
-			WriteFile(path, content);
-			EXPECT_TRUE(catalog.Update(GetTestAssemblyPath()));
-		}
+		std::string content = ReadFile(core);
+		WriteFile(core, content.substr(0, content.size() / 2));
+		EXPECT_FALSE(catalog.Build(core, { GetTestAssemblyPath() }));
+		EXPECT_FALSE(catalog.Update(GetTestAssemblyPath()));
+		EXPECT_FALSE(catalog.Remove(GetTestAssemblyPath()));
+		EXPECT_EQ(names, catalog.GetClassNames());
+		WriteFile(core, content);
+		EXPECT_TRUE(catalog.Update(GetTestAssemblyPath()));
 		std::filesystem::remove_all(folder);
 	}
 
@@ -877,7 +935,7 @@ namespace StimpiTest
 		SKIP_WITHOUT_HOT_RELOAD();
 
 		auto otherScene = std::make_unique<Scene>();
-		m_Scene->CreateEntity("Client").AddComponent<ScriptComponent>("Demo.DemoPlayer");
+		m_Scene->CreateEntity("Game").AddComponent<ScriptComponent>("Demo.DemoPlayer");
 		AddScript(otherScene.get(), "CountingScript");
 		std::weak_ptr<ScriptDomain> domain = m_Scene->GetScripts()->GetDomain();
 		std::weak_ptr<ScriptDomain> otherDomain = otherScene->GetScripts()->GetDomain();

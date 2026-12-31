@@ -19,6 +19,12 @@ project "Sandbox-Script"
 	
 	links { "Stimpi-ScriptCore" }
 
+	-- Current path will be the %targetdir before executing postbuildcommands
+	postbuildcommands
+	{
+		("{COPY} ../%{cfg.buildtarget.abspath} ../../assets/scripts")
+	}
+
 	filter "configurations:Debug"
 		optimize "Off"
 		symbols "Default"

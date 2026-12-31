@@ -18,7 +18,7 @@ git submodule update --init --recursive        # Box2D, yaml-cpp, spdlog, google
 - The configurations are `Debug`, `Release` and `Dist`. The `.vcxproj` files are generated, so change project settings in the `premake5.lua` files (the root one, each subproject's own, and `Dependancies.lua`), then regenerate.
 - The C# projects need NuGet restore (`/t:Restore`, or VS does it automatically) because `Stimpi-ScriptCore` uses Roslyn packages.
 - C++ output goes to `bin/<Config>-<Platform>-x86_64/<Project>/` (for example `bin/Debug-x64-x86_64/Editor/`). `Stimpi.dll` is built as a shared library and post-build-copied next to every executable (Editor, Runtime, Application, Testing), along with `SDL2.dll` and `yaml-cppd.dll`.
-- The C# assemblies build to `resources/scripts/`. `Demo-Script.dll` is also copied to `assets/scripts/`. These DLLs are committed to git.
+- The C# assemblies build to `resources/scripts/`. `Sandbox-Script.dll` and `Demo-Script.dll` are also copied to `assets/scripts/`, where the engine loads them from. These DLLs are committed to git.
 
 ## Run and test
 
@@ -31,7 +31,7 @@ git submodule update --init --recursive        # Box2D, yaml-cpp, spdlog, google
 
 ## Architecture
 
-**Projects.** `Stimpi` (engine DLL, exported with `ST_API` / `STIMPI_BUILD_DLL`, precompiled header `stpch.h`), `Editor`, `Runtime`, `Application`, `Testing`, `ImGUI`, `GLAD`, and the C# projects `Stimpi-ScriptCore` (the scripting API), `Sandbox-Script` (client game scripts) and `Demo-Script` (an asset script assembly).
+**Projects.** `Stimpi` (engine DLL, exported with `ST_API` / `STIMPI_BUILD_DLL`, precompiled header `stpch.h`), `Editor`, `Runtime`, `Application`, `Testing`, `ImGUI`, `GLAD`, and the C# projects `Stimpi-ScriptCore` (the scripting API), `Sandbox-Script` and `Demo-Script` (game scripts, both asset script assemblies).
 
 **Startup.** The client defines `Stimpi::CreateApplication()`, and `Core/EntryPoint.h` supplies `main`. The client then pushes a `Layer` (`EditorLayer`, `RuntimeLayer`) onto the `Application`'s `LayerStack`. Calling `SET_EDITOR_RUNTIME_MODE` before loading the project switches `Project` to `AssetManagerEditor`; otherwise it uses `AssetManagerRuntime` (`Core/Project.cpp`).
 
@@ -42,7 +42,7 @@ git submodule update --init --recursive        # Box2D, yaml-cpp, spdlog, google
 **Adding or changing a component touches about 10 files.** Use the `add-component` skill.
 
 **C# scripting.** See `Stimpi/Docs/Scripting_Architecture.md`. The code is in `Scripting/`:
-- `ScriptRuntime` (owned by `Application`) runs Mono, knows the script DLLs through `ScriptCatalog`, and hot-reloads them through `FileWatcher`. The DLLs are `Stimpi-ScriptCore.dll` and the client `Sandbox-Script.dll` from the project's scripts dir, plus asset assemblies in `assets/scripts/`, which are loaded on first use.
+- `ScriptRuntime` (owned by `Application`) runs Mono, knows the script DLLs through `ScriptCatalog`, and hot-reloads them through `FileWatcher`. The DLLs are `Stimpi-ScriptCore.dll` from the project's scripts dir, and the asset assemblies in `assets/scripts/` (`Sandbox-Script.dll`, `Demo-Script.dll`), which are loaded on first use. Asset assemblies can use types of `Stimpi-ScriptCore`, but not of each other.
 - Each `Scene` owns a `SceneScripts` with its script instances and its own Mono app domain (`ScriptDomain`). C# static variables don't survive a scene change. Web and `x64-NoDomain` builds have no app domains (`ST_SCRIPT_HOT_RELOAD 0`): all scenes share one, and there is no reload.
 - C++ code that uses C# objects (`ScriptObject`, `ScriptField`...) needs a `ScriptScope` of their scene. Never store a Mono pointer in a static variable, it is only valid in its domain.
 - A C++↔C# call has to be registered on both sides: `ST_ADD_INTERNAL_CALL(Name)` in one of the `Scripting/Glue/*.cpp` files, and a matching `[MethodImpl(MethodImplOptions.InternalCall)] extern` declaration in `InternalCalls.cs`. The names and signatures must match exactly.

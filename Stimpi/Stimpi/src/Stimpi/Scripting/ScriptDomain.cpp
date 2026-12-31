@@ -23,7 +23,7 @@ namespace Stimpi
 
 	ScriptDomain::~ScriptDomain() = default;
 
-	bool ScriptDomain::LoadCore(const std::filesystem::path& corePath, const std::filesystem::path& clientPath)
+	bool ScriptDomain::LoadCore(const std::filesystem::path& corePath)
 	{
 		AppDomainScope scope(GetMonoDomain());
 
@@ -36,7 +36,6 @@ namespace Stimpi
 		ScriptGlue::RegisterComponents(GetCoreImage(), m_ComponentTypes);
 
 		m_Assemblies[corePath] = m_CoreAssembly;
-		m_ClientAssembly = GetAssembly(clientPath);
 		return true;
 	}
 
@@ -111,15 +110,17 @@ namespace Stimpi
 
 	std::shared_ptr<ScriptClass> ScriptDomain::FindClass(const std::string& namespaceName, const std::string& className)
 	{
-		auto& scriptClass = m_OtherClasses[namespaceName + "." + className];
-		for (MonoAssembly* assembly : { m_CoreAssembly, m_ClientAssembly })
-		{
-			if (scriptClass == nullptr && assembly)
-			{
-				if (MonoClass* monoClass = MonoUtils::FindClass(assembly, namespaceName, className))
-					scriptClass = std::make_shared<ScriptClass>(monoClass);
-			}
-		}
+		std::string fullName = namespaceName.empty() ? className : namespaceName + "." + className;
+		auto it = m_CoreClasses.find(fullName);
+		if (it != m_CoreClasses.end())
+			return it->second;
+
+		MonoClass* monoClass = m_CoreAssembly ? MonoUtils::FindClass(m_CoreAssembly, namespaceName, className) : nullptr;
+		if (monoClass == nullptr)
+			return FindEntityClass(fullName);
+
+		auto scriptClass = std::make_shared<ScriptClass>(monoClass);
+		m_CoreClasses[fullName] = scriptClass;
 		return scriptClass;
 	}
 
@@ -134,24 +135,21 @@ namespace Stimpi
 		return m_CoreAssembly ? mono_assembly_get_image(m_CoreAssembly) : nullptr;
 	}
 
-	MonoImage* ScriptDomain::GetClientImage() const
-	{
-		return m_ClientAssembly ? mono_assembly_get_image(m_ClientAssembly) : nullptr;
-	}
-
 	MonoReflectionType* ScriptDomain::GetReflectionType(MonoType* type) const
 	{
 		return type ? mono_type_get_object(GetMonoDomain(), type) : nullptr;
 	}
 
-	MonoReflectionType* ScriptDomain::FindReflectionType(std::string typeName) const
+	MonoReflectionType* ScriptDomain::FindReflectionType(std::string typeName)
 	{
-		for (MonoImage* image : { GetCoreImage(), GetClientImage() })
-		{
-			if (MonoType* type = image ? mono_reflection_type_from_name(typeName.data(), image) : nullptr)
-				return GetReflectionType(type);
-		}
-		return nullptr;
+		// Mono changes the text it gets, so it can't be used after this
+		std::string coreTypeName = typeName;
+		MonoImage* coreImage = GetCoreImage();
+		if (MonoType* type = coreImage ? mono_reflection_type_from_name(coreTypeName.data(), coreImage) : nullptr)
+			return GetReflectionType(type);
+
+		auto scriptClass = FindEntityClass(typeName);
+		return scriptClass ? GetReflectionType(mono_class_get_type(scriptClass->GetMonoClass())) : nullptr;
 	}
 
 	MonoString* ScriptDomain::CreateString(const std::string& str) const

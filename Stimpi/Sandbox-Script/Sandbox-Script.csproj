@@ -131,4 +131,7 @@
   <Target Name="AfterBuild">
   </Target>
   -->
+  <PropertyGroup>
+    <PostBuildEvent>IF EXIST ..\..\resources\scripts\Sandbox-Script.dll\ (xcopy /Q /E /Y /I ..\..\resources\scripts\Sandbox-Script.dll ..\..\assets\scripts &gt; nul) ELSE (xcopy /Q /Y /I ..\..\resources\scripts\Sandbox-Script.dll ..\..\assets\scripts &gt; nul)</PostBuildEvent>
+  </PropertyGroup>
 </Project>
