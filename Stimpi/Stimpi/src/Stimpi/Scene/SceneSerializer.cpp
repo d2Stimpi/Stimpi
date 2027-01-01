@@ -36,7 +36,17 @@ namespace Stimpi
 
 	bool SceneSerializer::Deseriealize(const std::string& filePath)
 	{
-		YAML::Node loadData = YAML::LoadFile(filePath);
+		YAML::Node loadData;
+		try
+		{
+			loadData = YAML::LoadFile(filePath);
+		}
+		catch (const YAML::Exception& e)
+		{
+			// Ex: a new project without a starting scene. The scene stays empty
+			ST_CORE_ERROR("Failed to read scene {}: {}", filePath, e.what());
+			return false;
+		}
 		YAML::Node scene = loadData["Scene"];
 
 		YAML::Emitter emitter;
