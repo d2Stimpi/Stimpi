@@ -27,6 +27,7 @@
 #include "Gui/Config/LayersConfigPanel.h"
 #include "Gui/Config/PhysicsConfigPanel.h"
 
+#include "Gui/Panels/ExportWindow.h"
 #include "Gui/Panels/PrefabInspectWindow.h"
 
 #include "ImGui/src/imgui.h"
@@ -237,7 +238,7 @@ namespace Stimpi
 			{
 				if (ImGui::MenuItem("Export##ProjectExport"))
 				{
-
+					ExportWindow::ShowWindow(true);
 				}
 
 				ImGui::Separator();

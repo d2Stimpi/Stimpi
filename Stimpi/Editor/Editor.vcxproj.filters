@@ -127,6 +127,9 @@
     <ClInclude Include="src\Gui\NNode\NNodeRegistry.h">
       <Filter>Gui\NNode</Filter>
     </ClInclude>
+    <ClInclude Include="src\Gui\Panels\ExportWindow.h">
+      <Filter>Gui\Panels</Filter>
+    </ClInclude>
     <ClInclude Include="src\Gui\Panels\PrefabInspectWindow.h">
       <Filter>Gui\Panels</Filter>
     </ClInclude>
@@ -256,6 +259,9 @@
     </ClCompile>
     <ClCompile Include="src\Gui\NNode\NNodeRegisrty.cpp">
       <Filter>Gui\NNode</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Gui\Panels\ExportWindow.cpp">
+      <Filter>Gui\Panels</Filter>
     </ClCompile>
     <ClCompile Include="src\Gui\Panels\PrefabInspectWindow.cpp">
       <Filter>Gui\Panels</Filter>

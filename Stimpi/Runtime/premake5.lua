@@ -11,7 +11,7 @@ project "Runtime"
 	
 	dependson { "Stimpi" }
 
-	-- The game that is started by the debugger, see CreateGameFolder.bat
+	-- The game that is started by the debugger, the default folder of Project > Export in the Editor
 	debugargs { "--game-dir=../Build/Game" }
 
 	files

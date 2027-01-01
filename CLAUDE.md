@@ -24,7 +24,7 @@ git submodule update --init --recursive        # Box2D, yaml-cpp, spdlog, google
 
 - **Working directory matters** for the Editor and Testing. They load the files of the engine with relative paths such as `../resources/shaders` (`EnginePaths::ForEditor`), so they must run with a project folder such as `Stimpi/Editor/` as the working directory, which is the VS debugger default. Running them from `bin/` will fail.
 - `Editor` is the start project. It opens the last used project, saved in `Editor/editor.ini`, or `../Sandbox.d2sproj`.
-- `Runtime` only plays exported games, never a `.d2sproj` of the repo. Create one with `.\CreateGameFolder.bat Debug` from `Stimpi/`, and again after changing an asset. The VS debugger starts it with `--game-dir=../Build/Game`. Without that argument it uses the folder of the exe, and the working directory doesn't matter.
+- `Runtime` only plays exported games, never a `.d2sproj` of the repo. Create one in the Editor with `Project > Export`, and again after changing an asset. The VS debugger starts it with `--game-dir=../Build/Game`, the default folder of an export. Without that argument it uses the folder of the exe, and the working directory doesn't matter.
 - `Application` is an older OpenGL test sandbox.
 - Tests use GoogleTest in the `Testing` project and run against the real engine: `Testing/src/main.cpp` opens an SDL window and GL context, loads `Sandbox.d2sproj` and creates the `ScriptRuntime` before `RUN_ALL_TESTS()`. Run from `Stimpi/Testing/`:
   ```powershell

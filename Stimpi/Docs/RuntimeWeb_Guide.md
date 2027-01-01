@@ -314,7 +314,7 @@ A browser app can't open files from the disk. Emscripten provides **MEMFS** inst
 
 ### Why the paths work
 
-- The layout is the one of an exported game (`ProjectPaths::ForGame` and `EnginePaths::ForGame` in `Core/Paths.cpp`). `CreateGameFolder.bat` creates it, for the desktop too.
+- The layout is the one of an exported game (`ProjectPaths::ForGame` and `EnginePaths::ForGame` in `Core/Paths.cpp`). `CreateGameFolder.bat` creates it. The desktop uses `Project > Export` in the Editor instead, which only includes assets that are used.
 - The Runtime looks for `data/` in the folder that `SDL_GetBasePath` returns. That is `/` in the browser.
 - A `config.ini` in the root is optional. There is none, so the default settings are used.
 - The asset registry stores paths with `\`. `FilePath` changes them to `/` on anything but Windows.
@@ -455,7 +455,7 @@ Libraries that were compiled elsewhere usually don't work, because the Emscripte
 ### Add game files
 
 - **Under `assets/`:** nothing to do. The folder is copied completely.
-- **Another folder in `resources/`:** add it to `EnginePaths` in `Core/Paths.cpp`, and add a line below `:data` in `CreateGameFolder.bat`:
+- **Another folder in `resources/`:** add it to `EnginePaths` in `Core/Paths.cpp`, and add a line to the other `:mirror` calls in `CreateGameFolder.bat`. For the desktop, add it to `ProjectExporter::AddEngineResources`:
 
 ```bat
 call :mirror "%ROOT%resources\fonts" "%DATA%\engine\fonts" || exit /b 1

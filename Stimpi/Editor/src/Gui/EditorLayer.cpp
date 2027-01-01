@@ -330,6 +330,8 @@ namespace Stimpi
 		m_GraphicsConfigPanel.OnImGuiRender();
 		m_LayersConfigPanel.OnImGuiRender();
 		m_PhysicsConfigPanel.OnImGuiRender();
+		/* Project/Export */
+		m_ExportWindow.OnImGuiRender();
 
 		// Camera movement update - only when in Stopped state
 		if (m_Scene->GetRuntimeState() != RuntimeState::RUNNING)

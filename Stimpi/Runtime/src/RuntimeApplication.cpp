@@ -63,7 +63,7 @@ namespace Stimpi
 		ReadWindowConfiguration(gameDir / "config.ini");
 
 		if (!ProjectManager::OpenGame(gameDir))
-			throw std::runtime_error("No game found. Create one with CreateGameFolder.bat");
+			throw std::runtime_error("No game found. Export one in the Editor, Project > Export");
 
 		return new RuntimeApplication();
 	}

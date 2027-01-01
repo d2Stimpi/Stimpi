@@ -332,6 +332,7 @@ IF EXIST $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll\ (xcopy /Q /E /Y /I 
     <ClInclude Include="src\Gui\NNode\NGraphStyle.h" />
     <ClInclude Include="src\Gui\NNode\NGraphVerifier.h" />
     <ClInclude Include="src\Gui\NNode\NNodeRegistry.h" />
+    <ClInclude Include="src\Gui\Panels\ExportWindow.h" />
     <ClInclude Include="src\Gui\Panels\PrefabInspectWindow.h" />
     <ClInclude Include="src\Gui\Panels\SceneHierarchyWindow.h" />
     <ClInclude Include="src\Gui\Panels\ScriptFieldFragment.h" />
@@ -378,6 +379,7 @@ IF EXIST $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll\ (xcopy /Q /E /Y /I 
     <ClCompile Include="src\Gui\NNode\NGraphStyle.cpp" />
     <ClCompile Include="src\Gui\NNode\NGraphVerifier.cpp" />
     <ClCompile Include="src\Gui\NNode\NNodeRegisrty.cpp" />
+    <ClCompile Include="src\Gui\Panels\ExportWindow.cpp" />
     <ClCompile Include="src\Gui\Panels\PrefabInspectWindow.cpp" />
     <ClCompile Include="src\Gui\Panels\SceneHierarchyWindow.cpp" />
     <ClCompile Include="src\Gui\Panels\ScriptFieldFragment.cpp" />

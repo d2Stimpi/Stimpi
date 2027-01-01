@@ -1,55 +1,17 @@
 @echo off
-rem Creates a folder with the game of Sandbox.d2sproj, which the Runtime can play. ProjectExporter will replace this script.
+rem Creates the data folder of a game with Sandbox.d2sproj, for the web build. For Windows use Project ^> Export in the Editor.
 rem
-rem Usage: CreateGameFolder.bat [Debug^|Release^|Dist]    creates Build\Game, with the Runtime of this configuration
-rem        CreateGameFolder.bat data ^<folder^>            creates only the content of data\, for the web build
+rem Usage: CreateGameFolder.bat data ^<folder^>
 rem
 rem The folder layout has to match Stimpi/src/Stimpi/Core/Paths.cpp
 setlocal EnableExtensions
 set "ROOT=%~dp0"
-if /i not "%~1"=="data" goto :game
+if /i not "%~1"=="data" echo Usage: CreateGameFolder.bat data ^<folder^>. For Windows use Project ^> Export in the Editor & exit /b 1
 if "%~2"=="" echo CreateGameFolder: error: no folder given & exit /b 1
 set "DATA=%~f2"
 call :check "%DATA%"
 if errorlevel 1 exit /b 1
-goto :data
 
-:game
-
-set "CONFIG=%~1"
-if not defined CONFIG set "CONFIG=Debug"
-set "GAME=%ROOT%Build\Game"
-set "DATA=%GAME%\data"
-set "BIN=%ROOT%bin\%CONFIG%-x64-x86_64\Runtime"
-if not exist "%BIN%\Runtime.exe" echo CreateGameFolder: error: %BIN%\Runtime.exe not found, build Runtime first & exit /b 1
-
-if not exist "%GAME%" mkdir "%GAME%"
-for %%F in (Runtime.exe Stimpi.dll SDL2.dll yaml-cppd.dll) do (
-	copy /y "%BIN%\%%F" "%GAME%\" >nul || (echo CreateGameFolder: error: could not copy %%F & exit /b 1)
-)
-
-rem Kept if it exists, it can have been changed by hand
-if not exist "%GAME%\config.ini" (
-	(
-		echo [Game]
-		echo Name=Sandbox
-		echo.
-		echo [Window]
-		echo Width=1280
-		echo Height=720
-		echo Fullscreen=false
-		echo VSync=true
-	) > "%GAME%\config.ini"
-)
-
-rem What the scripts use of .NET
-set "MONO=%ROOT%mono\lib\mono\4.5"
-if not exist "%DATA%\engine\mono" mkdir "%DATA%\engine\mono"
-for %%F in (mscorlib System System.Core System.Xml System.Configuration System.Security System.Numerics Mono.Security) do (
-	copy /y "%MONO%\%%F.dll" "%DATA%\engine\mono\" >nul || (echo CreateGameFolder: error: could not copy %%F.dll & exit /b 1)
-)
-
-:data
 call :mirror "%ROOT%assets" "%DATA%\assets" || exit /b 1
 call :mirror "%ROOT%resources\shaders" "%DATA%\engine\shaders" || exit /b 1
 call :mirror "%ROOT%resources\vs" "%DATA%\graphs" *.egh || exit /b 1

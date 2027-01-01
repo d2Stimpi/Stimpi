@@ -7,6 +7,11 @@ namespace Stimpi
 
 	ConfigFile EditorSettings::s_ConfigFile;
 
+	static std::string GetProjectSection(const Project& project)
+	{
+		return "Project " + project.GetFilePath().u8string();
+	}
+
 	void EditorSettings::Load()
 	{
 		s_ConfigFile.Load(s_FileName);	// There is none on the first start
@@ -20,6 +25,17 @@ namespace Stimpi
 	bool EditorSettings::SetLastProject(const std::filesystem::path& projectFilePath)
 	{
 		s_ConfigFile.Set("Editor", "LastProject", std::filesystem::absolute(projectFilePath).lexically_normal().u8string());
+		return s_ConfigFile.Save(s_FileName);
+	}
+
+	std::string EditorSettings::GetProjectValue(const Project& project, const std::string& key, const std::string& defaultValue)
+	{
+		return s_ConfigFile.GetString(GetProjectSection(project), key, defaultValue);
+	}
+
+	bool EditorSettings::SetProjectValue(const Project& project, const std::string& key, const std::string& value)
+	{
+		s_ConfigFile.Set(GetProjectSection(project), key, value);
 		return s_ConfigFile.Save(s_FileName);
 	}
 }
