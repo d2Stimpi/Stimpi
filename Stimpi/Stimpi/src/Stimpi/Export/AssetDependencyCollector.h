@@ -55,7 +55,6 @@ namespace Stimpi
 
 		// Relative to the assets folder if it is inside of it, without "..", otherwise absolute
 		std::filesystem::path Normalize(const std::filesystem::path& path) const;
-		static std::string ToKey(const std::filesystem::path& path);
 
 	private:
 		const AssetRegistry& m_Registry;

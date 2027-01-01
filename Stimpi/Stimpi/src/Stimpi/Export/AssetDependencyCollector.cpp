@@ -1,6 +1,7 @@
 #include "stpch.h"
 #include "Stimpi/Export/AssetDependencyCollector.h"
 
+#include "Stimpi/Export/PathKey.h"
 #include "Stimpi/Export/ScriptStrings.h"
 
 #include <yaml-cpp/yaml.h>
@@ -36,9 +37,9 @@ namespace Stimpi
 		for (auto& [handle, metadata] : m_Registry)
 		{
 			auto path = Normalize(metadata.m_FilePath.GetPath());
-			m_HandlesByPath.emplace(ToKey(path), handle);
+			m_HandlesByPath.emplace(GetPathKey(path), handle);
 			if (metadata.m_Type == AssetType::SHADER)
-				m_ShadersByName.emplace(ToKey(path.filename()), handle);
+				m_ShadersByName.emplace(GetPathKey(path.filename()), handle);
 		}
 	}
 
@@ -71,7 +72,7 @@ namespace Stimpi
 
 	bool AssetDependencyCollector::AddByPath(const std::filesystem::path& path, const std::string& referencedBy)
 	{
-		auto [begin, end] = m_HandlesByPath.equal_range(ToKey(Normalize(path)));
+		auto [begin, end] = m_HandlesByPath.equal_range(GetPathKey(Normalize(path)));
 		for (auto it = begin; it != end; it++)
 			Add(it->second, referencedBy);
 		return begin != end;
@@ -106,6 +107,9 @@ namespace Stimpi
 			manifest.AddWarning(fmt::format("{} is used by {}, but the file doesn't exist", name, asset.m_ReferencedBy));
 			return;
 		}
+
+		if (std::any_of(name.begin(), name.end(), [](unsigned char c) { return c >= 0x80; }))
+			manifest.AddWarning(fmt::format("{} may not be found on PCs with another language, because of the characters in its name", name));
 
 		auto gamePaths = ProjectPaths::ForGame({});
 		metadata.m_FilePath = path;
@@ -152,7 +156,7 @@ namespace Stimpi
 			{
 				std::filesystem::path path(text);
 				// Scripts use shaders by file name, see AnimatedSpriteComponent::SetMaterial
-				auto [begin, end] = m_ShadersByName.equal_range(ToKey(path));
+				auto [begin, end] = m_ShadersByName.equal_range(GetPathKey(path));
 				for (auto it = begin; it != end; it++)
 					Add(it->second, name);
 
@@ -262,13 +266,5 @@ namespace Stimpi
 			relativePath = std::filesystem::relative(path, m_AssetsDir, error);
 		}
 		return IsOutside(relativePath) ? absolutePath : relativePath;
-	}
-
-	std::string AssetDependencyCollector::ToKey(const std::filesystem::path& path)
-	{
-		// Windows ignores the case
-		std::string key = path.generic_u8string();
-		std::transform(key.begin(), key.end(), key.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? (char)(c - 'A' + 'a') : c; });
-		return key;
 	}
 }

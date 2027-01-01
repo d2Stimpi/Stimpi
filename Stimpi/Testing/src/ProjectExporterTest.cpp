@@ -455,14 +455,14 @@ namespace StimpiTest
 	TEST_F(ProjectExporterTest, ListOfFilesIsNotTrusted)
 	{
 		auto victim = m_OutputDir.parent_path() / "victim.txt";
-		for (auto& path : { std::string("../victim.txt"), std::string("data/../../victim.txt"), victim.generic_string() })
+		for (auto& path : { std::string("../victim.txt"), std::string("data/../../victim.txt"), victim.generic_string(), std::string("C:victim.txt") })
 		{
 			CreateFile(victim);
 			CreateFile(m_OutputDir / "export_manifest.yaml", "ExportManifest:\n  Files:\n    - \"" + path + "\"\n");
 			EXPECT_NE(Export().find("not inside"), std::string::npos) << path;
 			EXPECT_TRUE(std::filesystem::exists(victim)) << path;
 		}
-		for (auto content : { "", "[", "Files: 1", "ExportManifest: 1", "ExportManifest:\n  Files: 1" })
+		for (auto content : { "", "[", "Files: 1", "ExportManifest: 1", "ExportManifest:\n  Files: 1", "ExportManifest:\n  Files:\n    - [a]", "ExportManifest:\n  Files:\n    - Export_Manifest.yaml" })
 		{
 			CreateFile(m_OutputDir / "export_manifest.yaml", content);
 			EXPECT_NE(Export(), "") << content;
@@ -479,8 +479,27 @@ namespace StimpiTest
 		manifest.AddFile({ ExportFileType::Asset, m_ProjectDir / "deleted.png", "data/assets/deleted.png", "" });
 		EXPECT_FALSE(exporter.Export(manifest));
 		EXPECT_NE(exporter.GetError().find("deleted.png"), std::string::npos);
+		EXPECT_FALSE(std::filesystem::exists(m_OutputDir));
 
+		// Closed while it was writing: the list has no checksums, and not all files exist
+		{
+			ExportFolder folder(m_OutputDir);
+			folder.Prepare({ "data/a.txt", "data/b.txt" });
+			CreateFile(folder.AddFile("data/a.txt"));
+		}
 		EXPECT_EQ(Export(), "");
+		EXPECT_FALSE(std::filesystem::exists(m_OutputDir / "data/a.txt"));
+
+		// Failed while it was writing: a file that was not written is not listed, so a new one with its name is kept
+		{
+			ExportFolder folder(m_OutputDir);
+			folder.Prepare({ "a.txt", "config.ini" });
+			CreateFile(folder.AddFile("a.txt"));
+			folder.Finish();
+		}
+		CreateFile(m_OutputDir / "config.ini", "mine");
+		EXPECT_NE(Export().find("config.ini"), std::string::npos);
+		EXPECT_EQ(Read(m_OutputDir / "config.ini"), "mine");
 	}
 
 	TEST_F(ProjectExporterTest, InvalidOutputDir)
@@ -488,7 +507,10 @@ namespace StimpiTest
 		for (auto dir : { "assets/game", "resources/game", "assets" })
 		{
 			m_OutputDir = m_ProjectDir / dir;
-			EXPECT_NE(Export(), "") << dir;
+			if (std::string(dir) != "assets")
+				EXPECT_NE(Export().find("can't be in"), std::string::npos) << dir;
+			else
+				EXPECT_NE(Export(), "");
 		}
 		EXPECT_FALSE(std::filesystem::exists(m_ProjectDir / "assets/game"));
 
@@ -496,6 +518,106 @@ namespace StimpiTest
 		EXPECT_NE(Export().find("is a file"), std::string::npos);
 		m_OutputDir.clear();
 		EXPECT_NE(Export().find("No output folder"), std::string::npos);
+	}
+
+	TEST_F(ProjectExporterTest, ChangedFilesAreKept)
+	{
+		ASSERT_EQ(Export(), "");
+		CreateFile(m_OutputDir / "config.ini", "[Window]\nWidth=640\n");
+
+		EXPECT_NE(Export().find("config.ini was changed"), std::string::npos);
+		EXPECT_EQ(Read(m_OutputDir / "config.ini"), "[Window]\nWidth=640\n");
+		EXPECT_TRUE(std::filesystem::exists(m_OutputDir / "Game.exe"));
+
+		std::filesystem::remove(m_OutputDir / "config.ini");
+		EXPECT_EQ(Export(), "");
+	}
+
+	// The folder can change after the manifest was built
+	TEST_F(ProjectExporterTest, ExportChecksTheFolderAgain)
+	{
+		ExportOptions options;
+		options.m_OutputDir = m_OutputDir;
+		ProjectExporter exporter(LoadProject(), options);
+		auto manifest = exporter.BuildManifest();
+		ASSERT_TRUE(manifest.m_Errors.empty());
+
+		CreateFile(m_OutputDir / "other.txt");
+		EXPECT_FALSE(exporter.Export(manifest));
+		std::filesystem::remove(m_OutputDir / "other.txt");
+		EXPECT_TRUE(exporter.Export(manifest)) << exporter.GetError();
+
+		EXPECT_FALSE(exporter.Export({}));
+		EXPECT_TRUE(std::filesystem::exists(m_OutputDir / "Game.exe"));
+	}
+
+	TEST_F(ProjectExporterTest, FailuresKeepTheLastExport)
+	{
+		ExportOptions options;
+		options.m_OutputDir = m_OutputDir;
+		ProjectExporter exporter(LoadProject(), options);
+		auto manifest = exporter.BuildManifest();
+		ASSERT_TRUE(exporter.Export(manifest)) << exporter.GetError();
+
+		auto expectFailure = [&](const ExportManifest& changedManifest, const std::string& text)
+		{
+			EXPECT_FALSE(exporter.Export(changedManifest));
+			EXPECT_NE(exporter.GetError().find(text), std::string::npos) << exporter.GetError();
+			for (auto& file : manifest.m_Files)
+				EXPECT_TRUE(std::filesystem::exists(m_OutputDir / file.m_Destination)) << file.m_Destination;
+		};
+
+		auto missing = manifest;
+		missing.AddFile({ ExportFileType::Asset, m_ProjectDir / "deleted.png", "data/assets/deleted.png", "" });
+		expectFailure(missing, "File not found");
+
+		auto inOutput = manifest;
+		inOutput.AddFile({ ExportFileType::Asset, m_OutputDir / "Game.exe", "data/assets/a.png", "" });
+		expectFailure(inOutput, "in the output folder");
+
+		auto duplicate = manifest;
+		duplicate.m_Files.push_back(duplicate.m_Files.front());
+		expectFailure(duplicate, "Two files");
+
+		// A file where a folder is needed, and a folder where a file is needed
+		CreateFile(m_OutputDir / "data/extra", "mine");
+		auto folderNeeded = manifest;
+		folderNeeded.AddFile({ ExportFileType::Asset, m_ProjectDir / "Game.d2sproj", "data/extra/a.png", "" });
+		expectFailure(folderNeeded, "data/extra");
+		std::filesystem::create_directories(m_OutputDir / "data/folder.png");
+		auto fileNeeded = manifest;
+		fileNeeded.AddFile({ ExportFileType::Asset, m_ProjectDir / "Game.d2sproj", "data/folder.png", "" });
+		expectFailure(fileNeeded, "folder.png");
+
+#ifdef _WIN32
+		// The game is running
+		FILE* exe = _fsopen((m_OutputDir / "Game.exe").string().c_str(), "rb", _SH_DENYNO);
+		ASSERT_TRUE(exe);
+		expectFailure(manifest, "still running");
+		fclose(exe);
+#endif
+		EXPECT_TRUE(exporter.Export(manifest)) << exporter.GetError();
+	}
+
+	TEST_F(ProjectExporterTest, PathsThatDifferInCase)
+	{
+		CreateFile(m_ProjectDir / "assets/scenes/Start.d2s", StartScene("    A:\n      Path: textures/a.png\n"));
+		CreateAsset(3000, "TEXTURE", "textures/a.png");
+		Register(3001, "TEXTURE", "textures/A.png");
+		ASSERT_EQ(Export(), "");
+		EXPECT_EQ(Project::LoadGame(m_OutputDir)->GetEditorAssetManager()->GetAssetRegistry().size(), 3u);
+
+		// Also if it isn't ASCII
+		auto name = std::filesystem::u8path("\xC3\x84.txt");
+		ExportFolder(m_TestDir / "Case").Prepare({ name });
+		CreateFile(m_TestDir / "Case" / name);
+		EXPECT_NO_THROW(ExportFolder(m_TestDir / "Case").Prepare({ std::filesystem::u8path("\xC3\xA4.txt") }));
+	}
+
+	TEST_F(ProjectExporterTest, GameConfigErrors)
+	{
+		for (auto setting : { "Name: \"a\\nb\"", "Name: \" a\"", "\"#Name\": a", "\"a=b\": c" })
+			EXPECT_TRUE(Contains(BuildManifest({}, std::string("  Export:\n    GameConfig:\n      Game:\n        ") + setting + "\n").m_Errors, "config.ini")) << setting;
 	}
 
 	TEST_F(ProjectExporterTest, NoExportWithErrors)

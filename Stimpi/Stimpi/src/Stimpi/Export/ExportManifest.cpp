@@ -1,6 +1,8 @@
 #include "stpch.h"
 #include "Stimpi/Export/ExportManifest.h"
 
+#include "Stimpi/Export/PathKey.h"
+
 namespace Stimpi
 {
 	static void AddUnique(std::vector<std::string>& messages, const std::string& message)
@@ -11,7 +13,8 @@ namespace Stimpi
 
 	void ExportManifest::AddFile(const ExportFile& file)
 	{
-		auto sameDestination = [&](const ExportFile& other) { return other.m_Destination == file.m_Destination; };
+		std::string key = GetPathKey(file.m_Destination);
+		auto sameDestination = [&](const ExportFile& other) { return other.m_Destination.native().size() == file.m_Destination.native().size() && GetPathKey(other.m_Destination) == key; };
 		if (std::none_of(m_Files.begin(), m_Files.end(), sameDestination))
 			m_Files.push_back(file);
 	}

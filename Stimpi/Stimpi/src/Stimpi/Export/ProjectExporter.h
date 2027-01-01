@@ -23,7 +23,8 @@ namespace Stimpi
 	/**
 	 * Creates a folder with a game that runs without the Editor.
 	 *
-	 * Reads the files on disk, so unsaved changes are not exported. See Docs/Ideas/ProjectExporter.md
+	 * Reads the scenes and other assets on disk, so unsaved changes to them are not exported. The settings are those
+	 * of the open project, also if they are not saved. See Docs/Ideas/ProjectExporter.md
 	 */
 	class ST_API ProjectExporter
 	{
@@ -45,11 +46,13 @@ namespace Stimpi
 		void AddEngineResources(ExportManifest& manifest) const;
 		void AddMono(ExportManifest& manifest) const;
 		void AddBinaries(ExportManifest& manifest) const;
+		void CheckGameConfig(ExportManifest& manifest) const;
 		void CheckOutputDir(ExportManifest& manifest) const;
 
 		// Throw a std::exception on failure
 		ExportFolder OpenOutputDir() const;
 		void WriteGame(const ExportManifest& manifest) const;
+		static void CheckSources(const ExportManifest& manifest, const std::filesystem::path& outputDir);
 		ConfigFile CreateGameConfig() const;
 
 	private:

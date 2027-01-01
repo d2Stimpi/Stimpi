@@ -205,6 +205,9 @@
     <ClInclude Include="src\Stimpi\Export\ExportManifest.h">
       <Filter>Stimpi\Export</Filter>
     </ClInclude>
+    <ClInclude Include="src\Stimpi\Export\PathKey.h">
+      <Filter>Stimpi\Export</Filter>
+    </ClInclude>
     <ClInclude Include="src\Stimpi\Export\ProjectExporter.h">
       <Filter>Stimpi\Export</Filter>
     </ClInclude>
@@ -533,6 +536,9 @@
       <Filter>Stimpi\Export</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Export\ExportManifest.cpp">
+      <Filter>Stimpi\Export</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Export\PathKey.cpp">
       <Filter>Stimpi\Export</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Export\ProjectExporter.cpp">

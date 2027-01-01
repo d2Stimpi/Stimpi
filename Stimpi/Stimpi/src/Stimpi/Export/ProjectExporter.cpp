@@ -82,6 +82,7 @@ namespace Stimpi
 			AddEngineResources(manifest);
 			AddMono(manifest);
 			AddBinaries(manifest);
+			CheckGameConfig(manifest);
 			CheckOutputDir(manifest);
 		}
 		catch (const std::exception& e)
@@ -132,6 +133,16 @@ namespace Stimpi
 	{
 		ExportFolder folder(m_Options.m_OutputDir);
 
+		try
+		{
+			(void)folder.GetDir().string();
+		}
+		catch (const std::exception&)
+		{
+			// TODO: many places in the engine use path::string()
+			throw std::runtime_error(fmt::format("The game can't start from this folder, because of the characters in its name: {}", folder.GetDir().u8string()));
+		}
+
 		// The game would become a part of the project
 		auto outputDir = std::filesystem::weakly_canonical(folder.GetDir());
 		for (auto& dir : { m_Project->GetAssetsDir(), m_Project->GetResourcesDir() })
@@ -155,23 +166,78 @@ namespace Stimpi
 		std::vector<std::filesystem::path> files = { projectFile, registryFile, configFile };
 		for (auto& file : manifest.m_Files)
 			files.push_back(file.m_Destination);
-		folder.Prepare(files);
+		// Everything that can be wrong, before the last export is deleted
+		CheckSources(manifest, gameDir);
 
+		folder.Prepare(files);
+		try
+		{
+			for (auto& file : manifest.m_Files)
+			{
+				auto target = folder.AddFile(file.m_Destination);
+				std::filesystem::copy_file(file.m_Source, target);
+				// A read-only file couldn't be replaced by the next export
+				std::filesystem::permissions(target, std::filesystem::perms::owner_write, std::filesystem::perm_options::add);
+			}
+
+			if (!ProjectSerializer::SerializeGame(folder.AddFile(projectFile), m_Project->GetConfig()))
+				throw std::runtime_error(fmt::format("Failed to write {}", projectFile.u8string()));
+			if (!AssetManagerEditor::SerializeAssetRegistry(manifest.m_Registry, folder.AddFile(registryFile)))
+				throw std::runtime_error(fmt::format("Failed to write {}", registryFile.u8string()));
+			if (!CreateGameConfig().Save(folder.AddFile(configFile)))
+				throw std::runtime_error(fmt::format("Failed to write {}", configFile.u8string()));
+		}
+		catch (const std::exception&)
+		{
+			try
+			{
+				folder.Finish();
+			}
+			catch (const std::exception& e)
+			{
+				// The first error is the one to show. The next export can still clean up
+				ST_CORE_ERROR("Failed to list the exported files: {}", e.what());
+			}
+			throw;
+		}
+		folder.Finish();
+	}
+
+	void ProjectExporter::CheckSources(const ExportManifest& manifest, const std::filesystem::path& outputDir)
+	{
+		if (manifest.m_Files.empty() || manifest.m_Registry.empty())
+			throw std::runtime_error("There is nothing to export");
+
+		auto canonicalOutputDir = std::filesystem::weakly_canonical(outputDir);
 		for (auto& file : manifest.m_Files)
 		{
-			auto target = gameDir / file.m_Destination;
-			std::filesystem::create_directories(target.parent_path());
-			std::filesystem::copy_file(file.m_Source, target);
-			// A read-only file couldn't be replaced by the next export
-			std::filesystem::permissions(target, std::filesystem::perms::owner_write, std::filesystem::perm_options::add);
-		}
+			if (!std::filesystem::is_regular_file(file.m_Source))
+				throw std::runtime_error(fmt::format("File not found: {}", file.m_Source.u8string()));
 
-		if (!ProjectSerializer::SerializeGame(gameDir / projectFile, m_Project->GetConfig()))
-			throw std::runtime_error(fmt::format("Failed to write {}", projectFile.u8string()));
-		if (!AssetManagerEditor::SerializeAssetRegistry(manifest.m_Registry, gameDir / registryFile))
-			throw std::runtime_error(fmt::format("Failed to write {}", registryFile.u8string()));
-		if (!CreateGameConfig().Save(gameDir / configFile))
-			throw std::runtime_error(fmt::format("Failed to write {}", configFile.u8string()));
+			auto relativePath = std::filesystem::weakly_canonical(file.m_Source).lexically_relative(canonicalOutputDir);
+			if (!relativePath.empty() && *relativePath.begin() != "..")
+				throw std::runtime_error(fmt::format("The game needs a file that is in the output folder: {}", file.m_Source.u8string()));
+		}
+	}
+
+	void ProjectExporter::CheckGameConfig(ExportManifest& manifest) const
+	{
+		// An .ini file has no way to write these
+		auto isValid = [](const std::string& text)
+		{
+			return text.find_first_of("\r\n") == std::string::npos && (text.empty() || (!std::isspace((unsigned char)text.front()) && !std::isspace((unsigned char)text.back())));
+		};
+
+		ConfigFile config = CreateGameConfig();
+		for (auto& [section, values] : config.GetSections())
+		{
+			for (auto& [key, value] : values)
+			{
+				bool isValidKey = !key.empty() && isValid(key) && key.find('=') == std::string::npos && std::string("#;[").find(key.front()) == std::string::npos;
+				if (!isValid(section) || !isValidKey || !isValid(value))
+					manifest.AddError(fmt::format("This setting can't be written to config.ini: [{}] {}={}", section, key, value));
+			}
+		}
 	}
 
 	ConfigFile ProjectExporter::CreateGameConfig() const
