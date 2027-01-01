@@ -7,6 +7,8 @@
 #include "Stimpi/Scene/Entity.h"
 #include "Stimpi/Scene/EntityManager.h"
 #include "Stimpi/Core/ProjectManager.h"
+
+#include "Gui/Utils/EditorResources.h"
 #include "Stimpi/Scene/Component.h"
 
 #include "Gui/Components/UIPayload.h"
@@ -78,9 +80,9 @@ namespace Stimpi
 	ContentBrowserWindow::ContentBrowserWindow()
 		: m_CurrentDirectory(ProjectManager::GetActiveProject()->GetAssetsDir())
 	{
-		s_Context.m_FolderTexture = TextureImporter::LoadTexture(ProjectManager::GetActiveProject()->GetAssetsDir() / "textures\/folder.png");
-		s_Context.m_ShaderTexture = TextureImporter::LoadTexture(ProjectManager::GetActiveProject()->GetAssetsDir() / "textures\/shader.png");
-		s_Context.m_SceneTexture = TextureImporter::LoadTexture(ProjectManager::GetActiveProject()->GetAssetsDir() / "textures\/scene.png");
+		s_Context.m_FolderTexture = TextureImporter::LoadTexture(EditorResources::GetIconPath("folder.png"));
+		s_Context.m_ShaderTexture = TextureImporter::LoadTexture(EditorResources::GetIconPath("shader.png"));
+		s_Context.m_SceneTexture = TextureImporter::LoadTexture(EditorResources::GetIconPath("scene.png"));
 
 		ReadDirHierarchyData();
 	}

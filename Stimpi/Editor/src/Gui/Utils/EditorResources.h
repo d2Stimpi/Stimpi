@@ -58,6 +58,7 @@ namespace Stimpi
 	{
 	public:
 		static void LoadTextues();
+		static std::filesystem::path GetIconPath(const std::string& name);
 
 		static Texture* GetIconTexture(std::string name);
 		static ImTextureID GetIconTextureID(std::string name);

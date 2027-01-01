@@ -299,6 +299,7 @@ IF EXIST $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll\ (xcopy /Q /E /Y /I 
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="src\EditorSettings.h" />
     <ClInclude Include="src\Gui\Components\ImGuiEx.h" />
     <ClInclude Include="src\Gui\Components\Input.h" />
     <ClInclude Include="src\Gui\Components\SearchPopup.h" />
@@ -344,6 +345,7 @@ IF EXIST $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll\ (xcopy /Q /E /Y /I 
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\EditorApplication.cpp" />
+    <ClCompile Include="src\EditorSettings.cpp" />
     <ClCompile Include="src\Gui\Components\ImGuiEx.cpp" />
     <ClCompile Include="src\Gui\Components\Input.cpp" />
     <ClCompile Include="src\Gui\Components\SearchPopup.cpp" />

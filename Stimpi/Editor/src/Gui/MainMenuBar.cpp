@@ -1,6 +1,8 @@
 #include "stpch.h"
 #include "Gui/MainManuBar.h"
 
+#include "EditorSettings.h"
+
 #include "Stimpi/Log.h"
 
 #include "Stimpi/Core/ProjectManager.h"
@@ -39,6 +41,39 @@
 namespace Stimpi
 {
 	static bool s_ShowDemo = false;
+	static bool s_ShowRestartPopup = false;
+
+	// TODO: switch to the project instead. The scene, the scripts and the registries of the old one would stay in use for now
+	static void OpenProjectAfterRestart(const std::filesystem::path& projectFilePath)
+	{
+		if (!Project::Load(projectFilePath))
+		{
+			ST_ERROR("{} can't be opened, the last used project is not changed", projectFilePath.u8string());
+			return;
+		}
+
+		s_ShowRestartPopup = EditorSettings::SetLastProject(projectFilePath);
+	}
+
+	static void RestartPopup()
+	{
+		constexpr const char* name = "Open Project##RestartPopup";
+
+		if (s_ShowRestartPopup)
+		{
+			ImGui::OpenPopup(name);
+			s_ShowRestartPopup = false;
+		}
+
+		if (ImGui::BeginPopupModal(name, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+		{
+			ImGui::Text("The project will be opened the next time the Editor is started.\nSave your changes and restart it.");
+			ImGui::Text("%s", EditorSettings::GetLastProject().u8string().c_str());
+			if (ImGui::Button("OK"))
+				ImGui::CloseCurrentPopup();
+			ImGui::EndPopup();
+		}
+	}
 
 	MainMenuBar::MainMenuBar()
 	{
@@ -52,6 +87,8 @@ namespace Stimpi
 
 	void MainMenuBar::OnImGuiRender()
 	{
+		RestartPopup();
+
 		if (ImGui::BeginMainMenuBar())
 		{
 #pragma region FILE
@@ -101,8 +138,12 @@ namespace Stimpi
 						}
 					}
 
-					// TODO: disabled until projects can be switched. The scene, the scripts and the registries of the old project would stay in use
-					ImGui::MenuItem("Project...##FileOpen", nullptr, false, false);
+					if (ImGui::MenuItem("Project...##FileOpen"))
+					{
+						std::string filePath = FileDialogs::OpenFile("Stimpi Project (*.d2sproj)\0*.d2sproj\0");
+						if (!filePath.empty())
+							OpenProjectAfterRestart(filePath);
+					}
 
 					ImGui::EndMenu();
 				}
@@ -221,7 +262,7 @@ namespace Stimpi
 			{
 				if (ImGui::MenuItem("Import Shader"))
 				{
-					auto shader = ShaderImporter::LoadShader(ProjectManager::GetActiveProject()->GetResourcesDir() / "shaders\/circle.shader");
+					auto shader = ShaderImporter::LoadShader(EnginePaths::Get().m_ShadersDir / "circle.shader");
 				}
 
 				if (ImGui::MenuItem("Run system cmd"))

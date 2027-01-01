@@ -30,6 +30,7 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\EditorSettings.h" />
     <ClInclude Include="src\Gui\Components\ImGuiEx.h">
       <Filter>Gui\Components</Filter>
     </ClInclude>
@@ -159,6 +160,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\EditorApplication.cpp" />
+    <ClCompile Include="src\EditorSettings.cpp" />
     <ClCompile Include="src\Gui\Components\ImGuiEx.cpp">
       <Filter>Gui\Components</Filter>
     </ClCompile>

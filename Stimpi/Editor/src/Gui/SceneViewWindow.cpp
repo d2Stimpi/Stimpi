@@ -5,6 +5,8 @@
 #include "Stimpi/Core/InputManager.h"
 #include "Stimpi/Core/KeyCodes.h"
 #include "Stimpi/Core/ProjectManager.h"
+
+#include "Gui/Utils/EditorResources.h"
 #include "Stimpi/Graphics/Renderer2D.h"
 #include "Stimpi/Asset/TextureImporter.h"
 #include "Stimpi/Asset/PrefabManager.h"
@@ -219,7 +221,7 @@ namespace Stimpi
 
 		scene->m_Registry.view<CameraComponent>().each([=, &scene](auto e, CameraComponent& camera)
 			{
-				static std::shared_ptr<Texture> camTexture = TextureImporter::LoadTexture(ProjectManager::GetActiveProject()->GetAssetsDir() / "textures\/camera.png");
+				static std::shared_ptr<Texture> camTexture = TextureImporter::LoadTexture(EditorResources::GetIconPath("camera.png"));
 				glm::vec2 iconSize = { 30.0f , 24.0f }; // TODO: Icon manager? and uniform size of icons
 				auto camPos = camera.m_Camera->GetPosition();
 				auto camView = camera.m_Camera->GetOrthoView();
