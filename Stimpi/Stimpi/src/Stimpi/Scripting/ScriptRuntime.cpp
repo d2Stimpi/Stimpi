@@ -14,8 +14,6 @@
 #include "mono/metadata/appdomain.h"
 #include "mono/metadata/assembly.h"
 
-#define MONO_LIB_PATH	"../mono/lib/mono/4.5"
-
 namespace Stimpi
 {
 	static ScriptRuntime* s_Runtime = nullptr;
@@ -24,8 +22,6 @@ namespace Stimpi
 	static constexpr std::chrono::milliseconds s_FileChangeDelay{ 200 };
 	// A file can still be locked after the last change, ex: by a virus scanner. That is not reported when it ends
 	static constexpr int s_MaxFailedReloads = 5;
-
-	static constexpr const char* s_CoreAssemblyName = "Stimpi-ScriptCore.dll";
 
 	// Absolute, and the same for each spelling of a path, because assemblies are looked up by path
 	static std::filesystem::path NormalizePath(const std::filesystem::path& path)
@@ -40,14 +36,15 @@ namespace Stimpi
 		ST_CORE_ASSERT_MSG(s_Runtime != nullptr, "There can only be one ScriptRuntime");
 		s_Runtime = this;
 
-		m_CorePath = NormalizePath(ProjectManager::GetActiveProject()->GetScriptsDir() / s_CoreAssemblyName);
-		m_AssetScriptsPath = NormalizePath(ProjectManager::GetActiveProject()->GetAssetsDir() / "scripts");
+		m_CorePath = NormalizePath(EnginePaths::Get().m_CoreScript);
+		m_AssetScriptsPath = NormalizePath(ProjectManager::GetActiveProject()->GetPaths().m_ScriptsDir);
 
 		StartMono();
 		ScriptGlue::RegisterFunctions();	// Once, Mono keeps them for every app domain
 		ScriptSerializer::RegisterSerializableTypes();
 		BuildCatalog();
-		AddFileWatchers();
+		if (Runtime::IsEditorMode())	// A game doesn't reload its scripts
+			AddFileWatchers();
 	}
 
 	ScriptRuntime::~ScriptRuntime()
@@ -84,7 +81,7 @@ namespace Stimpi
 		// .NET has already started Mono, and it can only be started once
 		m_RootDomain = mono_get_root_domain();
 #else
-		mono_set_assemblies_path(MONO_LIB_PATH);
+		mono_set_assemblies_path(EnginePaths::Get().m_MonoDir.u8string().c_str());
 		m_RootDomain = mono_jit_init("StimpiJitRuntime");
 #endif
 		ST_CORE_ASSERT_MSG(m_RootDomain == nullptr, "Invalid Mono JIT Domain");
@@ -147,7 +144,7 @@ namespace Stimpi
 	{
 		auto domain = std::make_shared<ScriptDomain>(m_Catalog);
 		if (!domain->LoadCore(m_CorePath))
-			ST_CORE_ERROR("[ScriptRuntime] Failed to load {}, scripting is not available", s_CoreAssemblyName);
+			ST_CORE_ERROR("[ScriptRuntime] Failed to load {}, scripting is not available", m_CorePath.string());
 		return domain;
 	}
 

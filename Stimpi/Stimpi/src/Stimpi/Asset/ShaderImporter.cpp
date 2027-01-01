@@ -159,7 +159,7 @@ namespace Stimpi
 	bool ShaderImporter::LoadShaderGraph(Shader* shader, const FilePath& filePath, AssetHandle handle)
 	{
 		std::string fileName = fmt::format("{}.egh", handle);
-		FilePath graphPath = FilePath(ProjectManager::GetActiveProject()->GetResourcesSubdir(Project::Subdir::VisualScripting) / fileName);
+		FilePath graphPath = FilePath(ProjectManager::GetActiveProject()->GetPaths().m_GraphsDir / fileName);
 		if (graphPath.Exists())
 		{
 			// Deserialize the ExecTree

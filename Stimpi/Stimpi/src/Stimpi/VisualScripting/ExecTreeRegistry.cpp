@@ -34,7 +34,7 @@ namespace Stimpi
 	{
 		if (!dirPath.Exists())
 		{
-			ST_CORE_WARN("[ExecTreeRegistry] Load ExecTrees failed - VisualScripting subfolder not found!");
+			ST_CORE_WARN("[ExecTreeRegistry] Load ExecTrees failed - folder not found: {}", dirPath.string());
 			return;
 		}
 
@@ -68,7 +68,11 @@ namespace Stimpi
 				std::shared_ptr<ExecTree> execTree = std::make_shared<ExecTree>(filenameStr);
 				ExecTreeSerializer serializer(execTree.get());
 				if (serializer.Deseriealize(filePath.string()))
-					RegisterExecTree(uuid, execTree);
+				{
+					// Not with RegisterExecTree, which saves it to the file it was just read from
+					s_ExecTreeRegistry[uuid] = execTree;
+					ST_CORE_INFO("[ExecTreeRegistry] Loaded ExecTree: UUID = {}", uuid);
+				}
 			}
 			catch (const std::exception& e)
 			{
@@ -85,7 +89,7 @@ namespace Stimpi
 
 		ExecTreeSerializer execTreeSerializer(execTree);
 		std::string fileName = fmt::format("{}.egh", uuid);
-		FilePath path = ProjectManager::GetActiveProject()->GetResourcesSubdir(Project::Subdir::VisualScripting) / fileName;
+		FilePath path = ProjectManager::GetActiveProject()->GetPaths().m_GraphsDir / fileName;
 		execTreeSerializer.Serialize(path);
 	}
 

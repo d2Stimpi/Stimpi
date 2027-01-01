@@ -86,8 +86,8 @@ namespace Stimpi
 		m_ComponentObserver->InitComponentObservers(m_Registry, this);
 
 		m_RuntimeState = RuntimeState::STOPPED;
-		m_DefaultShader = ShaderImporter::LoadShader(ProjectManager::GetActiveProject()->GetResourcesDir() / "shaders\/shader.shader");
-		m_DefaultSolidColorShader = ShaderImporter::LoadShader(ProjectManager::GetActiveProject()->GetResourcesDir() / "shaders\/solidcolor.shader");
+		m_DefaultShader = ShaderImporter::LoadShader(EnginePaths::Get().m_ShadersDir / "shader.shader");
+		m_DefaultSolidColorShader = ShaderImporter::LoadShader(EnginePaths::Get().m_ShadersDir / "solidcolor.shader");
 
 		// Prepare Custom Shaders for usage, create required VAOs and BOs
 		auto& customShaders = ShaderRegistry::GetShaderNames();

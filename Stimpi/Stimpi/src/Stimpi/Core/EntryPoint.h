@@ -6,11 +6,14 @@
 #ifndef ENTRY_DEF
 #define ENTRY_DEF
 
+#include "Stimpi/Core/CommandLine.h"
+
 extern Stimpi::Application* Stimpi::CreateApplication();
 
 int main(int argc, char** argv)
 {
 	Stimpi::Log::Init();
+	Stimpi::CommandLine::Set(argc, argv);
 	ST_PROFILE_BEGIN_SESSION("Create Application", "create_app.json");
 	auto app = Stimpi::CreateApplication();
 	{

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Stimpi/Core/Core.h"
+#include "Stimpi/Core/Paths.h"
 #include "Stimpi/Core/Runtime.h"
 #include "Stimpi/Graphics/Graphics.h"
 #include "Stimpi/Physics/Physics.h"
@@ -9,6 +10,7 @@
 #include "Stimpi/Asset/AssetManagerRuntime.h"
 
 #include <filesystem>
+#include <optional>
 
 namespace Stimpi
 {
@@ -19,7 +21,6 @@ namespace Stimpi
 		std::string m_StartingScene = "Unnamed.d2s";
 
 		std::filesystem::path m_AssetsSubDir;
-		std::filesystem::path m_ScriptsSubDir;
 
 		// Graphics config
 		GraphicsConfig m_GraphicsConfig;
@@ -41,7 +42,7 @@ namespace Stimpi
 	class ST_API Project
 	{
 	public:
-		enum class Subdir { VisualScripting, Icons, Misc, Shaders };
+		enum class Subdir { Icons, Misc };
 
 	public:
 		Project(const Project&) = delete;
@@ -49,6 +50,8 @@ namespace Stimpi
 
 		// Only reads files, the active project is not affected. Returns nullptr on failure
 		static std::shared_ptr<Project> Load(const std::filesystem::path& projectFilePath);
+		// Loads the project of an exported game
+		static std::shared_ptr<Project> LoadGame(const std::filesystem::path& gameDir);
 		// Saves to the file it was loaded from
 		bool Save();
 
@@ -56,10 +59,10 @@ namespace Stimpi
 
 		// The folder of the project file, so a project can be moved
 		std::filesystem::path GetProjectDir() const { return m_FilePath.parent_path(); }
-		std::filesystem::path GetAssetsDir() const { return GetProjectDir() / m_Config.m_AssetsSubDir; }
-		std::filesystem::path GetScriptsDir() const { return GetProjectDir() / m_Config.m_ScriptsSubDir; }
+		const ProjectPaths& GetPaths() const { return m_Paths; }
+		std::filesystem::path GetAssetsDir() const { return m_Paths.m_AssetsDir; }
+		// For editor internal data, an exported game doesn't have it
 		std::filesystem::path GetResourcesDir() const { return GetProjectDir() / "resources"; }
-		// For editor internal data
 		std::filesystem::path GetResourcesSubdir(const Subdir& subdir) const;
 
 		std::filesystem::path GetStartingScenePath() const { return GetAssetsDir() / "scenes" / m_Config.m_StartingScene; }
@@ -76,15 +79,19 @@ namespace Stimpi
 
 		std::shared_ptr<AssetManagerBase> GetAssetManager() const { return m_AssetManager; }
 		std::shared_ptr<AssetManagerEditor> GetEditorAssetManager() const { return std::static_pointer_cast<AssetManagerEditor>(m_AssetManager); }
-		std::filesystem::path GetAssetRegistryPath() const;
+		std::filesystem::path GetAssetRegistryPath() const { return m_Paths.m_RegistryFile; }
 		std::string GetGraphsRegistryPath() const;
 
 	private:
 		Project();
 
+		// Uses the folder layout of the Editor if there are no paths
+		static std::shared_ptr<Project> Load(const std::filesystem::path& projectFilePath, const std::optional<ProjectPaths>& paths);
+
 	private:
 		std::filesystem::path m_FilePath;	// absolute
 		ProjectConfig m_Config;
+		ProjectPaths m_Paths;
 
 		std::shared_ptr<AssetManagerBase> m_AssetManager;
 	};

@@ -339,6 +339,7 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClInclude Include="src\Stimpi\Cmd\CommandStack.h" />
     <ClInclude Include="src\Stimpi\Cmd\Commands.h" />
     <ClInclude Include="src\Stimpi\Core\Application.h" />
+    <ClInclude Include="src\Stimpi\Core\CommandLine.h" />
     <ClInclude Include="src\Stimpi\Core\Containers\SpacialHashGrid.h" />
     <ClInclude Include="src\Stimpi\Core\Core.h" />
     <ClInclude Include="src\Stimpi\Core\EntryPoint.h" />
@@ -348,6 +349,7 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClInclude Include="src\Stimpi\Core\KeyCodes.h" />
     <ClInclude Include="src\Stimpi\Core\Layer.h" />
     <ClInclude Include="src\Stimpi\Core\MouseCodes.h" />
+    <ClInclude Include="src\Stimpi\Core\Paths.h" />
     <ClInclude Include="src\Stimpi\Core\Project.h" />
     <ClInclude Include="src\Stimpi\Core\ProjectManager.h" />
     <ClInclude Include="src\Stimpi\Core\ProjectSerializer.h" />
@@ -415,6 +417,7 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClInclude Include="src\Stimpi\Scripting\ScriptRuntime.h" />
     <ClInclude Include="src\Stimpi\Scripting\ScriptScope.h" />
     <ClInclude Include="src\Stimpi\Scripting\ScriptSerializer.h" />
+    <ClInclude Include="src\Stimpi\Utils\ConfigFile.h" />
     <ClInclude Include="src\Stimpi\Utils\FilePath.h" />
     <ClInclude Include="src\Stimpi\Utils\FileWatcher.h" />
     <ClInclude Include="src\Stimpi\Utils\PlatformUtils.h" />
@@ -450,10 +453,12 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClCompile Include="src\Stimpi\Cmd\CommandStack.cpp" />
     <ClCompile Include="src\Stimpi\Cmd\Commands.cpp" />
     <ClCompile Include="src\Stimpi\Core\Application.cpp" />
+    <ClCompile Include="src\Stimpi\Core\CommandLine.cpp" />
     <ClCompile Include="src\Stimpi\Core\Containers\SpacialHashGrid.cpp" />
     <ClCompile Include="src\Stimpi\Core\Event.cpp" />
     <ClCompile Include="src\Stimpi\Core\InputManager.cpp" />
     <ClCompile Include="src\Stimpi\Core\Layer.cpp" />
+    <ClCompile Include="src\Stimpi\Core\Paths.cpp" />
     <ClCompile Include="src\Stimpi\Core\Project.cpp" />
     <ClCompile Include="src\Stimpi\Core\ProjectManager.cpp" />
     <ClCompile Include="src\Stimpi\Core\ProjectSerializer.cpp" />
@@ -521,6 +526,7 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClCompile Include="src\Stimpi\Scripting\ScriptRuntime.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\ScriptScope.cpp" />
     <ClCompile Include="src\Stimpi\Scripting\ScriptSerializer.cpp" />
+    <ClCompile Include="src\Stimpi\Utils\ConfigFile.cpp" />
     <ClCompile Include="src\Stimpi\Utils\FilePath.cpp" />
     <ClCompile Include="src\Stimpi\Utils\FileWatcher.cpp" />
     <ClCompile Include="src\Stimpi\Utils\Serializer.cpp" />

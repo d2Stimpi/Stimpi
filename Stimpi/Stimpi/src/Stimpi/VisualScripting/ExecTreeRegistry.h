@@ -21,6 +21,7 @@ namespace Stimpi
 	class ST_API ExecTreeRegistry
 	{
 		public:
+			// Also saves it to the project
 			static void RegisterExecTree(const UUID& uuid, std::shared_ptr<ExecTree> execTree);
 			static std::shared_ptr<ExecTree> GetExecTree(const UUID& uuid);
 

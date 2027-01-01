@@ -26,7 +26,11 @@ int main(int argc, char** argv)
 
 	if (!Stimpi::ProjectManager::OpenProject("../Sandbox.d2sproj"))
 		throw std::runtime_error("Failed to open the project");
+
+	// Scripts are only reloaded in the Editor, which is tested too
+	Stimpi::Runtime::SetRuntimeMode(Stimpi::RuntimeMode::EDITOR);
 	auto scriptRuntime = std::make_unique<Stimpi::ScriptRuntime>();
+	Stimpi::Runtime::SetRuntimeMode(Stimpi::RuntimeMode::APPLICATION);
 
 	testing::InitGoogleTest(&argc, argv);
 	StimpiTest::RegisterCSharpTests();

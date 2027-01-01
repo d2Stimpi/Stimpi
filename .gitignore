@@ -4,9 +4,11 @@
 *\bin-int
 *\lib
 *\lib-int
+Stimpi/Build
 
 #ignore files
 *.user
+Stimpi/Editor/editor.ini
 
 #script intermeds
 Stimpi/resources/scripts

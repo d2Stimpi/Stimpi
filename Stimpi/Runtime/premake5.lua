@@ -11,6 +11,9 @@ project "Runtime"
 	
 	dependson { "Stimpi" }
 
+	-- The game that is started by the debugger, see CreateGameFolder.bat
+	debugargs { "--game-dir=../Build/Game" }
+
 	files
 	{ 
 		"../%{prj.name}/src/**.h",
@@ -62,7 +65,7 @@ project "Runtime"
 		optimize "On"
 		
 	filter "configurations:Dist"
-		defines "NDEBUG"
+		defines { "NDEBUG", "ST_DIST" }
 		optimize "On"
 
 	filter { "system:windows", "configurations:Release" }

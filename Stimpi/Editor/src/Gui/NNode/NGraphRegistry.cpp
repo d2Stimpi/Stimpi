@@ -83,7 +83,7 @@ namespace Stimpi
 		if (graph == nullptr)
 			return;
 
-		FilePath vsFolder = ProjectManager::GetActiveProject()->GetResourcesSubdir(Project::Subdir::VisualScripting);
+		FilePath vsFolder = ProjectManager::GetActiveProject()->GetPaths().m_GraphsDir;
 		std::string fileName = fmt::format("{}.ngh", graph->m_ID);
 		FilePath filePath = (std::filesystem::path)vsFolder / (std::filesystem::path)fileName;
 
@@ -99,7 +99,7 @@ namespace Stimpi
 		if (graph == nullptr)
 			return;
 
-		FilePath vsFolder = ProjectManager::GetActiveProject()->GetResourcesSubdir(Project::Subdir::VisualScripting);
+		FilePath vsFolder = ProjectManager::GetActiveProject()->GetPaths().m_GraphsDir;
 		std::string fileName = fmt::format("{}.ngh", graph->m_ID);
 		FilePath filePath = (std::filesystem::path)vsFolder / (std::filesystem::path)fileName;
 

@@ -77,22 +77,13 @@ for %%F in (Stimpi-ScriptCore Sandbox-Script Demo-Script) do (
 rem ---- 3. Game files: what the engine reads at runtime, embedded in the app as its file system ----
 echo [3/4] Game files
 set "VFS=%OBJ%\vfs"
-call :mirror "%ROOT%\assets" "%VFS%\assets" || exit /b 1
-call :mirror "%ROOT%\resources\shaders" "%VFS%\resources\shaders" || exit /b 1
-call :mirror "%ROOT%\resources\vs" "%VFS%\resources\vs" || exit /b 1
-call :mirror "%OBJ%\scripts" "%VFS%\resources\scripts" || exit /b 1
-copy /y "%ROOT%\Sandbox.d2sproj" "%VFS%\" >nul || exit /b 1
-copy /y "%ROOT%\resources\*.d2ar" "%VFS%\resources\" >nul || exit /b 1
+rem Everything in this folder is embedded, so files of an older layout must not stay
+if exist "%VFS%" rmdir /s /q "%VFS%"
+call "%ROOT%\CreateGameFolder.bat" data "%VFS%\data" || exit /b 1
 
 rem ---- 4. .NET: link the engine with Mono and create the site ----
 echo [4/4] Web app
 dotnet publish StimpiWeb.csproj -c %BUILD_TYPE% -o "%OUT%" --nologo "-p:WebObjDir=%OBJ%/" || exit /b 1
 
 echo Done: %OUT%\wwwroot
-exit /b 0
-
-rem Makes %2 an exact copy of %1. Robocopy returns 8 or more on failure, less than 8 is success
-:mirror
-robocopy %1 %2 /MIR /NJH /NJS /NDL /NFL /NP >nul
-if errorlevel 8 echo build_web: error: could not copy %1 & exit /b 1
 exit /b 0

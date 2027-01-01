@@ -124,6 +124,9 @@
     <ClInclude Include="src\Stimpi\Core\Application.h">
       <Filter>Stimpi\Core</Filter>
     </ClInclude>
+    <ClInclude Include="src\Stimpi\Core\CommandLine.h">
+      <Filter>Stimpi\Core</Filter>
+    </ClInclude>
     <ClInclude Include="src\Stimpi\Core\Containers\SpacialHashGrid.h">
       <Filter>Stimpi\Core\Containers</Filter>
     </ClInclude>
@@ -149,6 +152,9 @@
       <Filter>Stimpi\Core</Filter>
     </ClInclude>
     <ClInclude Include="src\Stimpi\Core\MouseCodes.h">
+      <Filter>Stimpi\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Core\Paths.h">
       <Filter>Stimpi\Core</Filter>
     </ClInclude>
     <ClInclude Include="src\Stimpi\Core\Project.h">
@@ -352,6 +358,9 @@
     <ClInclude Include="src\Stimpi\Scripting\ScriptSerializer.h">
       <Filter>Stimpi\Scripting</Filter>
     </ClInclude>
+    <ClInclude Include="src\Stimpi\Utils\ConfigFile.h">
+      <Filter>Stimpi\Utils</Filter>
+    </ClInclude>
     <ClInclude Include="src\Stimpi\Utils\FilePath.h">
       <Filter>Stimpi\Utils</Filter>
     </ClInclude>
@@ -451,6 +460,9 @@
     <ClCompile Include="src\Stimpi\Core\Application.cpp">
       <Filter>Stimpi\Core</Filter>
     </ClCompile>
+    <ClCompile Include="src\Stimpi\Core\CommandLine.cpp">
+      <Filter>Stimpi\Core</Filter>
+    </ClCompile>
     <ClCompile Include="src\Stimpi\Core\Containers\SpacialHashGrid.cpp">
       <Filter>Stimpi\Core\Containers</Filter>
     </ClCompile>
@@ -461,6 +473,9 @@
       <Filter>Stimpi\Core</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Core\Layer.cpp">
+      <Filter>Stimpi\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Core\Paths.cpp">
       <Filter>Stimpi\Core</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Core\Project.cpp">
@@ -663,6 +678,9 @@
     </ClCompile>
     <ClCompile Include="src\Stimpi\Scripting\ScriptSerializer.cpp">
       <Filter>Stimpi\Scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Utils\ConfigFile.cpp">
+      <Filter>Stimpi\Utils</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Utils\FilePath.cpp">
       <Filter>Stimpi\Utils</Filter>

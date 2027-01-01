@@ -12,7 +12,6 @@ namespace Stimpi
 	// Window type is selected
 	auto s_WindowImplType = WindowType::SDL;
 
-	// TODO: move to some sort of config file
 	WindowConfiguration s_WindowConfiguration;
 
 	Window* Window::CreateAppWindow()
@@ -29,6 +28,11 @@ namespace Stimpi
 	Stimpi::WindowConfiguration Window::GetWindowConfiguration()
 	{
 		return s_WindowConfiguration;
+	}
+
+	void Window::SetWindowConfiguration(const WindowConfiguration& config)
+	{
+		s_WindowConfiguration = config;
 	}
 
 	/* SDL Window */
@@ -79,7 +83,16 @@ namespace Stimpi
 #else
 		SDL_WindowFlags windowFlags = (SDL_WindowFlags)(SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
 #endif
-		m_Window = SDL_CreateWindow("Stimpi Editor v1.0", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, m_Width, m_Height, windowFlags);
+		if (s_WindowConfiguration.m_Fullscreen)
+			windowFlags = (SDL_WindowFlags)(windowFlags | SDL_WINDOW_FULLSCREEN_DESKTOP);
+
+		m_Window = SDL_CreateWindow(s_WindowConfiguration.m_Title.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, m_Width, m_Height, windowFlags);
+
+		// Can be different from the requested size, ex: in fullscreen
+		int width, height;
+		SDL_GetWindowSize(m_Window, &width, &height);
+		m_Width = s_WindowConfiguration.m_WindowWidth = width;
+		m_Height = s_WindowConfiguration.m_WindowHeight = height;
 
 		m_ID = SDL_GetWindowID(m_Window);
 
@@ -126,6 +139,9 @@ namespace Stimpi
 
 	void WindowSDL::OnResizeEvent(uint32_t width, uint32_t height)
 	{
+		m_Width = width;
+		m_Height = height;
+
 		if (Renderer2D::Instance()->IsLocalRendering()) // Do not resize for editor rendering
 			Renderer2D::Instance()->ResizeCanvas(width, height);
 	}

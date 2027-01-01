@@ -114,7 +114,7 @@ namespace StimpiTest
 		EXPECT_EQ(nullptr, MonoUtils::LoadAssembly(path.parent_path() / "StimpiMissing.dll"));
 
 		// Size of 0, a valid beginning cut off, and something else
-		std::string content = ReadFile(ProjectManager::GetActiveProject()->GetScriptsDir() / "Stimpi-ScriptCore.dll");
+		std::string content = ReadFile(EnginePaths::Get().m_CoreScript);
 		ASSERT_FALSE(content.empty());
 
 		for (const std::string& invalid : { std::string(), content.substr(0, content.size() / 2), std::string("not a dll") })
@@ -335,7 +335,7 @@ namespace StimpiTest
 		AddScript("CountingScript");
 		std::weak_ptr<ScriptDomain> previousDomain = m_Scene->GetScripts()->GetDomain();
 
-		auto path = std::filesystem::weakly_canonical(std::filesystem::absolute(ProjectManager::GetActiveProject()->GetScriptsDir() / "Stimpi-ScriptCore.dll"));
+		auto path = std::filesystem::weakly_canonical(std::filesystem::absolute(EnginePaths::Get().m_CoreScript));
 		FileWatcher::ProcessShellEvent(std::make_shared<SystemShellEvent>(SystemShellEventType::SH_UPDATED, path.string(), ""));
 		std::this_thread::sleep_for(std::chrono::milliseconds(250));
 		ScriptRuntime::Get().Update();
@@ -431,7 +431,7 @@ namespace StimpiTest
 		SetEntityField(owner, "Target", target);
 		{
 			BrokenTestAssembly broken;
-			ScriptRuntime::Get().OnScriptFileChanged(ProjectManager::GetActiveProject()->GetScriptsDir() / "Stimpi-ScriptCore.dll");
+			ScriptRuntime::Get().OnScriptFileChanged(EnginePaths::Get().m_CoreScript);
 			ScriptRuntime::Get().OnScriptFileChanged(GetTestAssemblyPath());
 			std::this_thread::sleep_for(std::chrono::milliseconds(250));
 			ScriptRuntime::Get().Update();
@@ -489,7 +489,7 @@ namespace StimpiTest
 		auto folder = std::filesystem::temp_directory_path() / "StimpiTests" / "Catalog";
 		std::filesystem::create_directories(folder);
 		std::filesystem::path core = folder / "Stimpi-ScriptCore.dll";
-		std::filesystem::copy_file(ProjectManager::GetActiveProject()->GetScriptsDir() / core.filename(), core, std::filesystem::copy_options::overwrite_existing);
+		std::filesystem::copy_file(EnginePaths::Get().m_CoreScript, core, std::filesystem::copy_options::overwrite_existing);
 
 		ScriptCatalog catalog;
 		ASSERT_TRUE(catalog.Build(core, { GetTestAssemblyPath() }));

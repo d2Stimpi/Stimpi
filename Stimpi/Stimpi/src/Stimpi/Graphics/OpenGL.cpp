@@ -16,7 +16,7 @@ namespace Stimpi
 	{
 		s_GLcontext = SDL_GL_CreateContext(GetSDLWindow(window));
 		SDL_GL_MakeCurrent(GetSDLWindow(window), s_GLcontext);
-		SDL_GL_SetSwapInterval(1); // Enable vsync
+		SDL_GL_SetSwapInterval(Window::GetWindowConfiguration().m_VSync ? 1 : 0);
 #ifndef ST_PLATFORM_WEB
 		gladLoadGL();
 #endif

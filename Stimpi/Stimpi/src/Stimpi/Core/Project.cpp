@@ -24,6 +24,16 @@ namespace Stimpi
 
 	std::shared_ptr<Project> Project::Load(const std::filesystem::path& projectFilePath)
 	{
+		return Load(projectFilePath, std::nullopt);
+	}
+
+	std::shared_ptr<Project> Project::LoadGame(const std::filesystem::path& gameDir)
+	{
+		return Load(ProjectPaths::GetGameProjectFile(gameDir), ProjectPaths::ForGame(gameDir));
+	}
+
+	std::shared_ptr<Project> Project::Load(const std::filesystem::path& projectFilePath, const std::optional<ProjectPaths>& paths)
+	{
 		try
 		{
 			std::shared_ptr<Project> project(new Project());
@@ -31,6 +41,8 @@ namespace Stimpi
 
 			if (!ProjectSerializer::Deserialize(projectFilePath, project->m_Config))
 				return nullptr;
+
+			project->m_Paths = paths ? *paths : ProjectPaths::ForEditor(project->m_FilePath, project->m_Config);
 
 			project->GetEditorAssetManager()->SetAssetsDir(project->GetAssetsDir());
 			if (!std::filesystem::exists(project->GetAssetsDir()))
@@ -74,10 +86,8 @@ namespace Stimpi
 	{
 		switch (subdir)
 		{
-		case Subdir::VisualScripting:	return GetResourcesDir() / "vs";
 		case Subdir::Icons:				return GetResourcesDir() / "icons";
 		case Subdir::Misc:				return GetResourcesDir() / "misc";
-		case Subdir::Shaders:			return GetResourcesDir() / "shaders";
 		}
 
 		return GetResourcesDir();
@@ -95,11 +105,6 @@ namespace Stimpi
 				break;
 			}
 		}
-	}
-
-	std::filesystem::path Project::GetAssetRegistryPath() const
-	{
-		return GetResourcesDir() / (m_Config.m_Name + "_Registry.d2ar");
 	}
 
 	std::string Project::GetGraphsRegistryPath() const

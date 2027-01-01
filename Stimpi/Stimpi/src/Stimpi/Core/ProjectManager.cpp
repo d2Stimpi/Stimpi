@@ -29,6 +29,26 @@ namespace Stimpi
 		return true;
 	}
 
+	bool ProjectManager::OpenGame(const std::filesystem::path& gameDir)
+	{
+		if (s_ActiveProject)
+		{
+			ST_CORE_ERROR("Can't open the game in {}, a project is already open", gameDir.u8string());
+			return false;
+		}
+
+		auto project = Project::LoadGame(gameDir);
+		if (!project)
+		{
+			ST_CORE_ERROR("Failed to open the game in {}", gameDir.u8string());
+			return false;
+		}
+
+		EnginePaths::Set(EnginePaths::ForGame(gameDir));
+		ActivateProject(project);
+		return true;
+	}
+
 	const std::shared_ptr<Project>& ProjectManager::GetActiveProject()
 	{
 		return s_ActiveProject;
@@ -52,7 +72,7 @@ namespace Stimpi
 		}
 
 		// Load Project specific ExecTrees
-		ExecTreeRegistry::LoadProjectExecTrees(project->GetResourcesSubdir(Project::Subdir::VisualScripting));
+		ExecTreeRegistry::LoadProjectExecTrees(project->GetPaths().m_GraphsDir);
 
 		for (auto& listener : s_OnProjectChangedListeners)
 			listener();

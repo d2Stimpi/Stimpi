@@ -49,7 +49,6 @@ namespace StimpiTest
 			"  Name: " + name + "\n"
 			"  StartingScene: Start.d2s\n"
 			"  AssetsSubDir: assets\n"
-			"  ScriptsSubDir: resources/scripts\n"
 			"  SortingLayers:\n"
 			"    Layer:\n"
 			"      Name: Background\n"
@@ -260,6 +259,40 @@ namespace StimpiTest
 		EXPECT_EQ(assets->GetAssetMetadata(first).m_FilePath.GetFileName(), "outside.png");
 
 		EXPECT_EQ(assets->ImportTexture(m_TestDir / "missing.png"), INVALID_ASSET_HANDLE);
+	}
+
+	TEST_F(ProjectTest, LoadGame)
+	{
+		auto projectFile = CreateProject("First");
+		auto gameDir = m_TestDir / "Game";
+		std::filesystem::create_directories(gameDir / "data" / "assets" / "scenes");
+		std::filesystem::copy_file(projectFile, ProjectPaths::GetGameProjectFile(gameDir));
+		std::filesystem::copy_file(m_TestDir / "First" / "resources" / "First_Registry.d2ar", ProjectPaths::ForGame(gameDir).m_RegistryFile);
+
+		auto project = Project::LoadGame(gameDir);
+		ASSERT_NE(project, nullptr);
+		EXPECT_EQ(project->GetAssetsDir(), gameDir / "data" / "assets");
+		EXPECT_EQ(project->GetStartingScenePath(), gameDir / "data" / "assets" / "scenes" / "Start.d2s");
+		EXPECT_TRUE(project->GetEditorAssetManager()->IsAssetRegistered(s_ShaderPath));
+
+		// Loading doesn't change which files of the engine are used
+		EXPECT_EQ(EnginePaths::Get().m_ShadersDir, EnginePaths::ForEditor().m_ShadersDir);
+
+		EXPECT_EQ(Project::LoadGame(m_TestDir / "First"), nullptr);
+	}
+
+	// A game in Program Files can't write to its own folder
+	TEST_F(ProjectTest, LoadingGraphsDoesNotWrite)
+	{
+		auto graph = m_TestDir / "2222.egh";
+		WriteFile(graph, "# not written by the serializer\nParams: ~\n");
+		ExecTreeRegistry::LoadProjectExecTrees(m_TestDir);
+
+		std::ifstream file(graph);
+		std::string line;
+		std::getline(file, line);
+		EXPECT_EQ(line, "# not written by the serializer");
+		EXPECT_NE(ExecTreeRegistry::GetExecTree(2222), nullptr);
 	}
 
 	TEST_F(ProjectTest, BrokenGraphFiles)
