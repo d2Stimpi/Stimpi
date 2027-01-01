@@ -33,11 +33,13 @@ namespace StimpiTest
 			CreateFile(paths.m_CoreScript);
 			for (auto name : { "mscorlib", "System", "System.Core", "System.Xml", "System.Configuration", "System.Security", "System.Numerics", "Mono.Security" })
 				CreateFile(paths.m_MonoDir / (std::string(name) + ".dll"));
-			for (auto name : { "Runtime.exe", "Stimpi.dll", "SDL2.dll", "yaml-cppd.dll" })
+			for (auto name : { "Runtime.exe", "Stimpi.dll", "SDL2.dll", "yaml-cpp.dll" })
 			{
 				CreateFile(paths.GetRuntimeDir("Release") / name);
 				CreateFile(paths.GetRuntimeDir("Debug") / name);
 			}
+			for (auto name : { "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll" })
+				CreateFile(paths.GetRuntimeDir("Release") / name);
 
 			CreateFile(m_ProjectDir / "assets/scenes/Start.d2s", StartScene());
 			Register(1000, "SCENE", "scenes\\Start.d2s");
@@ -131,14 +133,7 @@ namespace StimpiTest
 				ADD_FAILURE() << "The project can't be loaded";
 				return {};
 			}
-			auto manifest = ProjectExporter(project, options).BuildManifest();
-
-			// Every export has this one for now
-			auto debugWarning = std::find_if(manifest.m_Warnings.begin(), manifest.m_Warnings.end(), [](const std::string& text) { return text.find("Visual Studio") != std::string::npos; });
-			EXPECT_NE(debugWarning, manifest.m_Warnings.end());
-			if (debugWarning != manifest.m_Warnings.end())
-				manifest.m_Warnings.erase(debugWarning);
-			return manifest;
+			return ProjectExporter(project, options).BuildManifest();
 		}
 
 		static const ExportFile* Find(const ExportManifest& manifest, const std::string& destination)
@@ -165,7 +160,7 @@ namespace StimpiTest
 
 		EXPECT_TRUE(manifest.m_Errors.empty()) << manifest.m_Errors.front();
 		EXPECT_TRUE(manifest.m_Warnings.empty()) << manifest.m_Warnings.front();
-		EXPECT_EQ(manifest.m_Files.size(), 1u + 1 + 1 + 8 + 4);
+		EXPECT_EQ(manifest.m_Files.size(), 1u + 1 + 1 + 8 + 7);
 		EXPECT_EQ(manifest.m_Registry.size(), 1u);
 		for (auto name : { "Game.exe", "Stimpi.dll", "data/assets/scenes/Start.d2s", "data/engine/shaders/shader.shader",
 			"data/engine/scripts/Stimpi-ScriptCore.dll", "data/engine/mono/mscorlib.dll" })
@@ -347,6 +342,26 @@ namespace StimpiTest
 		auto strings = ReadScriptStrings(EnginePaths::Get().m_CoreScript);
 		ASSERT_TRUE(strings);
 		EXPECT_TRUE(std::any_of(strings->begin(), strings->end(), [](const std::u16string& text) { return text.find(u"AnimatedSpriteComponent (AddAnimation)") != std::u16string::npos; }));
+	}
+
+	TEST_F(ProjectExporterTest, VCRuntime)
+	{
+		auto manifest = BuildManifest();	// Release
+		for (auto name : { "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll" })
+			EXPECT_TRUE(Find(manifest, name)) << name;
+		EXPECT_TRUE(manifest.m_Errors.empty());
+		EXPECT_TRUE(manifest.m_Warnings.empty());
+
+		// The debug version may not be distributed
+		ExportOptions options;
+		options.m_BuildConfig = ExportBuildConfig::Debug;
+		manifest = BuildManifest(options);
+		EXPECT_FALSE(Find(manifest, "msvcp140.dll"));
+		EXPECT_TRUE(manifest.m_Errors.empty());
+		EXPECT_TRUE(Contains(manifest.m_Warnings, "Visual Studio"));
+
+		std::filesystem::remove(EnginePaths::Get().GetRuntimeDir("Release") / "vcruntime140_1.dll");
+		EXPECT_TRUE(Contains(BuildManifest().m_Errors, "vcruntime140_1.dll"));
 	}
 
 	TEST_F(ProjectExporterTest, EngineFileErrors)
@@ -715,17 +730,22 @@ namespace StimpiTest
 			EXPECT_NE(error.find("Runtime"), std::string::npos) << error;
 	}
 
-	// The game is kept in the temporary folder, to start it by hand
+	// The games are kept in the temporary folder, to start them by hand
 	TEST(SandboxExportTest, Export)
 	{
-		ExportOptions options;
-		options.m_BuildConfig = ExportBuildConfig::Debug;
-		options.m_OutputDir = std::filesystem::temp_directory_path() / "StimpiSandboxExport";
-		if (!std::filesystem::exists(EnginePaths::Get().GetRuntimeDir("Debug") / "Runtime.exe"))
-			GTEST_SKIP() << "Runtime is not built";
+		for (auto config : { ExportBuildConfig::Debug, ExportBuildConfig::Release, ExportBuildConfig::Dist })
+		{
+			std::string name = ProjectExporter::BuildConfigToString(config);
+			if (!std::filesystem::exists(EnginePaths::Get().GetRuntimeDir(name) / "Runtime.exe"))
+				continue;	// Not built
 
-		ProjectExporter exporter(ProjectManager::GetActiveProject(), options);
-		ASSERT_TRUE(exporter.Export(exporter.BuildManifest())) << exporter.GetError();
-		EXPECT_TRUE(Project::LoadGame(options.m_OutputDir));
+			ExportOptions options;
+			options.m_BuildConfig = config;
+			options.m_OutputDir = std::filesystem::temp_directory_path() / ("StimpiSandboxExport-" + name);
+
+			ProjectExporter exporter(ProjectManager::GetActiveProject(), options);
+			ASSERT_TRUE(exporter.Export(exporter.BuildManifest())) << name << ": " << exporter.GetError();
+			EXPECT_TRUE(Project::LoadGame(options.m_OutputDir)) << name;
+		}
 	}
 }

@@ -16,7 +16,9 @@ namespace Stimpi
 		"System.Security.dll", "System.Numerics.dll", "Mono.Security.dll"
 	};
 
-	static const std::vector<std::string> s_RuntimeLibraries = { "Stimpi.dll", "SDL2.dll", "yaml-cppd.dll" };
+	static const std::vector<std::string> s_RuntimeLibraries = { "Stimpi.dll", "SDL2.dll", "yaml-cpp.dll" };
+	// The VC++ runtime, which is not a part of Windows. The debug version may not be distributed
+	static const std::vector<std::string> s_VCRuntimeLibraries = { "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll" };
 
 	// Sorted, so the manifest is the same each time
 	static std::vector<std::filesystem::path> FindFiles(const std::filesystem::path& dir, const std::string& extension)
@@ -383,7 +385,13 @@ namespace Stimpi
 		for (auto& library : s_RuntimeLibraries)
 			AddRequiredFile(manifest, ExportFileType::Binary, runtimeDir / library, library);
 
-		// TODO: only for Debug, once the other configurations use a release build of yaml-cpp (M6)
-		manifest.AddWarning("The game only runs on PCs with Visual Studio, it uses debug DLLs");
+		if (m_Options.m_BuildConfig == ExportBuildConfig::Debug)
+		{
+			manifest.AddWarning("The game only runs on PCs with Visual Studio, it uses debug DLLs");
+			return;
+		}
+
+		for (auto& library : s_VCRuntimeLibraries)
+			AddRequiredFile(manifest, ExportFileType::Binary, runtimeDir / library, library);
 	}
 }

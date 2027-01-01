@@ -34,7 +34,7 @@ project "Stimpi"
 	}
 
 	libdirs { "../vendor/SDL2-2.0.20/lib/x64" }		links { "SDL2" }
-	libdirs { "../vendor/yaml-cpp/Debug" }			links { "yaml-cppd" }
+	links { "yaml-cpp" }
 	libdirs { "../vendor/glfw/lib-vc2019" }			links { "glfw3" }
 	libdirs { "../bin/" .. outputdir .. "/GLAD" }	links { "GLAD" }
 	libdirs { "../bin/" .. outputdir .. "/Box2D" }	links { "Box2D" }
@@ -56,8 +56,13 @@ project "Stimpi"
 		staticruntime "Off"
 		systemversion "latest"
 	
+		-- The folders don't exist in the first build, and xcopy would ask if they are files
 		postbuildcommands
 		{
+			("{MKDIR} ../bin/" .. outputdir .. "/Application"),
+			("{MKDIR} ../bin/" .. outputdir .. "/Runtime"),
+			("{MKDIR} ../bin/" .. outputdir .. "/Editor"),
+			("{MKDIR} ../bin/" .. outputdir .. "/Testing"),
 			("{COPY} %{cfg.buildtarget.relpath} ../bin/" .. outputdir .. "/Application"),
 			("{COPY} %{cfg.buildtarget.relpath} ../bin/" .. outputdir .. "/Runtime"),
 			("{COPY} %{cfg.buildtarget.relpath} ../bin/" .. outputdir .. "/Editor"),

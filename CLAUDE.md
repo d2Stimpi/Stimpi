@@ -17,7 +17,7 @@ git submodule update --init --recursive        # Box2D, yaml-cpp, spdlog, google
 
 - The configurations are `Debug`, `Release` and `Dist`. The `.vcxproj` files are generated, so change project settings in the `premake5.lua` files (the root one, each subproject's own, and `Dependancies.lua`), then regenerate.
 - The C# projects need NuGet restore (`/t:Restore`, or VS does it automatically) because `Stimpi-ScriptCore` uses Roslyn packages.
-- C++ output goes to `bin/<Config>-<Platform>-x86_64/<Project>/` (for example `bin/Debug-x64-x86_64/Editor/`). `Stimpi.dll` is built as a shared library and post-build-copied next to every executable (Editor, Runtime, Application, Testing), along with `SDL2.dll` and `yaml-cppd.dll`.
+- C++ output goes to `bin/<Config>-<Platform>-x86_64/<Project>/` (for example `bin/Debug-x64-x86_64/Editor/`). `Stimpi.dll` is built as a shared library and post-build-copied next to every executable (Editor, Runtime, Application, Testing), along with `SDL2.dll` and `yaml-cpp.dll` (the `yaml-cpp` project in `YamlCpp/`, built from the submodule).
 - The C# assemblies build to `resources/scripts/`. `Sandbox-Script.dll` and `Demo-Script.dll` are also copied to `assets/scripts/`, where the engine loads them from. These DLLs are committed to git.
 
 ## Run and test

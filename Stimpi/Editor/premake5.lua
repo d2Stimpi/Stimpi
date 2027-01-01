@@ -32,8 +32,7 @@ project "Editor"
 
 	libdirs
 	{
-		"../vendor/SDL2-2.0.20/lib/x64",
-		"../vendor/yaml-cpp/Debug"
+		"../vendor/SDL2-2.0.20/lib/x64"
 	}
 
 	links
@@ -43,7 +42,7 @@ project "Editor"
 		"GLAD",
 		"SDL2",
 		"SDL2main",
-		"yaml-cppd"
+		"yaml-cpp"
 	}
 	
 	filter "system:windows"
@@ -55,7 +54,7 @@ project "Editor"
 		{
 			("{COPY} %{corelibpath} ../bin/" .. outputdir .. "/%{prj.name}"),
 			("{COPY} %{Library.sdl2} ../bin/" .. outputdir .. "/%{prj.name}"),
-			("{COPY} %{Library.yaml} ../bin/" .. outputdir .. "/%{prj.name}")
+			("{COPY} %{yamllibpath} ../bin/" .. outputdir .. "/%{prj.name}")
 		}
 	
 	filter "configurations:Debug"

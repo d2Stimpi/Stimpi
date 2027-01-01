@@ -151,12 +151,16 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>SDL2.lib;yaml-cppd.lib;glfw3.lib;..\vendor\mono\lib\Debug\libmono-static-sgen.lib;Winmm.lib;Ws2_32.lib;Bcrypt.lib;Version.lib;Comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;..\vendor\yaml-cpp\Debug;..\vendor\glfw\lib-vc2019;..\bin\Debug-x64-x86_64\GLAD;..\bin\Debug-x64-x86_64\Box2D;..\vendor\mono\lib\Debug;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>SDL2.lib;glfw3.lib;..\vendor\mono\lib\Debug\libmono-static-sgen.lib;Winmm.lib;Ws2_32.lib;Bcrypt.lib;Version.lib;Comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;..\vendor\glfw\lib-vc2019;..\bin\Debug-x64-x86_64\GLAD;..\bin\Debug-x64-x86_64\Box2D;..\vendor\mono\lib\Debug;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <ImportLibrary>..\bin\Debug-x64-x86_64\Stimpi\Stimpi.lib</ImportLibrary>
     </Link>
     <PostBuildEvent>
-      <Command>IF EXIST ..\bin\Debug-x64-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Debug-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Debug-x64-x86_64\Application &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Debug-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Debug-x64-x86_64\Application &gt; nul)
+      <Command>IF NOT EXIST ..\bin\Debug-x64-x86_64\Application (mkdir ..\bin\Debug-x64-x86_64\Application)
+IF NOT EXIST ..\bin\Debug-x64-x86_64\Runtime (mkdir ..\bin\Debug-x64-x86_64\Runtime)
+IF NOT EXIST ..\bin\Debug-x64-x86_64\Editor (mkdir ..\bin\Debug-x64-x86_64\Editor)
+IF NOT EXIST ..\bin\Debug-x64-x86_64\Testing (mkdir ..\bin\Debug-x64-x86_64\Testing)
+IF EXIST ..\bin\Debug-x64-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Debug-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Debug-x64-x86_64\Application &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Debug-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Debug-x64-x86_64\Application &gt; nul)
 IF EXIST ..\bin\Debug-x64-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Debug-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Debug-x64-x86_64\Runtime &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Debug-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Debug-x64-x86_64\Runtime &gt; nul)
 IF EXIST ..\bin\Debug-x64-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Debug-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Debug-x64-x86_64\Editor &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Debug-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Debug-x64-x86_64\Editor &gt; nul)
 IF EXIST ..\bin\Debug-x64-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Debug-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Debug-x64-x86_64\Testing &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Debug-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Debug-x64-x86_64\Testing &gt; nul)</Command>
@@ -179,12 +183,16 @@ IF EXIST ..\bin\Debug-x64-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\De
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>SDL2.lib;yaml-cppd.lib;glfw3.lib;..\vendor\mono\lib\Debug\libmono-static-sgen.lib;Winmm.lib;Ws2_32.lib;Bcrypt.lib;Version.lib;Comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;..\vendor\yaml-cpp\Debug;..\vendor\glfw\lib-vc2019;..\bin\Debug-x64-NoDomain-x86_64\GLAD;..\bin\Debug-x64-NoDomain-x86_64\Box2D;..\vendor\mono\lib\Debug;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>SDL2.lib;glfw3.lib;..\vendor\mono\lib\Debug\libmono-static-sgen.lib;Winmm.lib;Ws2_32.lib;Bcrypt.lib;Version.lib;Comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;..\vendor\glfw\lib-vc2019;..\bin\Debug-x64-NoDomain-x86_64\GLAD;..\bin\Debug-x64-NoDomain-x86_64\Box2D;..\vendor\mono\lib\Debug;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <ImportLibrary>..\bin\Debug-x64-NoDomain-x86_64\Stimpi\Stimpi.lib</ImportLibrary>
     </Link>
     <PostBuildEvent>
-      <Command>IF EXIST ..\bin\Debug-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Debug-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Debug-x64-NoDomain-x86_64\Application &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Debug-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Debug-x64-NoDomain-x86_64\Application &gt; nul)
+      <Command>IF NOT EXIST ..\bin\Debug-x64-NoDomain-x86_64\Application (mkdir ..\bin\Debug-x64-NoDomain-x86_64\Application)
+IF NOT EXIST ..\bin\Debug-x64-NoDomain-x86_64\Runtime (mkdir ..\bin\Debug-x64-NoDomain-x86_64\Runtime)
+IF NOT EXIST ..\bin\Debug-x64-NoDomain-x86_64\Editor (mkdir ..\bin\Debug-x64-NoDomain-x86_64\Editor)
+IF NOT EXIST ..\bin\Debug-x64-NoDomain-x86_64\Testing (mkdir ..\bin\Debug-x64-NoDomain-x86_64\Testing)
+IF EXIST ..\bin\Debug-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Debug-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Debug-x64-NoDomain-x86_64\Application &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Debug-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Debug-x64-NoDomain-x86_64\Application &gt; nul)
 IF EXIST ..\bin\Debug-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Debug-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Debug-x64-NoDomain-x86_64\Runtime &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Debug-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Debug-x64-NoDomain-x86_64\Runtime &gt; nul)
 IF EXIST ..\bin\Debug-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Debug-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Debug-x64-NoDomain-x86_64\Editor &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Debug-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Debug-x64-NoDomain-x86_64\Editor &gt; nul)
 IF EXIST ..\bin\Debug-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Debug-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Debug-x64-NoDomain-x86_64\Testing &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Debug-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Debug-x64-NoDomain-x86_64\Testing &gt; nul)</Command>
@@ -211,12 +219,16 @@ IF EXIST ..\bin\Debug-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I 
       <SubSystem>Windows</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>SDL2.lib;yaml-cppd.lib;glfw3.lib;..\vendor\mono\lib\Release\libmono-static-sgen.lib;Winmm.lib;Ws2_32.lib;Bcrypt.lib;Version.lib;Comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;..\vendor\yaml-cpp\Debug;..\vendor\glfw\lib-vc2019;..\bin\Release-x64-x86_64\GLAD;..\bin\Release-x64-x86_64\Box2D;..\vendor\mono\lib\Release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>SDL2.lib;glfw3.lib;..\vendor\mono\lib\Release\libmono-static-sgen.lib;Winmm.lib;Ws2_32.lib;Bcrypt.lib;Version.lib;Comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;..\vendor\glfw\lib-vc2019;..\bin\Release-x64-x86_64\GLAD;..\bin\Release-x64-x86_64\Box2D;..\vendor\mono\lib\Release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <ImportLibrary>..\bin\Release-x64-x86_64\Stimpi\Stimpi.lib</ImportLibrary>
     </Link>
     <PostBuildEvent>
-      <Command>IF EXIST ..\bin\Release-x64-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Release-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Release-x64-x86_64\Application &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Release-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Release-x64-x86_64\Application &gt; nul)
+      <Command>IF NOT EXIST ..\bin\Release-x64-x86_64\Application (mkdir ..\bin\Release-x64-x86_64\Application)
+IF NOT EXIST ..\bin\Release-x64-x86_64\Runtime (mkdir ..\bin\Release-x64-x86_64\Runtime)
+IF NOT EXIST ..\bin\Release-x64-x86_64\Editor (mkdir ..\bin\Release-x64-x86_64\Editor)
+IF NOT EXIST ..\bin\Release-x64-x86_64\Testing (mkdir ..\bin\Release-x64-x86_64\Testing)
+IF EXIST ..\bin\Release-x64-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Release-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Release-x64-x86_64\Application &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Release-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Release-x64-x86_64\Application &gt; nul)
 IF EXIST ..\bin\Release-x64-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Release-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Release-x64-x86_64\Runtime &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Release-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Release-x64-x86_64\Runtime &gt; nul)
 IF EXIST ..\bin\Release-x64-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Release-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Release-x64-x86_64\Editor &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Release-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Release-x64-x86_64\Editor &gt; nul)
 IF EXIST ..\bin\Release-x64-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Release-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Release-x64-x86_64\Testing &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Release-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Release-x64-x86_64\Testing &gt; nul)</Command>
@@ -243,12 +255,16 @@ IF EXIST ..\bin\Release-x64-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\
       <SubSystem>Windows</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>SDL2.lib;yaml-cppd.lib;glfw3.lib;..\vendor\mono\lib\Release\libmono-static-sgen.lib;Winmm.lib;Ws2_32.lib;Bcrypt.lib;Version.lib;Comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;..\vendor\yaml-cpp\Debug;..\vendor\glfw\lib-vc2019;..\bin\Release-x64-NoDomain-x86_64\GLAD;..\bin\Release-x64-NoDomain-x86_64\Box2D;..\vendor\mono\lib\Release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>SDL2.lib;glfw3.lib;..\vendor\mono\lib\Release\libmono-static-sgen.lib;Winmm.lib;Ws2_32.lib;Bcrypt.lib;Version.lib;Comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;..\vendor\glfw\lib-vc2019;..\bin\Release-x64-NoDomain-x86_64\GLAD;..\bin\Release-x64-NoDomain-x86_64\Box2D;..\vendor\mono\lib\Release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <ImportLibrary>..\bin\Release-x64-NoDomain-x86_64\Stimpi\Stimpi.lib</ImportLibrary>
     </Link>
     <PostBuildEvent>
-      <Command>IF EXIST ..\bin\Release-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Release-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Release-x64-NoDomain-x86_64\Application &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Release-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Release-x64-NoDomain-x86_64\Application &gt; nul)
+      <Command>IF NOT EXIST ..\bin\Release-x64-NoDomain-x86_64\Application (mkdir ..\bin\Release-x64-NoDomain-x86_64\Application)
+IF NOT EXIST ..\bin\Release-x64-NoDomain-x86_64\Runtime (mkdir ..\bin\Release-x64-NoDomain-x86_64\Runtime)
+IF NOT EXIST ..\bin\Release-x64-NoDomain-x86_64\Editor (mkdir ..\bin\Release-x64-NoDomain-x86_64\Editor)
+IF NOT EXIST ..\bin\Release-x64-NoDomain-x86_64\Testing (mkdir ..\bin\Release-x64-NoDomain-x86_64\Testing)
+IF EXIST ..\bin\Release-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Release-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Release-x64-NoDomain-x86_64\Application &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Release-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Release-x64-NoDomain-x86_64\Application &gt; nul)
 IF EXIST ..\bin\Release-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Release-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Release-x64-NoDomain-x86_64\Runtime &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Release-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Release-x64-NoDomain-x86_64\Runtime &gt; nul)
 IF EXIST ..\bin\Release-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Release-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Release-x64-NoDomain-x86_64\Editor &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Release-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Release-x64-NoDomain-x86_64\Editor &gt; nul)
 IF EXIST ..\bin\Release-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Release-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Release-x64-NoDomain-x86_64\Testing &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Release-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Release-x64-NoDomain-x86_64\Testing &gt; nul)</Command>
@@ -274,12 +290,16 @@ IF EXIST ..\bin\Release-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /
       <SubSystem>Windows</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>SDL2.lib;yaml-cppd.lib;glfw3.lib;..\vendor\mono\lib\Dist\libmono-static-sgen.lib;Winmm.lib;Ws2_32.lib;Bcrypt.lib;Version.lib;Comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;..\vendor\yaml-cpp\Debug;..\vendor\glfw\lib-vc2019;..\bin\Dist-x64-x86_64\GLAD;..\bin\Dist-x64-x86_64\Box2D;..\vendor\mono\lib\Dist;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>SDL2.lib;glfw3.lib;..\vendor\mono\lib\Release\libmono-static-sgen.lib;Winmm.lib;Ws2_32.lib;Bcrypt.lib;Version.lib;Comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;..\vendor\glfw\lib-vc2019;..\bin\Dist-x64-x86_64\GLAD;..\bin\Dist-x64-x86_64\Box2D;..\vendor\mono\lib\Release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <ImportLibrary>..\bin\Dist-x64-x86_64\Stimpi\Stimpi.lib</ImportLibrary>
     </Link>
     <PostBuildEvent>
-      <Command>IF EXIST ..\bin\Dist-x64-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Dist-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Dist-x64-x86_64\Application &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Dist-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Dist-x64-x86_64\Application &gt; nul)
+      <Command>IF NOT EXIST ..\bin\Dist-x64-x86_64\Application (mkdir ..\bin\Dist-x64-x86_64\Application)
+IF NOT EXIST ..\bin\Dist-x64-x86_64\Runtime (mkdir ..\bin\Dist-x64-x86_64\Runtime)
+IF NOT EXIST ..\bin\Dist-x64-x86_64\Editor (mkdir ..\bin\Dist-x64-x86_64\Editor)
+IF NOT EXIST ..\bin\Dist-x64-x86_64\Testing (mkdir ..\bin\Dist-x64-x86_64\Testing)
+IF EXIST ..\bin\Dist-x64-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Dist-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Dist-x64-x86_64\Application &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Dist-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Dist-x64-x86_64\Application &gt; nul)
 IF EXIST ..\bin\Dist-x64-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Dist-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Dist-x64-x86_64\Runtime &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Dist-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Dist-x64-x86_64\Runtime &gt; nul)
 IF EXIST ..\bin\Dist-x64-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Dist-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Dist-x64-x86_64\Editor &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Dist-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Dist-x64-x86_64\Editor &gt; nul)
 IF EXIST ..\bin\Dist-x64-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Dist-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Dist-x64-x86_64\Testing &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Dist-x64-x86_64\Stimpi\Stimpi.dll ..\bin\Dist-x64-x86_64\Testing &gt; nul)</Command>
@@ -305,12 +325,16 @@ IF EXIST ..\bin\Dist-x64-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Dis
       <SubSystem>Windows</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>SDL2.lib;yaml-cppd.lib;glfw3.lib;..\vendor\mono\lib\Dist\libmono-static-sgen.lib;Winmm.lib;Ws2_32.lib;Bcrypt.lib;Version.lib;Comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;..\vendor\yaml-cpp\Debug;..\vendor\glfw\lib-vc2019;..\bin\Dist-x64-NoDomain-x86_64\GLAD;..\bin\Dist-x64-NoDomain-x86_64\Box2D;..\vendor\mono\lib\Dist;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>SDL2.lib;glfw3.lib;..\vendor\mono\lib\Release\libmono-static-sgen.lib;Winmm.lib;Ws2_32.lib;Bcrypt.lib;Version.lib;Comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;..\vendor\glfw\lib-vc2019;..\bin\Dist-x64-NoDomain-x86_64\GLAD;..\bin\Dist-x64-NoDomain-x86_64\Box2D;..\vendor\mono\lib\Release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <ImportLibrary>..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.lib</ImportLibrary>
     </Link>
     <PostBuildEvent>
-      <Command>IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Dist-x64-NoDomain-x86_64\Application &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Dist-x64-NoDomain-x86_64\Application &gt; nul)
+      <Command>IF NOT EXIST ..\bin\Dist-x64-NoDomain-x86_64\Application (mkdir ..\bin\Dist-x64-NoDomain-x86_64\Application)
+IF NOT EXIST ..\bin\Dist-x64-NoDomain-x86_64\Runtime (mkdir ..\bin\Dist-x64-NoDomain-x86_64\Runtime)
+IF NOT EXIST ..\bin\Dist-x64-NoDomain-x86_64\Editor (mkdir ..\bin\Dist-x64-NoDomain-x86_64\Editor)
+IF NOT EXIST ..\bin\Dist-x64-NoDomain-x86_64\Testing (mkdir ..\bin\Dist-x64-NoDomain-x86_64\Testing)
+IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Dist-x64-NoDomain-x86_64\Application &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Dist-x64-NoDomain-x86_64\Application &gt; nul)
 IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Dist-x64-NoDomain-x86_64\Runtime &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Dist-x64-NoDomain-x86_64\Runtime &gt; nul)
 IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Dist-x64-NoDomain-x86_64\Editor &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Dist-x64-NoDomain-x86_64\Editor &gt; nul)
 IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Dist-x64-NoDomain-x86_64\Testing &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll ..\bin\Dist-x64-NoDomain-x86_64\Testing &gt; nul)</Command>
@@ -555,6 +579,9 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\YamlCpp\yaml-cpp.vcxproj">
+      <Project>{88F1A057-74BE-FB62-9DD7-E90A890331F1}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\GLAD\GLAD.vcxproj">
       <Project>{5D4A857C-4981-860D-F26D-6C10DE83020F}</Project>
     </ProjectReference>

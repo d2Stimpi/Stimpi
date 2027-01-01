@@ -32,8 +32,7 @@ project "Runtime"
 	
 	libdirs
 	{
-		"../vendor/SDL2-2.0.20/lib/x64",
-		"../vendor/yaml-cpp/Debug"
+		"../vendor/SDL2-2.0.20/lib/x64"
 	}
 
 	links
@@ -41,7 +40,7 @@ project "Runtime"
 		"Stimpi",
 		"SDL2",
 		"SDL2main",
-		"yaml-cppd"
+		"yaml-cpp"
 	}
 
 	filter "system:windows"
@@ -53,7 +52,7 @@ project "Runtime"
 		{
 			("{COPY} %{corelibpath} ../bin/" .. outputdir .. "/%{prj.name}"),
 			("{COPY} %{Library.sdl2} ../bin/" .. outputdir .. "/%{prj.name}"),
-			("{COPY} %{Library.yaml} ../bin/" .. outputdir .. "/%{prj.name}")
+			("{COPY} %{yamllibpath} ../bin/" .. outputdir .. "/%{prj.name}")
 		}
 	
 	filter "configurations:Debug"
@@ -73,3 +72,15 @@ project "Runtime"
 		
 	filter { "system:windows", "configurations:Debug" }
 		buildoptions "/MDd"
+
+	-- A player doesn't see the log. In Debug the console stays, the others can write it to a file: Runtime.exe > log.txt
+	filter { "system:windows", "configurations:Release or Dist" }
+		kind "WindowedApp"
+
+		-- The VC++ runtime is not a part of Windows, so an exported game has its own
+		postbuildcommands
+		{
+			'copy /y "$(VCToolsRedistInstallDir)x64\\Microsoft.VC$(PlatformToolsetVersion).CRT\\msvcp140.dll" "$(OutDir)" || exit /b 1',
+			'copy /y "$(VCToolsRedistInstallDir)x64\\Microsoft.VC$(PlatformToolsetVersion).CRT\\vcruntime140.dll" "$(OutDir)" || exit /b 1',
+			'copy /y "$(VCToolsRedistInstallDir)x64\\Microsoft.VC$(PlatformToolsetVersion).CRT\\vcruntime140_1.dll" "$(OutDir)" || exit /b 1'
+		}

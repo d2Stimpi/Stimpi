@@ -10,6 +10,7 @@ workspace "Stimpi"
 
 	outputdir = "%{cfg.buildcfg}-%{cfg.platform}-%{cfg.architecture}"
 	corelibpath = "../bin/" .. outputdir .. "/%{wks.name}/%{wks.name}.dll"
+	yamllibpath = "../bin/" .. outputdir .. "/yaml-cpp/yaml-cpp.dll"
 
 	startproject "Editor"
 
@@ -32,6 +33,7 @@ include "Stimpi"
 group "Dependencies"
 	include "ImGUI"
 	include "GLAD"
+	include "YamlCpp"
 	include "Stimpi/vendor/Box2D"
 group ""
 
