@@ -32,6 +32,7 @@ namespace Stimpi
 			if (!ProjectSerializer::Deserialize(projectFilePath, project->m_Config))
 				return nullptr;
 
+			project->GetEditorAssetManager()->SetAssetsDir(project->GetAssetsDir());
 			if (!std::filesystem::exists(project->GetAssetsDir()))
 			{
 				ST_CORE_ERROR("Invalid project {}, assets folder not found: {}", projectFilePath.string(), project->GetAssetsDir().string());

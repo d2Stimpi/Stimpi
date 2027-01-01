@@ -13,7 +13,7 @@ namespace Stimpi
 	SpriteAnimPanel::SpriteAnimPanel()
 	{
 		// Nero sprite test
-		AssetHandle handle = ProjectManager::GetActiveProject()->GetEditorAssetManager()->RegisterAsset({ AssetType::TEXTURE, ProjectManager::GetActiveProject()->GetAssetsDir() / "sprite_sheets\/nero_slap_anim-sheet.png" });
+		AssetHandle handle = ProjectManager::GetActiveProject()->GetEditorAssetManager()->RegisterAsset({ AssetType::TEXTURE, "sprite_sheets/nero_slap_anim-sheet.png" });
 		m_SubTextureDisplay = std::make_shared<SubTexture>(handle, glm::vec2{ 0.0f, 0.0f }, glm::vec2{ 24, 24 });
 		m_Sptire = std::make_shared<Sprite>(m_SubTextureDisplay.get(), 5, 1);
 		m_LoopAnim = m_Sptire->GetLooping();

@@ -15,8 +15,16 @@
 
 namespace Stimpi
 {
-	// Internal for path -> handle lookup (checking if asset is registered)
-	std::unordered_map<std::string, AssetHandle> s_PathLookupRegistry;
+	static bool HasSameContent(const std::filesystem::path& first, const std::filesystem::path& second)
+	{
+		if (std::filesystem::file_size(first) != std::filesystem::file_size(second))
+			return false;
+
+		std::ifstream firstFile(first, std::ios::binary);
+		std::ifstream secondFile(second, std::ios::binary);
+		return firstFile && secondFile &&
+			std::equal(std::istreambuf_iterator<char>(firstFile), std::istreambuf_iterator<char>(), std::istreambuf_iterator<char>(secondFile));
+	}
 
 	std::shared_ptr<Asset> AssetManagerEditor::GetAsset(AssetHandle handle)
 	{
@@ -75,9 +83,10 @@ namespace Stimpi
 
 	Stimpi::AssetHandle AssetManagerEditor::GetAssetHandle(const FilePath& filePath)
 	{
-		auto it = m_AssetLookup.find(filePath.string());
+		auto registryPath = ToRegistryPath(filePath);
+		auto it = m_AssetLookup.find(registryPath.empty() ? filePath.string() : registryPath.string());
 		if (it == m_AssetLookup.end())
-			return 0;
+			return INVALID_ASSET_HANDLE;
 
 		return it->second;
 	}
@@ -131,18 +140,78 @@ namespace Stimpi
 
 	AssetHandle AssetManagerEditor::RegisterAsset(const AssetMetadata& metadata)
 	{
-		AssetHandle handle; // generate handle
-		m_AssetRegistry[handle] = metadata;
-		m_AssetLookup[metadata.m_FilePath.string()] = handle;
+		auto registryPath = ToRegistryPath(metadata.m_FilePath);
+		if (registryPath.empty())
+		{
+			ST_CORE_ERROR("Can't register {}, it is not in the assets folder", metadata.m_FilePath.string());
+			return INVALID_ASSET_HANDLE;
+		}
 
-		OnAssetRegistered(handle, metadata);
+		if (AssetHandle registered = GetAssetHandle(FilePath(registryPath)))
+			return registered;
+
+		AssetHandle handle; // generate handle
+		AssetMetadata registryMetadata = metadata;
+		registryMetadata.m_FilePath = registryPath;
+		m_AssetRegistry[handle] = registryMetadata;
+		m_AssetLookup[registryPath.string()] = handle;
+
+		OnAssetRegistered(handle, registryMetadata);
 
 		return handle;
 	}
 
+	AssetHandle AssetManagerEditor::ImportTexture(const std::filesystem::path& filePath)
+	{
+		if (!ToRegistryPath(filePath).empty())
+			return RegisterAsset({ AssetType::TEXTURE, filePath });
+
+		// TODO: let the user choose how a file is imported, with an Editor setting for the default behaviour
+		try
+		{
+			auto texturesDir = m_AssetsDir / "textures";
+			std::filesystem::create_directories(texturesDir);
+
+			// Never replace another texture with the same name
+			auto target = texturesDir / filePath.filename();
+			for (int i = 1; std::filesystem::exists(target) && !HasSameContent(filePath, target); i++)
+				target = texturesDir / (filePath.stem().string() + "_" + std::to_string(i) + filePath.extension().string());
+
+			if (std::filesystem::exists(target))
+			{
+				ST_CORE_INFO("Texture {} is already in the project: {}", filePath.string(), target.string());
+			}
+			else
+			{
+				std::filesystem::copy_file(filePath, target);
+				ST_CORE_INFO("Texture {} is not in the assets folder, copied it to {}", filePath.string(), target.string());
+			}
+
+			return RegisterAsset({ AssetType::TEXTURE, target });
+		}
+		catch (const std::exception& e)
+		{
+			ST_CORE_ERROR("Failed to copy a texture to the assets folder: {}", e.what());
+			return INVALID_ASSET_HANDLE;
+		}
+	}
+
+	std::filesystem::path AssetManagerEditor::ToRegistryPath(const std::filesystem::path& filePath) const
+	{
+		if (filePath.is_relative())
+			return std::filesystem::path(filePath).make_preferred();
+
+		std::error_code error;
+		auto relativePath = std::filesystem::relative(filePath, m_AssetsDir, error);
+		if (error || relativePath.empty() || relativePath.is_absolute() || *relativePath.begin() == "..")
+			return {};
+
+		return relativePath;
+	}
+
 	bool AssetManagerEditor::IsAssetRegistered(const FilePath& filePath)
 	{
-		return m_AssetLookup.find(filePath.string()) != m_AssetLookup.end();
+		return GetAssetHandle(filePath) != INVALID_ASSET_HANDLE;
 	}
 
 	bool AssetManagerEditor::SerializeAssetRegistry(const FilePath& filePath)
@@ -209,7 +278,8 @@ namespace Stimpi
 					{
 						AssetMetadata metadata;
 						metadata.m_Type = StringToAssetType(assetNode["Metadata"]["AssetType"].as<std::string>());
-						metadata.m_FilePath = assetNode["Metadata"]["FilePath"].as<std::string>();
+						// Same separators as in ToRegistryPath, the lookup compares strings
+						metadata.m_FilePath = std::filesystem::path(assetNode["Metadata"]["FilePath"].as<std::string>()).make_preferred();
 						m_AssetRegistry[handle] = metadata;
 						m_AssetLookup[metadata.m_FilePath.string()] = handle;
 					}
@@ -246,6 +316,9 @@ namespace Stimpi
 		if (asset)
 		{
 			AssetHandle assetHandle = RegisterAsset(metadata);
+			if (assetHandle == INVALID_ASSET_HANDLE)
+				return INVALID_ASSET_HANDLE;
+
 			asset->m_Handle = assetHandle;
 			m_LoadedAssets[assetHandle] = asset;
 			return assetHandle;

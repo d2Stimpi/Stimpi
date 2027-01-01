@@ -212,6 +212,56 @@ namespace StimpiTest
 		EXPECT_EQ(loaded->GetEditorAssetManager()->GetAssetHandle(FilePath("textures/saved.png")), handle);
 	}
 
+	TEST_F(ProjectTest, RegistryHasRelativePaths)
+	{
+		auto project = Project::Load(CreateProject("First"));
+		ASSERT_NE(project, nullptr);
+		auto assets = project->GetEditorAssetManager();
+		WriteFile(project->GetAssetsDir() / "textures" / "inside.png", "inside");
+
+		AssetHandle handle = assets->RegisterAsset({ AssetType::TEXTURE, project->GetAssetsDir() / "textures" / "inside.png" });
+		ASSERT_NE(handle, INVALID_ASSET_HANDLE);
+		EXPECT_EQ(assets->GetAssetMetadata(handle).m_FilePath.string(), std::filesystem::path("textures/inside.png").make_preferred().string());
+
+		// The same file gets the same handle, for each spelling of its path
+		size_t count = assets->GetAssetRegistry().size();
+		EXPECT_EQ(assets->RegisterAsset({ AssetType::TEXTURE, "textures/inside.png" }), handle);
+		EXPECT_EQ(assets->ImportTexture(project->GetAssetsDir() / "textures" / "inside.png"), handle);
+		EXPECT_TRUE(assets->IsAssetRegistered(project->GetAssetsDir() / "textures" / "inside.png"));
+		EXPECT_EQ(assets->GetAssetRegistry().size(), count);
+
+		WriteFile(m_TestDir / "outside.png", "outside");
+		EXPECT_EQ(assets->RegisterAsset({ AssetType::TEXTURE, m_TestDir / "outside.png" }), INVALID_ASSET_HANDLE);
+		EXPECT_EQ(assets->GetAssetRegistry().size(), count);
+	}
+
+	TEST_F(ProjectTest, ImportTextureCopiesToTheAssetsFolder)
+	{
+		auto project = Project::Load(CreateProject("First"));
+		ASSERT_NE(project, nullptr);
+		auto assets = project->GetEditorAssetManager();
+		auto outside = m_TestDir / "outside.png";
+
+		WriteFile(outside, "first");
+		AssetHandle first = assets->ImportTexture(outside);
+		ASSERT_NE(first, INVALID_ASSET_HANDLE);
+		EXPECT_TRUE(std::filesystem::exists(project->GetAssetsDir() / "textures" / "outside.png"));
+		EXPECT_TRUE(std::filesystem::exists(outside));
+
+		// Importing it again doesn't make another copy
+		EXPECT_EQ(assets->ImportTexture(outside), first);
+
+		// Another texture with the same name doesn't replace the first one
+		WriteFile(outside, "other");
+		AssetHandle other = assets->ImportTexture(outside);
+		ASSERT_NE(other, INVALID_ASSET_HANDLE);
+		EXPECT_NE(other, first);
+		EXPECT_EQ(assets->GetAssetMetadata(other).m_FilePath.GetFileName(), "outside_1.png");
+		EXPECT_EQ(assets->GetAssetMetadata(first).m_FilePath.GetFileName(), "outside.png");
+
+		EXPECT_EQ(assets->ImportTexture(m_TestDir / "missing.png"), INVALID_ASSET_HANDLE);
+	}
+
 	TEST_F(ProjectTest, BrokenGraphFiles)
 	{
 		WriteFile(m_TestDir / "1111.egh", "Params: [");

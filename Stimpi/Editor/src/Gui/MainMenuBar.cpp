@@ -68,14 +68,17 @@ namespace Stimpi
 							AssetMetadata sceneMetadata = { AssetType::SCENE, filePath };
 							auto assetManager = ProjectManager::GetActiveProject()->GetEditorAssetManager();
 							AssetHandle sceneAssetHandle = assetManager->CreateAsset(sceneMetadata);
-							auto scene = AssetManager::GetAsset<Scene>(sceneAssetHandle);
+							if (sceneAssetHandle)	// Invalid if the file is not in the assets folder
+							{
+								auto scene = AssetManager::GetAsset<Scene>(sceneAssetHandle);
 
-							// Save a new empty scene to make an actual asset file
-							FilePath assetFilePath = filePath;
-							SceneManager::Instance()->SaveScene(scene.get(), assetFilePath);
+								// Save a new empty scene to make an actual asset file
+								FilePath assetFilePath = filePath;
+								SceneManager::Instance()->SaveScene(scene.get(), assetFilePath);
 
-							// Register scene
-							SceneManager::Instance()->LoadScene(assetFilePath);
+								// Register scene
+								SceneManager::Instance()->LoadScene(assetFilePath);
+							}
 						}
 					}
 

@@ -686,13 +686,9 @@ namespace Stimpi
 				std::string filePath = FileDialogs::OpenFile("Texture (*.jpg)\0*.jpg\0(*.png)\0*.png\0");
 				if (!filePath.empty())
 				{
-					AssetHandle handle = ProjectManager::GetActiveProject()->GetEditorAssetManager()->GetAssetHandle(filePath);
-					if (!handle)
-					{
-						ST_INFO("Auto importing asset {}", filePath);
-						handle = ProjectManager::GetActiveProject()->GetEditorAssetManager()->RegisterAsset({AssetType::TEXTURE, filePath});
-					}
-					component.m_TextureAssetHandle = handle;
+					AssetHandle handle = ProjectManager::GetActiveProject()->GetEditorAssetManager()->ImportTexture(filePath);
+					if (handle)
+						component.m_TextureAssetHandle = handle;
 				}
 			}
 
