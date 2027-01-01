@@ -362,6 +362,10 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClInclude Include="src\Stimpi\Core\WindowManager.h" />
     <ClInclude Include="src\Stimpi\Debug\Profiler.h" />
     <ClInclude Include="src\Stimpi\Debug\Statistics.h" />
+    <ClInclude Include="src\Stimpi\Export\AssetDependencyCollector.h" />
+    <ClInclude Include="src\Stimpi\Export\ExportManifest.h" />
+    <ClInclude Include="src\Stimpi\Export\ProjectExporter.h" />
+    <ClInclude Include="src\Stimpi\Export\ScriptStrings.h" />
     <ClInclude Include="src\Stimpi\Graphics\Animation\AnimatedSprite.h" />
     <ClInclude Include="src\Stimpi\Graphics\Animation\Animation.h" />
     <ClInclude Include="src\Stimpi\Graphics\Animation\AnimationSerializer.h" />
@@ -469,6 +473,10 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\Stimpi\Stimpi.dll\ (xcopy /Q /E /Y /I .
     <ClCompile Include="src\Stimpi\Core\Window.cpp" />
     <ClCompile Include="src\Stimpi\Core\WindowManager.cpp" />
     <ClCompile Include="src\Stimpi\Debug\Statistics.cpp" />
+    <ClCompile Include="src\Stimpi\Export\AssetDependencyCollector.cpp" />
+    <ClCompile Include="src\Stimpi\Export\ExportManifest.cpp" />
+    <ClCompile Include="src\Stimpi\Export\ProjectExporter.cpp" />
+    <ClCompile Include="src\Stimpi\Export\ScriptStrings.cpp" />
     <ClCompile Include="src\Stimpi\Graphics\Animation\AnimatedSprite.cpp" />
     <ClCompile Include="src\Stimpi\Graphics\Animation\Animation.cpp" />
     <ClCompile Include="src\Stimpi\Graphics\Animation\AnimationSerializer.cpp" />

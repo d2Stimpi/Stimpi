@@ -24,6 +24,9 @@ namespace Stimpi
 		int GetInt(const std::string& section, const std::string& key, int defaultValue) const;
 		bool GetBool(const std::string& section, const std::string& key, bool defaultValue) const;
 
+		// Keys and values by section
+		const std::map<std::string, std::map<std::string, std::string>>& GetSections() const { return m_Sections; }
+
 		void Set(const std::string& section, const std::string& key, const std::string& value);
 
 	private:

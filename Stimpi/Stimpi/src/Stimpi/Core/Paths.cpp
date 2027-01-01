@@ -15,6 +15,7 @@ namespace Stimpi
 		paths.m_ShadersDir = "../resources/shaders";
 		paths.m_CoreScript = std::filesystem::path("../resources/scripts") / s_CoreScriptName;
 		paths.m_MonoDir = "../mono/lib/mono/4.5";
+		paths.m_BinDir = "../bin";
 		return paths;
 	}
 

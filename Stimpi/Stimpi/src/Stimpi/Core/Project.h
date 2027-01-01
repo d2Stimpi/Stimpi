@@ -8,12 +8,21 @@
 #include "Stimpi/Asset/AssetManagerBase.h"
 #include "Stimpi/Asset/AssetManagerEditor.h"
 #include "Stimpi/Asset/AssetManagerRuntime.h"
+#include "Stimpi/Utils/ConfigFile.h"
 
 #include <filesystem>
 #include <optional>
 
 namespace Stimpi
 {
+	// Saved in the project file, the exported game doesn't have it
+	struct ST_API ExportConfig
+	{
+		std::string m_GameName = "Game";
+		std::vector<FilePath> m_AlwaysInclude;	// assets and scenes that nothing references, relative to the assets folder
+		ConfigFile m_GameConfig;				// written to config.ini
+	};
+
 	struct ST_API ProjectConfig
 	{
 		std::string m_Name = "Unnamed";
@@ -30,6 +39,8 @@ namespace Stimpi
 		// Sorting Layers - Rendering
 		uint32_t m_DefaultLayerIndex = 0;
 		std::vector<std::shared_ptr<SortingLayer>> m_SortingLayers;
+
+		ExportConfig m_ExportConfig;
 
 		ProjectConfig() = default;
 	};

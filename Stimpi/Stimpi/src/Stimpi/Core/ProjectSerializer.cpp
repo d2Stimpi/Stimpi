@@ -59,6 +59,33 @@ namespace Stimpi
 					}
 				}
 				out << YAML::EndMap;
+
+				// Export config
+				out << YAML::Key << "Export" << YAML::Value;
+				out << YAML::BeginMap;
+				{
+					const ExportConfig& exportConfig = projectConfig.m_ExportConfig;
+					out << YAML::Key << "GameName" << YAML::Value << exportConfig.m_GameName;
+
+					out << YAML::Key << "AlwaysInclude" << YAML::Value;
+					out << YAML::BeginSeq;
+					for (auto& asset : exportConfig.m_AlwaysInclude)
+						out << asset.string();
+					out << YAML::EndSeq;
+
+					out << YAML::Key << "GameConfig" << YAML::Value;
+					out << YAML::BeginMap;
+					for (auto& [section, values] : exportConfig.m_GameConfig.GetSections())
+					{
+						out << YAML::Key << section << YAML::Value;
+						out << YAML::BeginMap;
+						for (auto& [key, value] : values)
+							out << YAML::Key << key << YAML::Value << value;
+						out << YAML::EndMap;
+					}
+					out << YAML::EndMap;
+				}
+				out << YAML::EndMap;
 			}
 			out << YAML::EndMap;
 		}
@@ -139,6 +166,23 @@ namespace Stimpi
 
 					if (newLayer)
 						projectConfig.m_SortingLayers.emplace_back(newLayer);
+				}
+			}
+
+			// Export config
+			if (YAML::Node exportNode = node["Export"])
+			{
+				ExportConfig& exportConfig = projectConfig.m_ExportConfig;
+				if (exportNode["GameName"])
+					exportConfig.m_GameName = exportNode["GameName"].as<std::string>();
+
+				for (auto asset : exportNode["AlwaysInclude"])
+					exportConfig.m_AlwaysInclude.emplace_back(asset.as<std::string>());
+
+				for (auto section : exportNode["GameConfig"])
+				{
+					for (auto value : section.second)
+						exportConfig.m_GameConfig.Set(section.first.as<std::string>(), value.first.as<std::string>(), value.second.as<std::string>());
 				}
 			}
 		}

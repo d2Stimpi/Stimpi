@@ -22,6 +22,9 @@
     <Filter Include="Stimpi\Debug">
       <UniqueIdentifier>{71E8F748-5D4B-87ED-06D1-BFA3F2125370}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Stimpi\Export">
+      <UniqueIdentifier>{6C86A96B-D846-25A2-A181-6E1F0D016A7E}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Stimpi\Graphics">
       <UniqueIdentifier>{5B28DAE3-C7B3-47A8-D0C4-CA9C3CCFA3A8}</UniqueIdentifier>
     </Filter>
@@ -192,6 +195,18 @@
     </ClInclude>
     <ClInclude Include="src\Stimpi\Debug\Statistics.h">
       <Filter>Stimpi\Debug</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Export\AssetDependencyCollector.h">
+      <Filter>Stimpi\Export</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Export\ExportManifest.h">
+      <Filter>Stimpi\Export</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Export\ProjectExporter.h">
+      <Filter>Stimpi\Export</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Export\ScriptStrings.h">
+      <Filter>Stimpi\Export</Filter>
     </ClInclude>
     <ClInclude Include="src\Stimpi\Graphics\Animation\AnimatedSprite.h">
       <Filter>Stimpi\Graphics\Animation</Filter>
@@ -507,6 +522,18 @@
     </ClCompile>
     <ClCompile Include="src\Stimpi\Debug\Statistics.cpp">
       <Filter>Stimpi\Debug</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Export\AssetDependencyCollector.cpp">
+      <Filter>Stimpi\Export</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Export\ExportManifest.cpp">
+      <Filter>Stimpi\Export</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Export\ProjectExporter.cpp">
+      <Filter>Stimpi\Export</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Export\ScriptStrings.cpp">
+      <Filter>Stimpi\Export</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Graphics\Animation\AnimatedSprite.cpp">
       <Filter>Stimpi\Graphics\Animation</Filter>

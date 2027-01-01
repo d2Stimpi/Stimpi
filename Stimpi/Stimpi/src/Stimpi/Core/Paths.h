@@ -18,10 +18,14 @@ namespace Stimpi
 		std::filesystem::path m_ShadersDir;
 		std::filesystem::path m_CoreScript;		// Stimpi-ScriptCore.dll
 		std::filesystem::path m_MonoDir;		// .NET assemblies
+		std::filesystem::path m_BinDir;			// what was built, to export a game. An exported game doesn't have it
 
 		// Relative to the working directory, which has to be a folder next to resources, such as Editor
 		static EnginePaths ForEditor();
 		static EnginePaths ForGame(const std::filesystem::path& gameDir);
+
+		// buildConfig: Debug, Release or Dist
+		std::filesystem::path GetRuntimeDir(const std::string& buildConfig) const { return m_BinDir / (buildConfig + "-x64-x86_64") / "Runtime"; }
 
 		// The ones in use, ForEditor until ProjectManager::OpenGame is called
 		static const EnginePaths& Get();
