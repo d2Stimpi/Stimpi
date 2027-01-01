@@ -1,6 +1,6 @@
 # Project exporter: from project to playable folder
 
-Draft 5, 1 January 2027, based on `main` at `ae35fe4`. Nothing in here is implemented yet.
+Draft 10, 1 January 2027, based on `main` at `ae35fe4`. **M1 to M6 are implemented** on the branch `ProjectManager`, with the reviews in [Docs/Reviews](../Reviews/). Section 3 describes the state before M1.
 
 **How to comment:** add a line such as `> **AS:** why not X?` where it applies. Settled points move to [section 12](#12-decisions).
 
@@ -259,7 +259,7 @@ flowchart TB
     WEB --> DLL
 ```
 
-**What is removed from the Runtime:** the `P` key, `tmp.d2s`, and the mouse-controlled editor camera (P5). It loads the starting scene and plays it, with the scene's own main camera. A scene without a main camera is an error.
+**What is removed from the Runtime:** the `P` key, `tmp.d2s`, and the mouse-controlled editor camera (P5). It loads the starting scene and plays it, with the scene's own main camera. A scene without a main camera stays black until a script sets one (D23).
 
 **What the engine DLL still contains:** `Stimpi.dll` is shared with the Editor, so the Runtime can't leave out engine code by a compile switch of its own. There are two steps:
 
@@ -282,7 +282,7 @@ The layout is fixed and the same for every game. Only the name of the exe change
 MyGame/
   MyGame.exe                   Runtime.exe, renamed
   Stimpi.dll  SDL2.dll  yaml-cpp.dll
-  MSVCP140.dll  VCRUNTIME140.dll  VCRUNTIME140_1.dll
+  msvcp140.dll  vcruntime140.dll  vcruntime140_1.dll   not in Debug
   config.ini                   see section 4.4
   export_manifest.yaml         list of the exported files, see section 7
   data/
@@ -354,7 +354,8 @@ classDiagram
     class AssetDependencyCollector {
         -vector m_Pending
         -unordered_set m_Visited
-        +AddRoot(handle)
+        +AddRoot(path)
+        +AddScript(path)
         +Collect(manifest)
     }
     class ExportManifest {
@@ -410,7 +411,7 @@ struct ExportOptions
 {
 	std::filesystem::path m_OutputDir;
 	ExportBuildConfig m_BuildConfig = ExportBuildConfig::Release;	// selects the folder in bin/
-	std::filesystem::path m_MonoDir;
+	std::filesystem::path m_MonoDir;		// empty: the one that the Editor uses
 };
 
 enum class ExportFileType { Binary, Asset, EngineResource, Script, Mono };
@@ -423,10 +424,19 @@ struct ExportFile
 	std::string m_ReferencedBy;				// the first asset or script DLL that uses it, to explain why it is exported
 };
 
+// A file of the last export that was changed after it
+enum class ChangedFileAction { Ask, Keep, Replace };
+struct ExportChangedFile
+{
+	std::filesystem::path m_Path;			// relative to the output dir
+	ChangedFileAction m_Action = ChangedFileAction::Ask;	// Export() fails if nothing is chosen
+};
+
 struct ExportManifest
 {
 	std::vector<ExportFile> m_Files;
 	AssetRegistry m_Registry;				// only the exported assets
+	std::vector<ExportChangedFile> m_ChangedFiles;
 	std::vector<std::string> m_Warnings;	// the export can continue
 	std::vector<std::string> m_Errors;		// the export can't continue
 };
@@ -439,15 +449,17 @@ struct ExportManifest
 class ST_API AssetDependencyCollector
 {
 public:
-	AssetDependencyCollector(const AssetManagerEditor& assets, std::filesystem::path assetsDir);
+	explicit AssetDependencyCollector(const Project& project);
 
-	void AddRoot(AssetHandle handle);
+	bool AddRoot(const std::filesystem::path& assetPath, const std::string& referencedBy);	// false if not registered
+	void AddScript(const std::filesystem::path& assemblyPath);
 	void Collect(ExportManifest& manifest);
 
 private:
-	void ScanYaml(const YAML::Node& node, ExportManifest& manifest);
+	void ScanScript(...);	// paths and shader names in the code
+	void ScanYaml(...);
 
-	std::vector<AssetHandle> m_Pending;
+	std::vector<PendingAsset> m_Pending;		// handle, and what references it
 	std::unordered_set<AssetHandle> m_Visited;	// each asset is scanned once, also stops cycles
 };
 
@@ -456,14 +468,15 @@ class ST_API ProjectExporter
 public:
 	ProjectExporter(std::shared_ptr<Project> project, const ExportOptions& options);
 
-	ExportManifest BuildManifest();					// only reads
+	ExportManifest BuildManifest() const;			// only reads
 	bool Export(const ExportManifest& manifest);	// copies and writes files
+	const std::string& GetError() const;			// why Export() returned false
 
 private:
-	void AddAssets(ExportManifest& manifest);
-	void AddEngineResources(ExportManifest& manifest);
-	void AddScripts(ExportManifest& manifest);
-	void AddBinaries(ExportManifest& manifest);
+	void AddAssets(ExportManifest& manifest) const;	// and the script DLLs, which are searched too
+	void AddEngineResources(ExportManifest& manifest) const;
+	void AddMono(ExportManifest& manifest) const;
+	void AddBinaries(ExportManifest& manifest) const;
 
 	std::shared_ptr<Project> m_Project;		// only read
 	ExportOptions m_Options;
@@ -496,7 +509,7 @@ sequenceDiagram
     E-->>W: result
 ```
 
-The exporter reads files from disk, so the editor has to save the scene and project first, or warn about unsaved changes.
+The exporter reads assets from disk, and the settings from the open project. If the open scene is part of the export and has unsaved changes, the export window warns, and asks whether to save it before it exports. Unsaved settings are exported too, which it also shows.
 
 ### Finding used assets
 
@@ -525,12 +538,15 @@ Scenes, prefabs and animations are scanned value by value. The rules, in this or
 |---|---|
 | Is a handle in the registry | Add the asset |
 | Is the path of a registered asset | Add the asset |
-| Key ends in `Handle`, value isn't 0 and isn't in the registry | Warning: missing asset |
+| Key is `Shader` or ends in `Handle`, value isn't 0 and isn't in the registry | Warning: missing asset |
+| Looks like the path of an asset, such as `a.png`, but isn't registered | Warning: missing asset |
+
+**The script DLLs are searched too (D22).** Scripts already load assets by name, such as `AddAnimation("animations\\explosion01.anim")` and `SetMaterial("shader2.shader")`. In `DemoScene`, the scene references the same assets, so nothing would be missing there. An asset that is only named in the code would be. Every string literal that is the path of a registered asset, or the file name of a registered shader, adds that asset. Names of scenes are not searched yet (question 14).
 
 - **Why not a list of known keys:** a new component would have to be added to the exporter too, and forgetting it would only show up as a missing asset in the exported game. The opposite mistake, an entity UUID that equals an asset handle, only copies a file too many, and is practically impossible with 64-bit random values.
 - **Paths are needed, not only handles.** All 27 textures in the `.anim` files are stored as paths. Old scenes such as `PhysicsTest.d2s` have paths like `../assets/textures/Capture.JPG`. The collector should resolve them against the assets folder, as `SpriteComponent` does.
 - **Paths are normalized before comparing.** `StartingScene` uses `/`, the registry uses `\`.
-- **Shaders** are not YAML and are not scanned, only their `.egh` file is added. The exported registry must not contain unused shaders, because `Scene` loads every registered shader when it is created.
+- **Shaders** are not YAML and are not scanned. Their `.egh` file is added and scanned, a graph can hold a handle. The exported registry must not contain unused shaders, because `Scene` loads every registered shader when it is created.
 
 ### Finding the scenes
 
@@ -588,18 +604,34 @@ A game with several levels needs both. Until then, the exporter is tested with `
 
 ### Writing the output
 
-A second export to the same folder has to remove files that are no longer needed, without deleting anything else. `export_manifest.yaml` lists what the previous export wrote:
+A second export to the same folder has to remove files that are no longer needed, without deleting anything else. `export_manifest.yaml` lists what the previous export wrote, with a checksum of each file:
 
 ```mermaid
 flowchart TD
     A{"Output folder<br/>empty or new?"} -->|yes| COPY["Write export_manifest.yaml,<br/>then the files"]
     A -->|no| B{"Has<br/>export_manifest.yaml?"}
     B -->|no| STOP["Error, nothing is changed"]
-    B -->|yes| DEL["Delete only the files listed in it"]
+    B -->|yes| C{"Changed files have a decision,<br/>new files don't replace others,<br/>all sources exist?"}
+    C -->|no| STOP
+    C -->|yes| DEL["Delete only the files listed in it,<br/>except for those to keep"]
     DEL --> COPY
 ```
 
-Paths in that file must be relative and stay inside the output folder, otherwise the export stops.
+Paths in that file must be relative and stay inside the output folder, otherwise the export stops. If one of the new files exists and isn't in the list, it is someone else's file, and the export stops too, before anything is deleted.
+
+**A file that was changed after the export is not replaced without asking**, such as a `config.ini` that was edited to try something. The export window asks each time whether to keep or replace it. "Keep" is the default for `config.ini`, "replace" for all other files. A file that is kept stays in the list with its old checksum, so the next export asks again.
+
+### The export window
+
+`Project > Export` in the Editor (`ExportWindow`):
+
+- **Game:** the name, the window settings of `config.ini`, and the assets that are always included. They are saved in the project file.
+- **Output:** the folder and the configuration. They depend on the PC, so they are saved in `editor.ini`, for each project. The default folder is `Build/Game` next to the project file, the one that the Runtime is started with in Visual Studio.
+- **Content:** errors, warnings, and all files with their size and what uses them.
+
+An export is not possible while the scene is played. The Mono folder (`ExportOptions::m_MonoDir`) is not in the window, it is always the one of the Editor.
+
+`Build/` is in the folder of the `Sandbox` project, so only the assets and `resources` folders can't be used as output, not the whole project folder.
 
 **This file is temporary.** Once the assets are packed, the output is a few files with known names, and a new export replaces them. `ExportManifest`, the struct in memory, stays: it is the list of what to pack.
 
@@ -620,24 +652,32 @@ Paths in that file must be relative and stay inside the output folder, otherwise
 | `AssetManagerEditor` | Add `const AssetRegistry& GetAssetRegistry() const`. Make the registry serializer take any `AssetRegistry`. Loading no longer registers shaders globally |
 | `AssetManagerBase` | Add `FindAssetByName(AssetType, name)`, together with scene management |
 | `SceneManager` | Load scenes by handle, together with scene management |
-| `MainMenuBar` | Open the export window from the existing `Project > Export` item, which is still empty |
+| `MainMenuBar` | Open the export window from the existing `Project > Export` item |
+| `SceneManager` | `HasUnsavedChanges()`, compares the scene with how it was loaded or saved |
+| `EditorSettings` | Settings for each project |
 
 ## 9. Errors and warnings
 
 | Case | Result |
 |---|---|
-| Starting scene is missing or not registered | Error |
-| Starting scene has no main camera | Error |
+| Starting scene is missing, not registered, or outside the assets folder | Error |
+| Starting scene has no main camera | Warning, a script can set it (D23) |
 | Runtime exe, a DLL or a needed Mono assembly is missing | Error |
 | Output folder has files that aren't from an export | Error |
-| Output folder is inside the project's folder | Error |
+| Output folder is inside the assets or `resources` folder | Error |
+| Output folder has another file with the name of an exported one | Error, nothing is changed |
+| An exported file was changed after the last export | The export window asks. Without an answer: error, nothing is changed |
+| The exported game is still running | Error, nothing is changed |
+| A setting can't be written to `config.ini`, such as a line break in the name | Error |
+| An asset has a name with characters such as umlauts | Warning: may not be found on a PC with another language |
 | A scene references an unregistered asset | Warning |
 | A used asset is registered, but its file is missing | Warning |
 | A used asset is outside the assets folder | Warning, not exported |
+| An asset is referenced by an absolute path, which only works on this PC | Warning |
 | An asset in `m_AlwaysInclude` doesn't exist | Warning |
 | Exporting Debug binaries | Warning: only runs on PCs with Visual Studio |
 
-If copying fails halfway, `Export()` returns `false` and reports the file. The next export cleans up, so `export_manifest.yaml` has to be written *before* the files are copied.
+If copying fails halfway, `Export()` returns `false` and reports the file. The next export cleans up, so `export_manifest.yaml` has to be written *before* the files are copied, and again with the checksums at the end.
 
 ## 10. Tests
 
@@ -655,12 +695,12 @@ By hand: run the exported game in Windows Sandbox, which has neither Visual Stud
 
 | | Content | Done when |
 |---|---|---|
-| **M1** Preparation | `Project` object, `ProjectManager`, file functions moved (4.1), `ProjectDir` removed (P2) | The editor and Runtime work as before, and the tests pass |
-| **M2** Preparation | `EnginePaths`, `ProjectPaths`, `config.ini`, last used project (4.1, 4.3, 4.4), P3 and P4. The Runtime only runs exported games (4.5, P5) | The Runtime and the web build play `DemoScene` from the layout of section 5. A small script creates that folder until M4 replaces it |
-| **M3** | Data types, collector, `BuildManifest()` | Tests pass, and the manifest of `DemoScene` looks right |
-| **M4** | `Export()` | The exported `DemoScene` runs on the dev PC with the repo folder renamed |
-| **M5** | Export window and settings in the editor | An export needs no code changes |
-| **M6** | Release yaml-cpp (P1), no console (P6), VC++ runtime included (P7) | The game runs in Windows Sandbox |
+| **M1** Preparation, done | `Project` object, `ProjectManager`, file functions moved (4.1), `ProjectDir` removed (P2) | The editor and Runtime work as before, and the tests pass |
+| **M2** Preparation, done | `EnginePaths`, `ProjectPaths`, `config.ini`, last used project (4.1, 4.3, 4.4), P3 and P4. The Runtime only runs exported games (4.5, P5) | The Runtime and the web build play `DemoScene` from the layout of section 5. `CreateGameFolder.bat` created that folder until M5 |
+| **M3**, done | Data types, collector, `BuildManifest()` | Tests pass, and the manifest of `DemoScene` looks right. It has 48 assets, and a folder with only the files it lists plays the game |
+| **M4**, done | `Export()`, and the checks of the output folder (`ExportFolder`) | The exported `DemoScene` runs on the dev PC with the repo folder renamed. Done without renaming it: it runs from another folder and working directory |
+| **M5**, done | Export window and settings in the editor. It warns about unsaved changes and asks about changed files. `CreateGameFolder.bat` only creates the data of the web build now. The exporter refuses a folder that was made by the script, it has to be deleted once | An export needs no code changes |
+| **M6**, done except for the Windows Sandbox | yaml-cpp is built for each configuration (P1), no console in Release and Dist (P6), VC++ runtime included (P7) | The game runs in Windows Sandbox. Not tried yet, it isn't enabled on the dev PC. Checked instead: Release and Dist games load no DLLs except for their own and those of Windows |
 | Later | Switching projects, moving the engine files (4.2), scene management: by handle in C++, by name in C#, with the DLL search in the exporter (own document, any time after M1), `AssetManagerRuntime` and packing, an engine build without editor features (4.5), installer | |
 
 Switching projects isn't needed for the export. M1 makes it possible, the steps in the diagram of section 4.1 can follow at any time.
@@ -689,6 +729,11 @@ Switching projects isn't needed for the export. M1 makes it possible, the steps 
 | D18 | Opening another project asks to restart the Editor, until switching works | Prevents mixed asset registries with little work | 1 Jan 2027 |
 | D19 | Order: M1, M2, the exporter, then scene management | Scene management has little effect on the exporter | 1 Jan 2027 |
 | D20 | Scene names don't have to be unique, loading by name takes the first one found. Another function takes an exact identifier. Details follow with scene management | Unique paths are enough, and names stay simple | 1 Jan 2027 |
+| D21 | A texture that is picked outside the assets folder is copied to `assets/textures`, and the copy is logged | All assets of a project are then in its folder, which an export needs. Later the Editor can ask how to import a file, with a setting for the default | 1 Jan 2027 |
+| D22 | *Proposed while implementing M3:* the script DLLs are searched for asset paths and shader names | Scripts already load animations and shaders this way | 1 Jan 2027 |
+| D23 | A starting scene without a main camera is a warning | A script can also set the main camera | 1 Jan 2027 |
+| D24 | Changed files of an export are asked about each time, "keep" is the default for `config.ini` | It is the file that is edited by hand | 1 Jan 2027 |
+| D25 | The Runtime keeps its console in Debug | The log is needed for debugging. In Release and Dist it can be written to a file, in cmd with `Game.exe > log.txt` | 2 Jan 2027 |
 
 **D9, why it doesn't affect the exporter:** a prefab without a handle can't be referenced by a scene, so there is nothing to export. The opposite case, a scene that references a handle missing from the registry, is reported as a warning. No scene has that problem today.
 

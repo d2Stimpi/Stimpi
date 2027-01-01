@@ -5,7 +5,7 @@
 | Branch | `ProjectManager`, local |
 | Design | [ProjectExporter.md](../Ideas/ProjectExporter.md), problems P1, P6 and P7 |
 | Reviewed | 1 January 2027, by a separate Claude agent that didn't write the code. It changed nothing in the repo, and ran copies of an exported game |
-| Result | 6 findings, none of them high: 4 fixed, 2 partly fixed |
+| Result | 6 findings, none of them high: 5 fixed, 1 partly fixed |
 
 Previous review: [ProjectManager_M5.md](ProjectManager_M5.md)
 
@@ -26,7 +26,7 @@ Previous review: [ProjectManager_M5.md](ProjectManager_M5.md)
 | 3 | Low | `Runtime.exe > log.txt` gives an empty file in PowerShell | New | Fixed, the comment names a command for both |
 | 4 | Low | The export test fails if there is an old build of another configuration | New | Fixed |
 | 5 | Low | `Save > Scene...` can also write the played scene over its file | No | Fixed |
-| 6 | Low | `yaml-cppd.dll` in `Editor/` and `Application/`, and `yaml-cpp.dll` in `Stimpi/`, are in git but not used. A comment about the console is not true any more | Partly | Comment fixed. The DLLs are **open**, they are older files |
+| 6 | Low | `yaml-cppd.dll` in `Editor/` and `Application/`, and `yaml-cpp.dll` in `Stimpi/`, are in git but not used. A comment about the console is not true any more | Partly | Fixed, the DLLs are deleted |
 
 ## Checks
 
