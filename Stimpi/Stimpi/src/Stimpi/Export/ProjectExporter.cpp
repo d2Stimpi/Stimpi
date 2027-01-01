@@ -18,17 +18,6 @@ namespace Stimpi
 
 	static const std::vector<std::string> s_RuntimeLibraries = { "Stimpi.dll", "SDL2.dll", "yaml-cppd.dll" };
 
-	static std::string BuildConfigToString(ExportBuildConfig config)
-	{
-		switch (config)
-		{
-		case ExportBuildConfig::Debug:		return "Debug";
-		case ExportBuildConfig::Release:	return "Release";
-		case ExportBuildConfig::Dist:		return "Dist";
-		}
-		return "Release";
-	}
-
 	// Sorted, so the manifest is the same each time
 	static std::vector<std::filesystem::path> FindFiles(const std::filesystem::path& dir, const std::string& extension)
 	{
@@ -68,6 +57,39 @@ namespace Stimpi
 		return !(device.size() == 4 && std::isdigit((unsigned char)device[3]) && (device.rfind("COM", 0) == 0 || device.rfind("LPT", 0) == 0));
 	}
 
+	// In UTF-8
+	static std::string GetMessage(const std::exception& exception)
+	{
+		auto systemError = dynamic_cast<const std::system_error*>(&exception);
+		if (!systemError)
+			return exception.what();
+
+		// Windows uses its code page and language for these
+		std::string message;
+		try
+		{
+			message = std::filesystem::path(systemError->code().message()).u8string();
+		}
+		catch (const std::exception&)
+		{
+			message = fmt::format("Error {}", systemError->code().value());
+		}
+
+		auto fileError = dynamic_cast<const std::filesystem::filesystem_error*>(&exception);
+		return fileError && !fileError->path1().empty() ? fmt::format("{}: {}", fileError->path1().u8string(), message) : message;
+	}
+
+	std::string ProjectExporter::BuildConfigToString(ExportBuildConfig config)
+	{
+		switch (config)
+		{
+		case ExportBuildConfig::Debug:		return "Debug";
+		case ExportBuildConfig::Release:	return "Release";
+		case ExportBuildConfig::Dist:		return "Dist";
+		}
+		return "Release";
+	}
+
 	ProjectExporter::ProjectExporter(std::shared_ptr<Project> project, const ExportOptions& options)
 		: m_Project(project), m_Options(options)
 	{
@@ -88,7 +110,7 @@ namespace Stimpi
 		catch (const std::exception& e)
 		{
 			// Ex: no access to a folder
-			manifest.AddError(e.what());
+			manifest.AddError(GetMessage(e));
 		}
 		return manifest;
 	}
@@ -107,7 +129,7 @@ namespace Stimpi
 		}
 		catch (const std::exception& e)
 		{
-			m_Error = e.what();
+			m_Error = GetMessage(e);
 			ST_CORE_ERROR("Export failed: {}", m_Error);
 			return false;
 		}
@@ -121,11 +143,12 @@ namespace Stimpi
 
 		try
 		{
-			OpenOutputDir();
+			for (auto& file : OpenOutputDir().GetChangedFiles())
+				manifest.m_ChangedFiles.push_back({ file });
 		}
 		catch (const std::exception& e)
 		{
-			manifest.AddError(e.what());
+			manifest.AddError(GetMessage(e));
 		}
 	}
 
@@ -168,23 +191,33 @@ namespace Stimpi
 			files.push_back(file.m_Destination);
 		// Everything that can be wrong, before the last export is deleted
 		CheckSources(manifest, gameDir);
+		for (auto& file : manifest.m_ChangedFiles)
+		{
+			if (file.m_Action == ChangedFileAction::Keep)
+				folder.KeepFile(file.m_Path);
+			else if (file.m_Action == ChangedFileAction::Replace)
+				folder.ReplaceFile(file.m_Path);
+		}
 
 		folder.Prepare(files);
 		try
 		{
 			for (auto& file : manifest.m_Files)
 			{
+				if (folder.IsKept(file.m_Destination))
+					continue;
+
 				auto target = folder.AddFile(file.m_Destination);
 				std::filesystem::copy_file(file.m_Source, target);
 				// A read-only file couldn't be replaced by the next export
 				std::filesystem::permissions(target, std::filesystem::perms::owner_write, std::filesystem::perm_options::add);
 			}
 
-			if (!ProjectSerializer::SerializeGame(folder.AddFile(projectFile), m_Project->GetConfig()))
+			if (!folder.IsKept(projectFile) && !ProjectSerializer::SerializeGame(folder.AddFile(projectFile), m_Project->GetConfig()))
 				throw std::runtime_error(fmt::format("Failed to write {}", projectFile.u8string()));
-			if (!AssetManagerEditor::SerializeAssetRegistry(manifest.m_Registry, folder.AddFile(registryFile)))
+			if (!folder.IsKept(registryFile) && !AssetManagerEditor::SerializeAssetRegistry(manifest.m_Registry, folder.AddFile(registryFile)))
 				throw std::runtime_error(fmt::format("Failed to write {}", registryFile.u8string()));
-			if (!CreateGameConfig().Save(folder.AddFile(configFile)))
+			if (!folder.IsKept(configFile) && !CreateGameConfig().Save(folder.AddFile(configFile)))
 				throw std::runtime_error(fmt::format("Failed to write {}", configFile.u8string()));
 		}
 		catch (const std::exception&)
@@ -196,7 +229,7 @@ namespace Stimpi
 			catch (const std::exception& e)
 			{
 				// The first error is the one to show. The next export can still clean up
-				ST_CORE_ERROR("Failed to list the exported files: {}", e.what());
+				ST_CORE_ERROR("Failed to list the exported files: {}", GetMessage(e));
 			}
 			throw;
 		}

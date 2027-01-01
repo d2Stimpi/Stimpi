@@ -19,11 +19,21 @@ namespace Stimpi
 		std::string m_ReferencedBy;				// the first asset or script DLL that uses it, empty for files that every game has
 	};
 
+	enum class ChangedFileAction { Ask, Keep, Replace };
+
+	// A file of the last export that was changed after it, ex: config.ini
+	struct ExportChangedFile
+	{
+		std::filesystem::path m_Path;							// relative to the output dir
+		ChangedFileAction m_Action = ChangedFileAction::Ask;	// the export stops if nothing is chosen
+	};
+
 	// Everything that an exported game needs
 	struct ST_API ExportManifest
 	{
 		std::vector<ExportFile> m_Files;
 		AssetRegistry m_Registry;				// only the exported assets, all paths are relative to the assets folder
+		std::vector<ExportChangedFile> m_ChangedFiles;
 		std::vector<std::string> m_Warnings;	// the export can continue
 		std::vector<std::string> m_Errors;		// the export can't continue
 

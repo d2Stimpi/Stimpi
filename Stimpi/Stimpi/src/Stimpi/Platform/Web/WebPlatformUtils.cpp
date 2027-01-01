@@ -18,7 +18,7 @@ namespace Stimpi
 		return {};
 	}
 
-	std::string FileDialogs::OpenFolder()
+	std::string FileDialogs::OpenFolder(const std::string& title)
 	{
 		ST_CORE_WARN("FileDialogs::OpenFolder - Not implemented on Web build version!");
 		return {};

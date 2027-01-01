@@ -4,6 +4,7 @@
 
 #include <filesystem>
 #include <string>
+#include <set>
 #include <vector>
 
 namespace Stimpi
@@ -18,15 +19,22 @@ namespace Stimpi
 	class ST_API ExportFolder
 	{
 	public:
-		// Only reads. Fails if the folder has files that are not from an export, or that were changed after it
+		// Only reads. Fails if the folder has files, but not from an export
 		explicit ExportFolder(const std::filesystem::path& dir);
 
 		const std::filesystem::path& GetDir() const { return m_Dir; }
 
+		// Files of the last export that were changed after it. Each needs a decision before Prepare.
+		// A file that is kept stays as it is, also if the game doesn't need it any more. The next export reports it again
+		std::vector<std::filesystem::path> GetChangedFiles() const;
+		void KeepFile(const std::filesystem::path& file);
+		void ReplaceFile(const std::filesystem::path& file);
+		bool IsKept(const std::filesystem::path& file) const;
+
 		// Deletes the files of the last export, and lists the new ones, so the next export cleans up if the application is closed.
 		// Nothing is changed if a new file would replace one that is not from the last export
 		void Prepare(const std::vector<std::filesystem::path>& files);
-		// Creates the folder of the file, and returns its absolute path
+		// Creates the folder of the file, and returns its absolute path. Not for files that are kept
 		std::filesystem::path AddFile(const std::filesystem::path& file);
 		// Lists the files that were really written, with their checksums
 		void Finish();
@@ -36,8 +44,12 @@ namespace Stimpi
 		{
 			std::filesystem::path m_Path;
 			std::string m_Checksum;		// empty if the export was not finished
+			bool m_IsChanged = false;
+			bool m_IsReplaced = false;
 		};
 
+		void RemoveFilesFromList();		// except for those that are kept
+		ListedFile& FindChangedFile(const std::filesystem::path& file);
 		void ReadList();
 		void CheckNewFiles(const std::vector<std::filesystem::path>& files) const;
 		void DeleteFiles();
@@ -48,6 +60,7 @@ namespace Stimpi
 
 	private:
 		std::filesystem::path m_Dir;	// absolute
+		std::set<std::string> m_KeptFiles;		// GetPathKey of each
 		std::vector<ListedFile> m_Files;
 		std::vector<std::filesystem::path> m_WrittenFiles;
 	};

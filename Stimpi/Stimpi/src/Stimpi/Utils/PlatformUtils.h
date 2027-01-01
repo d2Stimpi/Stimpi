@@ -14,7 +14,8 @@ namespace Stimpi
 		static std::string OpenFile(const char* filter);
 		static std::string SaveFile(const char* filter);
 
-		static std::string OpenFolder();
+		// The result is UTF-8, the ones above use the code page of Windows
+		static std::string OpenFolder(const std::string& title);
 	};
 
 	enum class SystemShellEventType { NONE = 0, SH_CREATED, SH_UPDATED, SH_DELETED, SH_RENAMED };

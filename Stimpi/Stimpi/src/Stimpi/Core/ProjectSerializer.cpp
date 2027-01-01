@@ -38,7 +38,7 @@ namespace Stimpi
 		}
 	}
 
-	static bool SerializeConfig(const std::filesystem::path& projectFilePath, const ProjectConfig& projectConfig, bool isGame)
+	static std::string SerializeConfig(const ProjectConfig& projectConfig, bool isGame)
 	{
 		YAML::Emitter out;
 
@@ -124,17 +124,22 @@ namespace Stimpi
 		}
 		out << YAML::EndMap;
 
-		return FileSystem::WriteToFile(projectFilePath, out.c_str());
+		return out.c_str();
+	}
+
+	std::string ProjectSerializer::SerializeToString(const ProjectConfig& projectConfig)
+	{
+		return SerializeConfig(projectConfig, false);
 	}
 
 	bool ProjectSerializer::Serialize(const std::filesystem::path& projectFilePath, const ProjectConfig& projectConfig)
 	{
-		return SerializeConfig(projectFilePath, projectConfig, false);
+		return FileSystem::WriteToFile(projectFilePath, SerializeConfig(projectConfig, false));
 	}
 
 	bool ProjectSerializer::SerializeGame(const std::filesystem::path& projectFilePath, const ProjectConfig& projectConfig)
 	{
-		return SerializeConfig(projectFilePath, projectConfig, true);
+		return FileSystem::WriteToFile(projectFilePath, SerializeConfig(projectConfig, true));
 	}
 
 	bool ProjectSerializer::Deserialize(const std::filesystem::path& projectFilePath, ProjectConfig& projectConfig)

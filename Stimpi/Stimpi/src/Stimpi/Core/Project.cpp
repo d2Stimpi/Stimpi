@@ -82,6 +82,13 @@ namespace Stimpi
 		return saved;
 	}
 
+	bool Project::HasUnsavedSettings() const
+	{
+		// Not the text of the file, it can be from an older version
+		ProjectConfig savedConfig;
+		return !ProjectSerializer::Deserialize(m_FilePath, savedConfig) || ProjectSerializer::SerializeToString(savedConfig) != ProjectSerializer::SerializeToString(m_Config);
+	}
+
 	std::filesystem::path Project::GetResourcesSubdir(const Subdir& subdir) const
 	{
 		switch (subdir)

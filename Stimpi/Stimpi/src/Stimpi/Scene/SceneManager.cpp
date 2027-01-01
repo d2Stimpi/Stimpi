@@ -3,6 +3,7 @@
 
 #include "Stimpi/Log.h"
 #include "Stimpi/Core/ProjectManager.h"
+#include "Stimpi/Core/Runtime.h"
 #include "Stimpi/Scene/SceneSerializer.h"
 #include "Stimpi/Asset/AssetManager.h"
 #include "Stimpi/Asset/SceneAssetBuilder.h"
@@ -29,6 +30,7 @@ namespace Stimpi
 	void SceneManager::NewScene()
 	{
 		m_ActiveScenePath = "";
+		m_SavedScene.clear();
 		m_ActiveScene = std::make_shared<Scene>();
 
 		NotifyOnSceneChange();
@@ -62,7 +64,11 @@ namespace Stimpi
 		}
 
 		if (filePath != "tmp.d2s")
+		{
 			m_ActiveScenePath = filePath;
+			if (Runtime::IsEditorMode())
+				m_SavedScene = serializer.SerializeToString();
+		}
 
 		previousScene.reset();
 		NotifyOnSceneChange();
@@ -74,8 +80,22 @@ namespace Stimpi
 		if (filePath != "tmp.d2s")
 			m_ActiveScenePath = filePath;
 
-		SceneSerializer serializer(m_ActiveScene.get());
-		serializer.Serialize(filePath);
+		WriteScene(m_ActiveScene.get(), filePath);
+	}
+
+	void SceneManager::WriteScene(Scene* scene, const std::string& filePath)
+	{
+		SceneSerializer serializer(scene);
+		if (serializer.Serialize(filePath) && FilePath(filePath).GetFileName() != "tmp.d2s" && Runtime::IsEditorMode())
+			m_SavedScene = serializer.SerializeToString();
+	}
+
+	bool SceneManager::HasUnsavedChanges()
+	{
+		if (!m_ActiveScene)
+			return false;
+
+		return m_SavedScene != SceneSerializer(m_ActiveScene.get()).SerializeToString();
 	}
 
 	void SceneManager::SaveScene(Scene* scene, const FilePath& filePath)
@@ -83,8 +103,7 @@ namespace Stimpi
 		if (filePath.GetFileName() != "tmp.d2s")
 			m_ActiveScenePath = filePath;
 
-		SceneSerializer serializer(scene);
-		serializer.Serialize(filePath);
+		WriteScene(scene, filePath.string());
 	}
 
 	void SceneManager::LoadStartingScene()

@@ -722,7 +722,8 @@ namespace Stimpi
 				out << YAML::Key << "Animations";
 				out << YAML::BeginMap;
 				{
-					for (auto& anim : m_Animations)
+					// Sorted, so that saving an unchanged scene doesn't change its file
+					for (auto& anim : std::map<std::string, AssetHandle>(m_Animations.begin(), m_Animations.end()))
 					{
 						out << YAML::Key << "Animation";
 						out << YAML::BeginMap;

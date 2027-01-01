@@ -3,6 +3,7 @@
 #include "Stimpi/Scene/Camera.h"
 #include "Stimpi/Scene/Component.h"
 #include "Stimpi/Scene/Entity.h"
+#include "Stimpi/Core/Runtime.h"
 #include "Stimpi/Scene/SceneManager.h"
 
 #include <filesystem>
@@ -65,6 +66,20 @@ namespace StimpiTest
 		Entity entity = SceneManager::Instance()->GetActiveScene()->FindentityByName("Unsaved");
 		EXPECT_EQ(entity.GetComponent<TagComponent>().m_Tag, "Unsaved");
 		EXPECT_EQ(SceneManager::Instance()->GetActiveScenePath().string(), FilePath(m_Path).string());
+	}
+
+	TEST_F(SceneLoadTest, UnsavedChanges)
+	{
+		auto previousMode = Runtime::GetRuntimeMode();
+		Runtime::SetRuntimeMode(RuntimeMode::EDITOR);
+		SceneManager::Instance()->SaveScene(m_Path);
+		ASSERT_TRUE(SceneManager::Instance()->LoadScene(m_Path));
+		EXPECT_FALSE(SceneManager::Instance()->HasUnsavedChanges());
+		SceneManager::Instance()->GetActiveScene()->CreateEntity("New");
+		EXPECT_TRUE(SceneManager::Instance()->HasUnsavedChanges());
+		SceneManager::Instance()->SaveScene(m_Path);
+		EXPECT_FALSE(SceneManager::Instance()->HasUnsavedChanges());
+		Runtime::SetRuntimeMode(previousMode);
 	}
 
 	TEST_F(SceneLoadTest, RenderCameraIsNotUsedAfterItIsRemoved)

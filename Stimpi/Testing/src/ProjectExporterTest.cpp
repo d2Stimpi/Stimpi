@@ -533,6 +533,68 @@ namespace StimpiTest
 		EXPECT_EQ(Export(), "");
 	}
 
+	TEST_F(ProjectExporterTest, KeepOrReplaceChangedFiles)
+	{
+		CreateFile(m_ProjectDir / "assets/scenes/Start.d2s", StartScene("    A:\n      AssetHandle: 3000\n"));
+		CreateAsset(3000, "TEXTURE", "textures/a.png");
+		ASSERT_EQ(Export(), "");
+		CreateFile(m_OutputDir / "config.ini", "mine");
+		CreateFile(m_OutputDir / "data/assets/textures/a.png", "mine");
+		CreateFile(m_OutputDir / "data/registry.d2ar", "mine");
+		CreateFile(m_ProjectDir / "assets/scenes/Start.d2s", StartScene());	// the texture is not needed any more
+
+		// Returns how many changed files there were
+		auto exportWith = [&](ChangedFileAction action) -> size_t
+		{
+			ExportOptions options;
+			options.m_OutputDir = m_OutputDir;
+			ProjectExporter exporter(LoadProject(), options);
+			auto manifest = exporter.BuildManifest();
+			for (auto& file : manifest.m_ChangedFiles)
+				file.m_Action = file.m_Path.filename() == "registry.d2ar" ? ChangedFileAction::Replace : action;
+			EXPECT_TRUE(exporter.Export(manifest)) << exporter.GetError();
+			return manifest.m_ChangedFiles.size();
+		};
+
+		EXPECT_EQ(exportWith(ChangedFileAction::Keep), 3u);
+		EXPECT_EQ(Read(m_OutputDir / "config.ini"), "mine");
+		EXPECT_EQ(Read(m_OutputDir / "data/assets/textures/a.png"), "mine");
+		EXPECT_NE(Read(m_OutputDir / "data/registry.d2ar"), "mine");
+
+		// Asks again each time
+		EXPECT_EQ(exportWith(ChangedFileAction::Keep), 2u);
+		EXPECT_EQ(Read(m_OutputDir / "config.ini"), "mine");
+
+		EXPECT_EQ(exportWith(ChangedFileAction::Replace), 2u);
+		EXPECT_NE(Read(m_OutputDir / "config.ini").find("Width=800"), std::string::npos);
+		EXPECT_FALSE(std::filesystem::exists(m_OutputDir / "data/assets/textures"));
+		EXPECT_EQ(exportWith(ChangedFileAction::Ask), 0u);
+
+		// A kept file where a folder is needed
+		ExportFolder first(m_TestDir / "Folder");
+		first.Prepare({ "data" });
+		CreateFile(first.AddFile("data"));
+		first.Finish();
+		CreateFile(m_TestDir / "Folder/data", "mine");
+		ExportFolder second(m_TestDir / "Folder");
+		second.KeepFile("DATA");
+		EXPECT_THROW(second.Prepare({ "data/a.txt" }), std::exception);
+		EXPECT_EQ(Read(m_TestDir / "Folder/data"), "mine");
+		EXPECT_THROW(second.KeepFile("other"), std::exception);
+	}
+
+	TEST_F(ProjectExporterTest, UnsavedSettings)
+	{
+		auto project = LoadProject();
+		EXPECT_FALSE(project->HasUnsavedSettings());
+		project->GetExportConfig().m_GameName = "Other";
+		EXPECT_TRUE(project->HasUnsavedSettings());
+		ASSERT_TRUE(project->Save());
+		EXPECT_FALSE(project->HasUnsavedSettings());
+		project->GetExportConfig().m_GameConfig.Set("Window", "Width", "640");
+		EXPECT_TRUE(project->HasUnsavedSettings());
+	}
+
 	// The folder can change after the manifest was built
 	TEST_F(ProjectExporterTest, ExportChecksTheFolderAgain)
 	{

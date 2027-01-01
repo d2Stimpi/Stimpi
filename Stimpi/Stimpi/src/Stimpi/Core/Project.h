@@ -65,9 +65,12 @@ namespace Stimpi
 		static std::shared_ptr<Project> LoadGame(const std::filesystem::path& gameDir);
 		// Saves to the file it was loaded from
 		bool Save();
+		// Compares the settings with the project file, not the asset registry
+		bool HasUnsavedSettings() const;
 
 		const ProjectConfig& GetConfig() const { return m_Config; }
 
+		const std::filesystem::path& GetFilePath() const { return m_FilePath; }
 		// The folder of the project file, so a project can be moved
 		std::filesystem::path GetProjectDir() const { return m_FilePath.parent_path(); }
 		const ProjectPaths& GetPaths() const { return m_Paths; }
@@ -87,6 +90,8 @@ namespace Stimpi
 		void UpdateDefaultSortingLayerIndex();
 
 		PhysicsConfig& GetPhysicsConfig() { return m_Config.m_PhysicsConfig; }
+
+		ExportConfig& GetExportConfig() { return m_Config.m_ExportConfig; }
 
 		std::shared_ptr<AssetManagerBase> GetAssetManager() const { return m_AssetManager; }
 		std::shared_ptr<AssetManagerEditor> GetEditorAssetManager() const { return std::static_pointer_cast<AssetManagerEditor>(m_AssetManager); }

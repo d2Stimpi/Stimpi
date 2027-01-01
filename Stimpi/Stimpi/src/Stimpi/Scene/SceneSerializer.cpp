@@ -13,7 +13,12 @@ namespace Stimpi
 	{
 	}
 
-	void SceneSerializer::Serialize(const std::string& filePath)
+	bool SceneSerializer::Serialize(const std::string& filePath)
+	{
+		return FileSystem::WriteToFile(filePath, SerializeToString());
+	}
+
+	std::string SceneSerializer::SerializeToString()
 	{
 		YAML::Emitter out;
 
@@ -31,7 +36,7 @@ namespace Stimpi
 
 		out << YAML::EndMap;
 
-		FileSystem::WriteToFile(filePath, out.c_str());
+		return out.c_str();
 	}
 
 	bool SceneSerializer::Deseriealize(const std::string& filePath)

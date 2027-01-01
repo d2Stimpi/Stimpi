@@ -54,17 +54,69 @@ namespace Stimpi
 		if (Exists(GetListPath()))
 			ReadList();
 		else if (!std::filesystem::is_empty(m_Dir))
-			throw std::runtime_error(fmt::format("The output folder has files that are not from an export: {}", m_Dir.u8string()));
+			throw std::runtime_error(fmt::format("The output folder has files that are not from an export. Choose another one, or delete it: {}", m_Dir.u8string()));
+	}
+
+	std::vector<std::filesystem::path> ExportFolder::GetChangedFiles() const
+	{
+		std::vector<std::filesystem::path> files;
+		for (auto& file : m_Files)
+		{
+			if (file.m_IsChanged)
+				files.push_back(file.m_Path);
+		}
+		return files;
+	}
+
+	void ExportFolder::KeepFile(const std::filesystem::path& file)
+	{
+		m_KeptFiles.insert(GetPathKey(FindChangedFile(file).m_Path));
+	}
+
+	void ExportFolder::ReplaceFile(const std::filesystem::path& file)
+	{
+		FindChangedFile(file).m_IsReplaced = true;
+	}
+
+	bool ExportFolder::IsKept(const std::filesystem::path& file) const
+	{
+		return m_KeptFiles.count(GetPathKey(file)) != 0;
+	}
+
+	void ExportFolder::RemoveFilesFromList()
+	{
+		m_Files.erase(std::remove_if(m_Files.begin(), m_Files.end(), [&](const ListedFile& file) { return !IsKept(file.m_Path); }), m_Files.end());
+	}
+
+	ExportFolder::ListedFile& ExportFolder::FindChangedFile(const std::filesystem::path& file)
+	{
+		std::string key = GetPathKey(file);
+		for (auto& listedFile : m_Files)
+		{
+			if (listedFile.m_IsChanged && GetPathKey(listedFile.m_Path) == key)
+				return listedFile;
+		}
+		throw std::runtime_error(fmt::format("{} was not changed after the last export", file.u8string()));
 	}
 
 	void ExportFolder::Prepare(const std::vector<std::filesystem::path>& files)
 	{
+		for (auto& file : m_Files)
+		{
+			if (file.m_IsChanged && !IsKept(file.m_Path) && !file.m_IsReplaced)
+				throw std::runtime_error(fmt::format("{} was changed after the last export", (m_Dir / file.m_Path).u8string()));
+		}
+
 		CheckNewFiles(files);
 		DeleteFiles();
 
-		m_Files.clear();
+		// The old checksum of a file that is kept stays in the list, so it is still known that it was changed
+		RemoveFilesFromList();
 		for (auto& file : files)
-			m_Files.push_back({ file, "" });
+		{
+			if (!IsKept(file))
+				m_Files.push_back({ file, "" });
+		}
 		m_WrittenFiles.clear();
 		WriteList();
 	}
@@ -79,7 +131,7 @@ namespace Stimpi
 
 	void ExportFolder::Finish()
 	{
-		m_Files.clear();
+		RemoveFilesFromList();
 		for (auto& file : m_WrittenFiles)
 		{
 			if (IsFile(m_Dir / file))
@@ -105,7 +157,7 @@ namespace Stimpi
 			for (auto path = file; !path.empty(); path = path.parent_path())
 			{
 				auto target = m_Dir / path;
-				bool isDeleted = previousFiles.count(GetPathKey(path)) != 0 && IsFile(target);
+				bool isDeleted = previousFiles.count(GetPathKey(path)) != 0 && IsFile(target) && (path == file || !IsKept(path));
 				bool isUsable = path != file && std::filesystem::is_directory(target);
 				if (Exists(target) && !isDeleted && !isUsable)
 					throw std::runtime_error(fmt::format("The output folder has something that is not from an export, where the game needs its own file: {}", path.u8string()));
@@ -141,7 +193,7 @@ namespace Stimpi
 			CheckIsInside(file.m_Path);
 			auto path = m_Dir / file.m_Path;
 			if (!file.m_Checksum.empty() && IsFile(path) && GetChecksum(path) != file.m_Checksum)
-				throw std::runtime_error(fmt::format("{} was changed after the last export. Move or delete it to export again", path.u8string()));
+				file.m_IsChanged = true;
 		}
 	}
 
@@ -157,6 +209,9 @@ namespace Stimpi
 
 		for (auto& file : m_Files)
 		{
+			if (IsKept(file.m_Path))
+				continue;
+
 			auto path = m_Dir / file.m_Path;
 			std::error_code error;
 			if (IsFile(path) && !std::filesystem::remove(path, error))

@@ -29,12 +29,14 @@ namespace Stimpi
 	class ST_API ProjectExporter
 	{
 	public:
+		static std::string BuildConfigToString(ExportBuildConfig config);
+
 		ProjectExporter(std::shared_ptr<Project> project, const ExportOptions& options);
 
 		// Only reads files. Look at m_Errors before using it
 		ExportManifest BuildManifest() const;
 
-		// Writes the game to the output folder, and replaces the last export in it. Fails if the manifest has errors.
+		// Writes the game to the output folder, and replaces the last export in it. Fails if the manifest has errors, or a changed file without an action.
 		// Returns false on failure, GetError tells why. The next export cleans up after it
 		bool Export(const ExportManifest& manifest);
 		const std::string& GetError() const { return m_Error; }
