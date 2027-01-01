@@ -53,7 +53,16 @@ namespace Stimpi
 
 	static bool IsValidFileName(const std::string& name)
 	{
-		return !name.empty() && name.find_first_of("<>:\"/\\|?*") == std::string::npos && name.back() != '.' && name.back() != ' ' && name.front() != ' ';
+		bool hasInvalidChars = std::any_of(name.begin(), name.end(), [](unsigned char c) { return c < 32 || strchr("<>:\"/\\|?*", c); });
+		if (name.empty() || hasInvalidChars || name.back() == '.' || name.back() == ' ' || name.front() == ' ')
+			return false;
+
+		// Names of devices on Windows, also with an extension
+		std::string device = name.substr(0, name.find('.'));
+		std::transform(device.begin(), device.end(), device.begin(), [](unsigned char c) { return (char)std::toupper(c); });
+		if (device == "CON" || device == "PRN" || device == "AUX" || device == "NUL")
+			return false;
+		return !(device.size() == 4 && std::isdigit((unsigned char)device[3]) && (device.rfind("COM", 0) == 0 || device.rfind("LPT", 0) == 0));
 	}
 
 	ProjectExporter::ProjectExporter(std::shared_ptr<Project> project, const ExportOptions& options)
@@ -105,6 +114,13 @@ namespace Stimpi
 	bool ProjectExporter::CheckStartingScene(ExportManifest& manifest) const
 	{
 		const std::string& name = m_Project->GetConfig().m_StartingScene;
+		auto relativePath = ("scenes" / std::filesystem::path(name)).lexically_normal();
+		if (relativePath.has_root_path() || *relativePath.begin() == "..")
+		{
+			manifest.AddError(fmt::format("The starting scene has to be relative to the scenes folder, and in the assets folder: {}", name));
+			return false;
+		}
+
 		std::ifstream file(m_Project->GetStartingScenePath());
 		if (!file)
 		{
@@ -122,6 +138,7 @@ namespace Stimpi
 					return true;
 			}
 			manifest.AddError(fmt::format("The starting scene has no main camera: {}", name));
+			return true;
 		}
 		catch (const YAML::Exception& e)
 		{
@@ -164,7 +181,7 @@ namespace Stimpi
 		for (auto& library : s_RuntimeLibraries)
 			AddRequiredFile(manifest, ExportFileType::Binary, runtimeDir / library, library);
 
-		if (m_Options.m_BuildConfig == ExportBuildConfig::Debug)
-			manifest.AddWarning("Debug binaries only run on PCs with Visual Studio");
+		// TODO: only for Debug, once the other configurations use a release build of yaml-cpp (M6)
+		manifest.AddWarning("The game only runs on PCs with Visual Studio, it uses debug DLLs");
 	}
 }

@@ -34,7 +34,7 @@ namespace Stimpi
 
 	private:
 		void AddAssets(ExportManifest& manifest) const;
-		// Returns false and adds an error if the game can't start with it
+		// Adds an error if the game can't start with it. Returns false if it can't be read
 		bool CheckStartingScene(ExportManifest& manifest) const;
 		void AddEngineResources(ExportManifest& manifest) const;
 		void AddMono(ExportManifest& manifest) const;

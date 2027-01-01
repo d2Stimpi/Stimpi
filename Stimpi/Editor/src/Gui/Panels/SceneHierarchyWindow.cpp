@@ -799,8 +799,10 @@ namespace Stimpi
 			}
 			ImGui::SameLine(0.0f, 5.0f);
 			std::string defaultAnimLabel = "None";
-			if (component.m_DefaultAnimation)
-				defaultAnimLabel = component.GetDefaultAnimation()->GetName();
+			if (auto defaultAnimation = component.m_DefaultAnimation ? component.GetDefaultAnimation() : nullptr)
+				defaultAnimLabel = defaultAnimation->GetName();
+			else if (component.m_DefaultAnimation)
+				defaultAnimLabel = "Missing";
 			ImGui::Text(defaultAnimLabel.c_str());
 
 			UIPayload::BeginTarget(PAYLOAD_ANIMATION, [&component](void* data, uint32_t size) {
@@ -952,7 +954,7 @@ namespace Stimpi
 			{
 				static bool showShaderPopup = false;
 				static char shaderName[64] = "";
-				if (component.m_Material != nullptr)
+				if (component.m_Material != nullptr && component.m_Material->IsValid())
 				{
 					std::string name = component.m_Material->GetShader()->GetName();
 					strcpy(shaderName, name.c_str());
@@ -989,7 +991,7 @@ namespace Stimpi
 					});
 
 				// Shader uniforms / properties will go here
-				if (component.m_Material != nullptr)
+				if (component.m_Material != nullptr && component.m_Material->IsValid())
 				{
 					auto& uniforms = component.m_Material->GetShader()->GetInfo().m_Uniforms;
 					auto& values = component.m_Material->GetUniformValues();
@@ -1026,7 +1028,7 @@ namespace Stimpi
 				std::shared_ptr<NGraph> graph = nullptr;
 				showPoput = false;
 
-				if (component.m_Material)
+				if (component.m_Material && component.m_Material->IsValid())
 				{
 					auto shader = component.m_Material->GetShader();
 					std::string graphName = shader->GetName();

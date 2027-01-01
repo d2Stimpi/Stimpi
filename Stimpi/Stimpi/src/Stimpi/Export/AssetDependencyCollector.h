@@ -50,7 +50,7 @@ namespace Stimpi
 		void CollectAsset(const PendingAsset& asset, ExportManifest& manifest);
 		void ScanScript(const std::filesystem::path& assemblyPath, ExportManifest& manifest);
 		void ScanYamlFile(const std::filesystem::path& filePath, const std::string& name, ExportManifest& manifest);
-		void ScanYaml(const YAML::Node& node, const std::string& key, const std::string& name, ExportManifest& manifest);
+		void ScanYaml(const YAML::Node& node, const std::string& key, const std::string& name, int depth, ExportManifest& manifest);
 		void ScanValue(const std::string& value, const std::string& key, const std::string& name, ExportManifest& manifest);
 
 		// Relative to the assets folder if it is inside of it, without "..", otherwise absolute

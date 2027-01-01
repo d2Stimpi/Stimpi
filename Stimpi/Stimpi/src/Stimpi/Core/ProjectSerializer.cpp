@@ -9,6 +9,35 @@
 namespace Stimpi
 {
 
+	// A mistake in here doesn't keep the project from opening, it can still be edited
+	static void DeserializeExportConfig(const YAML::Node& node, ExportConfig& exportConfig)
+	{
+		try
+		{
+			if (node["GameName"])
+				exportConfig.m_GameName = node["GameName"].as<std::string>();
+
+			YAML::Node alwaysInclude = node["AlwaysInclude"];
+			if (alwaysInclude && !alwaysInclude.IsSequence())
+				ST_CORE_ERROR("Export settings: AlwaysInclude has to be a list");
+			for (auto asset : alwaysInclude)
+				exportConfig.m_AlwaysInclude.emplace_back(std::filesystem::u8path(asset.as<std::string>()));
+
+			for (auto section : node["GameConfig"])
+			{
+				for (auto value : section.second)
+				{
+					std::string text = value.second.IsNull() ? "" : value.second.as<std::string>();
+					exportConfig.m_GameConfig.Set(section.first.as<std::string>(), value.first.as<std::string>(), text);
+				}
+			}
+		}
+		catch (const std::exception& e)
+		{
+			ST_CORE_ERROR("The export settings of the project can't be read completely: {}", e.what());
+		}
+	}
+
 	bool ProjectSerializer::Serialize(const std::filesystem::path& projectFilePath, const ProjectConfig& projectConfig)
 	{
 		YAML::Emitter out;
@@ -70,7 +99,7 @@ namespace Stimpi
 					out << YAML::Key << "AlwaysInclude" << YAML::Value;
 					out << YAML::BeginSeq;
 					for (auto& asset : exportConfig.m_AlwaysInclude)
-						out << asset.string();
+						out << asset.GetPath().generic_u8string();
 					out << YAML::EndSeq;
 
 					out << YAML::Key << "GameConfig" << YAML::Value;
@@ -170,21 +199,8 @@ namespace Stimpi
 			}
 
 			// Export config
-			if (YAML::Node exportNode = node["Export"])
-			{
-				ExportConfig& exportConfig = projectConfig.m_ExportConfig;
-				if (exportNode["GameName"])
-					exportConfig.m_GameName = exportNode["GameName"].as<std::string>();
-
-				for (auto asset : exportNode["AlwaysInclude"])
-					exportConfig.m_AlwaysInclude.emplace_back(asset.as<std::string>());
-
-				for (auto section : exportNode["GameConfig"])
-				{
-					for (auto value : section.second)
-						exportConfig.m_GameConfig.Set(section.first.as<std::string>(), value.first.as<std::string>(), value.second.as<std::string>());
-				}
-			}
+			if (node["Export"])
+				DeserializeExportConfig(node["Export"], projectConfig.m_ExportConfig);
 		}
 		catch (const YAML::Exception& e)
 		{

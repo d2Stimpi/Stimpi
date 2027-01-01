@@ -9,6 +9,8 @@
 
 namespace Stimpi
 {
+	static constexpr int s_MaxYamlDepth = 64;
+
 	static bool EndsWith(const std::string& text, const std::string& end)
 	{
 		return text.size() >= end.size() && text.compare(text.size() - end.size(), end.size(), end) == 0;
@@ -17,6 +19,13 @@ namespace Stimpi
 	static bool IsOutside(const std::filesystem::path& path)
 	{
 		return path.empty() || path.has_root_path() || *path.begin() == "..";
+	}
+
+	// The engine looks for a path in the assets folder. In a game this folder is somewhere else, and always has the same name
+	static bool IsFoundInGame(const std::filesystem::path& path)
+	{
+		auto assetsDir = ProjectPaths::ForGame({}).m_AssetsDir;
+		return !IsOutside((assetsDir / path).lexically_normal().lexically_relative(assetsDir));
 	}
 
 	AssetDependencyCollector::AssetDependencyCollector(const Project& project)
@@ -148,8 +157,17 @@ namespace Stimpi
 					Add(it->second, name);
 
 				// A file name alone is not a path: Play("walk.anim") uses an animation that was added before
-				bool found = AddByPath(path, name) || begin != end;
-				if (!found && path.has_parent_path() && AssetUtils::GetAssetType(path) != AssetType::NONE)
+				if (AddByPath(path, name))
+				{
+					if (!IsFoundInGame(path))
+						manifest.AddWarning(fmt::format("{} uses a path that the game won't find: {}", name, path.generic_u8string()));
+					continue;
+				}
+
+				AssetType type = AssetUtils::GetAssetType(path);
+				bool isReference = type == AssetType::SHADER || (type != AssetType::NONE && path.has_parent_path());
+				bool isUrl = text.find(u"://") != std::u16string::npos;
+				if (begin == end && isReference && !isUrl)
 					manifest.AddWarning(fmt::format("{} uses {}, which is not a registered asset", name, path.generic_u8string()));
 			}
 			catch (const std::exception&)
@@ -169,7 +187,7 @@ namespace Stimpi
 				manifest.AddWarning(fmt::format("{} can't be read", name));
 				return;
 			}
-			ScanYaml(YAML::Load(file), "", name, manifest);
+			ScanYaml(YAML::Load(file), "", name, 0, manifest);
 		}
 		catch (const YAML::Exception& e)
 		{
@@ -177,17 +195,24 @@ namespace Stimpi
 		}
 	}
 
-	void AssetDependencyCollector::ScanYaml(const YAML::Node& node, const std::string& key, const std::string& name, ExportManifest& manifest)
+	void AssetDependencyCollector::ScanYaml(const YAML::Node& node, const std::string& key, const std::string& name, int depth, ExportManifest& manifest)
 	{
+		// An alias can contain itself
+		if (depth > s_MaxYamlDepth)
+		{
+			manifest.AddWarning(fmt::format("{} has too many levels, it was not searched completely", name));
+			return;
+		}
+
 		if (node.IsMap())
 		{
 			for (auto it = node.begin(); it != node.end(); it++)
-				ScanYaml(it->second, it->first.IsScalar() ? it->first.Scalar() : "", name, manifest);
+				ScanYaml(it->second, it->first.IsScalar() ? it->first.Scalar() : "", name, depth + 1, manifest);
 		}
 		else if (node.IsSequence())
 		{
 			for (auto it = node.begin(); it != node.end(); it++)
-				ScanYaml(*it, key, name, manifest);
+				ScanYaml(*it, key, name, depth + 1, manifest);
 		}
 		else if (node.IsScalar() && !node.Scalar().empty())
 		{
@@ -211,7 +236,13 @@ namespace Stimpi
 
 		try
 		{
-			if (!AddByPath(value, name) && AssetUtils::GetAssetType(value) != AssetType::NONE)
+			if (AddByPath(value, name))
+			{
+				if (!IsFoundInGame(value))
+					manifest.AddWarning(fmt::format("{} uses a path that the game won't find, {}: {}", name, key, value));
+			}
+			// The entity of a prefab is named after its file
+			else if (key != "Tag" && AssetUtils::GetAssetType(value) != AssetType::NONE)
 				manifest.AddWarning(fmt::format("{} uses an asset that is not registered, {}: {}", name, key, value));
 		}
 		catch (const std::exception&)
@@ -224,6 +255,12 @@ namespace Stimpi
 	{
 		auto absolutePath = (m_AssetsDir / path).lexically_normal();
 		auto relativePath = absolutePath.lexically_relative(m_AssetsDir);
+		if (IsOutside(relativePath) && path.is_absolute())
+		{
+			// Ex: another case. This one reads from the disk
+			std::error_code error;
+			relativePath = std::filesystem::relative(path, m_AssetsDir, error);
+		}
 		return IsOutside(relativePath) ? absolutePath : relativePath;
 	}
 

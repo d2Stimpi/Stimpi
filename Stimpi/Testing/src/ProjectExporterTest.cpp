@@ -97,9 +97,9 @@ namespace StimpiTest
 			return "MZ BSJB " + header + streams + heap;
 		}
 
-		ExportManifest BuildManifest(ExportOptions options = {}, const std::string& exportConfig = "")
+		ExportManifest BuildManifest(ExportOptions options = {}, const std::string& exportConfig = "", const std::string& startingScene = "  StartingScene: Start.d2s\n")
 		{
-			CreateFile(m_ProjectDir / "Game.d2sproj", "Project:\n  Name: Game\n  StartingScene: Start.d2s\n  AssetsSubDir: assets\n" + exportConfig);
+			CreateFile(m_ProjectDir / "Game.d2sproj", "Project:\n  Name: Game\n  AssetsSubDir: assets\n" + startingScene + exportConfig);
 			CreateFile(m_ProjectDir / "resources/Game_Registry.d2ar", "AssetRegistry:\n" + m_Registry);
 			auto project = Project::Load(m_ProjectDir / "Game.d2sproj");
 			if (!project)
@@ -107,7 +107,14 @@ namespace StimpiTest
 				ADD_FAILURE() << "The project can't be loaded";
 				return {};
 			}
-			return ProjectExporter(project, options).BuildManifest();
+			auto manifest = ProjectExporter(project, options).BuildManifest();
+
+			// Every export has this one for now
+			auto debugWarning = std::find_if(manifest.m_Warnings.begin(), manifest.m_Warnings.end(), [](const std::string& text) { return text.find("Visual Studio") != std::string::npos; });
+			EXPECT_NE(debugWarning, manifest.m_Warnings.end());
+			if (debugWarning != manifest.m_Warnings.end())
+				manifest.m_Warnings.erase(debugWarning);
+			return manifest;
 		}
 
 		static const ExportFile* Find(const ExportManifest& manifest, const std::string& destination)
@@ -198,8 +205,10 @@ namespace StimpiTest
 
 		auto manifest = BuildManifest();
 
-		EXPECT_TRUE(manifest.m_Warnings.empty()) << manifest.m_Warnings.front();
 		EXPECT_EQ(manifest.m_Registry.size(), 4u);
+		// The absolute path only works on this PC
+		ASSERT_EQ(manifest.m_Warnings.size(), 1u);
+		EXPECT_TRUE(Contains(manifest.m_Warnings, "c.png"));
 	}
 
 	TEST_F(ProjectExporterTest, WarnsAboutMissingAssets)
@@ -231,7 +240,7 @@ namespace StimpiTest
 		CreateAsset(3000, "TEXTURE", "textures/walk.png");
 		CreateAsset(5000, "SHADER", "shaders/glow.shader");
 		CreateFile(m_ProjectDir / "assets/scripts/Game-Script.dll", CreateAssembly({
-			std::u16string(200, u'x'), u"animations\\walk.anim", u"glow.shader", u"unused.anim", u"animations/none.anim", u"\xD800 <>", u"unused" }));
+			std::u16string(200, u'x'), u"animations\\walk.anim", u"glow.shader", u"unused.anim", u"animations/none.anim", u"\xD800 <>", u"unused", u"none.shader", u"https://example.com/logo.png" }));
 		CreateFile(m_ProjectDir / "assets/scripts/Broken.dll", "MZ BSJB");
 
 		auto manifest = BuildManifest();
@@ -241,7 +250,8 @@ namespace StimpiTest
 		ASSERT_TRUE(Find(manifest, "data/assets/shaders/glow.shader"));
 		EXPECT_EQ(Find(manifest, "data/assets/shaders/glow.shader")->m_ReferencedBy, "Game-Script.dll");
 		EXPECT_TRUE(Find(manifest, "data/assets/scripts/Game-Script.dll"));
-		EXPECT_EQ(manifest.m_Warnings.size(), 2u);
+		EXPECT_EQ(manifest.m_Warnings.size(), 3u);
+		EXPECT_TRUE(Contains(manifest.m_Warnings, "none.shader"));
 		EXPECT_TRUE(Contains(manifest.m_Warnings, "animations/none.anim"));
 		EXPECT_TRUE(Contains(manifest.m_Warnings, "Broken.dll"));
 	}
@@ -251,7 +261,9 @@ namespace StimpiTest
 		auto scene = m_ProjectDir / "assets/scenes/Start.d2s";
 
 		CreateFile(scene, "Scene:\n  Entity:\n    CameraComponent:\n      IsMain: false\n");
-		EXPECT_TRUE(Contains(BuildManifest().m_Errors, "no main camera"));
+		auto manifest = BuildManifest();
+		EXPECT_TRUE(Contains(manifest.m_Errors, "no main camera"));
+		EXPECT_EQ(manifest.m_Registry.size(), 1u);	// the rest is still shown
 
 		CreateFile(scene, "Scene: [");
 		EXPECT_TRUE(Contains(BuildManifest().m_Errors, "can't be read"));
@@ -262,6 +274,54 @@ namespace StimpiTest
 		CreateFile(scene, StartScene());
 		m_Registry = "  Asset:\n    Handle: 1\n    Metadata:\n      AssetType: SCENE\n      FilePath: scenes/other.d2s\n";
 		EXPECT_TRUE(Contains(BuildManifest().m_Errors, "not a registered asset"));
+	}
+
+	TEST_F(ProjectExporterTest, StartingSceneOutsideOfAssets)
+	{
+		CreateFile(m_ProjectDir / "assets/scenes/Start.d2s", StartScene());
+		CreateFile(m_ProjectDir / "shared/Start.d2s", StartScene());
+		Register(1001, "SCENE", "..\\shared\\Start.d2s");
+
+		for (auto& name : { std::string("../../shared/Start.d2s"), (m_ProjectDir / "assets/scenes/Start.d2s").generic_string() })
+			EXPECT_TRUE(Contains(BuildManifest({}, "  StartingScene: \"" + name + "\"\n", "").m_Errors, "starting scene has to be")) << name;
+	}
+
+	TEST_F(ProjectExporterTest, PrefabTagIsNotAReference)
+	{
+		CreateFile(m_ProjectDir / "assets/scenes/Start.d2s", StartScene("    TagComponent:\n      Tag: Player.fab\n    PrefabComponent:\n      AssetHandle: 2000\n"));
+		CreateAsset(2000, "PREFAB", "scenes/Player.fab", "Prefab:\n  TagComponent:\n    Tag: Player.fab\n");
+
+		auto manifest = BuildManifest();
+		EXPECT_TRUE(manifest.m_Warnings.empty()) << manifest.m_Warnings.front();
+		EXPECT_EQ(manifest.m_Registry.size(), 2u);
+	}
+
+	TEST_F(ProjectExporterTest, AliasToItself)
+	{
+		CreateFile(m_ProjectDir / "assets/scenes/Start.d2s", StartScene("    Other: &a\n      Self: *a\n"));
+		EXPECT_TRUE(Contains(BuildManifest().m_Warnings, "too many levels"));
+	}
+
+	TEST_F(ProjectExporterTest, InvalidGameNames)
+	{
+		for (auto name : { "", "NUL", "com1.game", "a\\tb", "end." })
+			EXPECT_TRUE(Contains(BuildManifest({}, std::string("  Export:\n    GameName: \"") + name + "\"\n").m_Errors, "name of the game")) << name;
+	}
+
+	TEST_F(ProjectExporterTest, WrongExportSettingsKeepTheProject)
+	{
+		for (auto settings : { "5", "\n    AlwaysInclude: a.png", "\n    GameConfig:\n      Window:\n        Width: [1, 2]" })
+			EXPECT_TRUE(BuildManifest({}, std::string("  Export: ") + settings + "\n").m_Errors.empty()) << settings;
+
+		BuildManifest({}, "  Export:\n    GameConfig:\n      Game:\n        Name:\n");
+		EXPECT_EQ(Project::Load(m_ProjectDir / "Game.d2sproj")->GetConfig().m_ExportConfig.m_GameConfig.GetString("Game", "Name", "default"), "");
+	}
+
+	TEST(ScriptStringsTest, CompiledAssembly)
+	{
+		auto strings = ReadScriptStrings(EnginePaths::Get().m_CoreScript);
+		ASSERT_TRUE(strings);
+		EXPECT_TRUE(std::any_of(strings->begin(), strings->end(), [](const std::u16string& text) { return text.find(u"AnimatedSpriteComponent (AddAnimation)") != std::u16string::npos; }));
 	}
 
 	TEST_F(ProjectExporterTest, EngineFileErrors)
@@ -276,7 +336,6 @@ namespace StimpiTest
 		EXPECT_EQ(manifest.m_Errors.size(), 3u);
 		for (auto text : { "System.dll", "SDL2.dll", "a/b" })
 			EXPECT_TRUE(Contains(manifest.m_Errors, text)) << text;
-		EXPECT_TRUE(Contains(manifest.m_Warnings, "Debug binaries"));
 	}
 
 	TEST_F(ProjectExporterTest, SavesExportConfig)
@@ -294,7 +353,7 @@ namespace StimpiTest
 		EXPECT_EQ(saved.m_GameConfig.GetInt("Window", "Width", 0), 800);
 	}
 
-	// The real project, with its script DLLs
+	// The real project. Its scene references everything that the scripts use, so this doesn't test searching them
 	TEST(SandboxExportTest, DemoScene)
 	{
 		ExportOptions options;
@@ -309,5 +368,8 @@ namespace StimpiTest
 			"data/assets/animations/fireball01.anim", "data/assets/shaders/shader2.shader" })
 			EXPECT_EQ(assets.count(name), 1u) << name;
 		EXPECT_EQ(assets.count("data/assets/scenes/Jump.d2s"), 0u);
+		// The Runtime may not be built, the other files have to exist
+		for (auto& error : manifest.m_Errors)
+			EXPECT_NE(error.find("Runtime"), std::string::npos) << error;
 	}
 }

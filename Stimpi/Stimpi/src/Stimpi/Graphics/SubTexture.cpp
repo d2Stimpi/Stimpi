@@ -21,6 +21,8 @@ namespace Stimpi
 		if (m_TextureAssetHandle)
 		{
 			auto texture = AssetManager::GetAsset<Texture>(m_TextureAssetHandle);
+			if (!texture)
+				return;
 			float textureWidth = texture->GetWidth();
 			float textureHeight = texture->GetHeight();
 
@@ -45,6 +47,8 @@ namespace Stimpi
 		if (m_TextureAssetHandle)
 		{
 			auto texture = AssetManager::GetAsset<Texture>(m_TextureAssetHandle);
+			if (!texture)
+				return;
 			float textureWidth = texture->GetWidth();
 			float textureHeight = texture->GetHeight();
 
@@ -58,6 +62,8 @@ namespace Stimpi
 		if (m_TextureAssetHandle)
 		{
 			auto texture = AssetManager::GetAsset<Texture>(m_TextureAssetHandle);
+			if (!texture)
+				return;
 			float textureWidth = texture->GetWidth();
 			float textureHeight = texture->GetHeight();
 

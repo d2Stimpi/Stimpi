@@ -343,6 +343,7 @@ IF EXIST $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll\ (xcopy /Q /E /Y /I 
     <ClCompile Include="..\vendor\googletest\googletest\src\gtest-all.cc" />
     <ClCompile Include="src\CmdStackTest.cpp" />
     <ClCompile Include="src\ConfigFileTest.cpp" />
+    <ClCompile Include="src\MissingAssetTest.cpp" />
     <ClCompile Include="src\ProjectExporterTest.cpp" />
     <ClCompile Include="src\ProjectTest.cpp" />
     <ClCompile Include="src\SceneLoadTest.cpp" />

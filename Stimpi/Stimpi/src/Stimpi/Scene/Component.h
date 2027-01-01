@@ -603,7 +603,7 @@ namespace Stimpi
 		std::string GetActiveAnimationName()
 		{
 			auto anim = m_AnimSprite->GetAnimation();
-			return anim->GetName();
+			return anim ? anim->GetName() : "";
 		}
 
 		void SetDefailtAnimation(const AssetHandle& handle)
@@ -621,6 +621,11 @@ namespace Stimpi
 			if (handle)
 			{
 				std::shared_ptr<Animation> animation = AssetManager::GetAsset<Animation>(handle);
+				if (!animation)
+				{
+					ST_CORE_ERROR("[AnimatedSpriteComponent] Animation not found, handle: {}", handle);
+					return;
+				}
 				m_Animations[animation->GetName()] = handle;
 			}
 		}
