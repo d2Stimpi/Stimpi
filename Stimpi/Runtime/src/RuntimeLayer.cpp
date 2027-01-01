@@ -1,8 +1,11 @@
 #include "stpch.h"
 #include "RuntimeLayer.h"
 
+#include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/Graphics/Renderer2D.h"
 #include "Stimpi/Scene/SceneManager.h"
+
+#include <stdexcept>
 
 namespace Stimpi
 {
@@ -21,7 +24,8 @@ namespace Stimpi
 		Renderer2D::Instance()->EnableLocalRendering(true);
 
 		SceneManager::Instance()->RegisterOnSceneChangeListener([this]() { PlayActiveScene(); });
-		SceneManager::Instance()->LoadStartingScene();
+		if (!SceneManager::Instance()->LoadStartingScene())
+			throw std::runtime_error(fmt::format("Failed to load the starting scene: {}", ProjectManager::GetActiveProject()->GetStartingScenePath().u8string()));
 	}
 
 	void RuntimeLayer::OnDetach()

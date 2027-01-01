@@ -17,6 +17,6 @@ namespace Stimpi
 		void CreateContext(Window* window);
 		SDL_GLContext& GetContext() { return s_GLcontext; }
 	private:
-		SDL_GLContext s_GLcontext;
+		SDL_GLContext s_GLcontext = nullptr;
 	};
 }

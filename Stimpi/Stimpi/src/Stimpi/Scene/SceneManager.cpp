@@ -103,9 +103,9 @@ namespace Stimpi
 		return true;
 	}
 
-	void SceneManager::LoadStartingScene()
+	bool SceneManager::LoadStartingScene()
 	{
-		LoadScene(ProjectManager::GetActiveProject()->GetStartingScenePath().string());
+		return LoadScene(ProjectManager::GetActiveProject()->GetStartingScenePath().string());
 	}
 
 	void SceneManager::NotifyOnSceneChange()

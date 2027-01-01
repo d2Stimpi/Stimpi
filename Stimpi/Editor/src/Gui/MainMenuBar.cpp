@@ -159,9 +159,11 @@ namespace Stimpi
 					ImGui::EndMenu();
 				}
 
+				// While the scene is played it isn't the one that was edited, and its file would be overwritten with it
+				bool isStopped = SceneManager::Instance()->GetActiveScene()->GetRuntimeState() == RuntimeState::STOPPED;
 				if (ImGui::BeginMenu("Save##File"))
 				{
-					if (ImGui::MenuItem("Scene...##FileSave", "Ctrl+Shift+S"))
+					if (ImGui::MenuItem("Scene...##FileSave", "Ctrl+Shift+S", false, isStopped))
 					{
 						std::string filePath = FileDialogs::SaveFile("d2S Scene (*.d2s)\0*.d2s\0");
 						if (!filePath.empty())
@@ -183,8 +185,6 @@ namespace Stimpi
 					ImGui::EndMenu();
 				}
 
-				// While the scene is played it isn't the one that was edited, and its file would be overwritten with it
-				bool isStopped = SceneManager::Instance()->GetActiveScene()->GetRuntimeState() == RuntimeState::STOPPED;
 				if (ImGui::MenuItem("Quick Save", nullptr, false, isStopped))
 				{
 					FilePath savePath = SceneManager::Instance()->GetActiveScenePath();

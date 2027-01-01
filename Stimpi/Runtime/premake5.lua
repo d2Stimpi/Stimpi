@@ -73,7 +73,8 @@ project "Runtime"
 	filter { "system:windows", "configurations:Debug" }
 		buildoptions "/MDd"
 
-	-- A player doesn't see the log. In Debug the console stays, the others can write it to a file: Runtime.exe > log.txt
+	-- A player doesn't see the log. In Debug the console stays, the others can write it to a file.
+	-- cmd: Runtime.exe > log.txt, PowerShell: .\Runtime.exe | Out-File log.txt
 	filter { "system:windows", "configurations:Release or Dist" }
 		kind "WindowedApp"
 

@@ -37,7 +37,7 @@ namespace Stimpi
 		// Releases the active scene, for when the application is closed. Listeners are not called
 		void CloseScene() { m_ActiveScene.reset(); }
 
-		void LoadStartingScene(); // TODO: also populate SceneRegistry based on AssetRegistry
+		bool LoadStartingScene(); // TODO: also populate SceneRegistry based on AssetRegistry
 
 		void RegisterOnSceneChangeListener(OnSceneChangedListener listener) { m_OnSceneChangeListeners.emplace_back(listener); }
 		void RegisterOnScenePreCreateListener(OnScenePreloadListener listener) { m_OnScenePreloadListeners.emplace_back(listener); }

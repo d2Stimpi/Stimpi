@@ -52,9 +52,7 @@ namespace Stimpi
 	{
 		// Init SDL
 		if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER | SDL_INIT_GAMECONTROLLER) != 0)
-		{
-			ST_CORE_ASSERT_MSG(true, "Failed to init SDL Error: {0}", SDL_GetError());
-		}
+			throw std::runtime_error(fmt::format("Failed to initialize SDL: {}", SDL_GetError()));
 
 		const char* glslVersion = "#version 330";
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, 0);
@@ -87,6 +85,8 @@ namespace Stimpi
 			windowFlags = (SDL_WindowFlags)(windowFlags | SDL_WINDOW_FULLSCREEN_DESKTOP);
 
 		m_Window = SDL_CreateWindow(s_WindowConfiguration.m_Title.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, m_Width, m_Height, windowFlags);
+		if (!m_Window)
+			throw std::runtime_error(fmt::format("Failed to create the window: {}", SDL_GetError()));
 
 		// Can be different from the requested size, ex: in fullscreen
 		int width, height;

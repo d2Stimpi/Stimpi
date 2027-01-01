@@ -34,6 +34,14 @@ namespace Stimpi
 	ScriptRuntime::ScriptRuntime()
 	{
 		ST_CORE_ASSERT_MSG(s_Runtime != nullptr, "There can only be one ScriptRuntime");
+
+#ifndef ST_PLATFORM_WEB
+		// Mono would end the process without a message
+		auto mscorlib = EnginePaths::Get().m_MonoDir / "mscorlib.dll";
+		std::error_code error;
+		if (!std::filesystem::exists(mscorlib, error))
+			throw std::runtime_error(fmt::format("File not found: {}", mscorlib.u8string()));
+#endif
 		s_Runtime = this;
 
 		m_CorePath = NormalizePath(EnginePaths::Get().m_CoreScript);

@@ -733,11 +733,14 @@ namespace StimpiTest
 	// The games are kept in the temporary folder, to start them by hand
 	TEST(SandboxExportTest, Export)
 	{
+		bool isExported = false;
 		for (auto config : { ExportBuildConfig::Debug, ExportBuildConfig::Release, ExportBuildConfig::Dist })
 		{
 			std::string name = ProjectExporter::BuildConfigToString(config);
-			if (!std::filesystem::exists(EnginePaths::Get().GetRuntimeDir(name) / "Runtime.exe"))
-				continue;	// Not built
+			// Not built, or an old build of a configuration that isn't used
+			auto runtimeDir = EnginePaths::Get().GetRuntimeDir(name);
+			if (!std::filesystem::exists(runtimeDir / "Runtime.exe") || !std::filesystem::exists(runtimeDir / "yaml-cpp.dll"))
+				continue;
 
 			ExportOptions options;
 			options.m_BuildConfig = config;
@@ -746,6 +749,9 @@ namespace StimpiTest
 			ProjectExporter exporter(ProjectManager::GetActiveProject(), options);
 			ASSERT_TRUE(exporter.Export(exporter.BuildManifest())) << name << ": " << exporter.GetError();
 			EXPECT_TRUE(Project::LoadGame(options.m_OutputDir)) << name;
+			isExported = true;
 		}
+		if (!isExported)
+			GTEST_SKIP() << "Runtime is not built";
 	}
 }
