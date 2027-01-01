@@ -5,7 +5,7 @@
 | Branch | `ProjectManager`, local |
 | Design | [ProjectExporter.md](../Ideas/ProjectExporter.md), sections 7 and 9 |
 | Reviewed | 1 January 2027, by a separate Claude agent that didn't write the code. It read the code, and didn't build or run it |
-| Result | 18 findings, none of them high: 13 fixed, 3 partly fixed, 2 open |
+| Result | 18 findings, none of them high: 15 fixed (2 of them in M5), 3 partly fixed |
 
 Previous review: [ProjectManager_M3.md](ProjectManager_M3.md)
 
@@ -40,8 +40,8 @@ Previous review: [ProjectManager_M3.md](ProjectManager_M3.md)
 | 13 | Low | Unsaved project settings are exported, unsaved scenes are not | New | **Partly fixed**, documented. The window of M5 has to warn |
 | 14 | Low | An empty manifest deletes the last export | New | Fixed |
 | 15 | Low | Settings with line breaks or outer spaces damage `config.ini` | New | Fixed |
-| 16 | Low | Some error texts are unclear, or have wrong umlauts | New | **Open**, for M5 |
-| 17 | Low | `CreateGameFolder.bat` and the exporter can't use the same folder | New | **Open**, until M5 replaces the script |
+| 16 | Low | Some error texts are unclear, or have wrong umlauts | New | Fixed in M5 (`d780a5a`) |
+| 17 | Low | `CreateGameFolder.bat` and the exporter can't use the same folder | New | Fixed in M5 (`d1420ec`), the script only creates the data of the web build |
 | 18 | Low | Gaps in the tests | New | **Partly fixed** |
 
 All fixes are in `21b980d`.
