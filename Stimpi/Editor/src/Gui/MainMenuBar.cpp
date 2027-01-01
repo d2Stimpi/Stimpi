@@ -175,6 +175,26 @@ namespace Stimpi
 			}
 #pragma endregion EDIT
 
+#pragma region PROJECT
+			if (ImGui::BeginMenu("Project"))
+			{
+				if (ImGui::MenuItem("Export##ProjectExport"))
+				{
+
+				}
+
+				ImGui::Separator();
+				// TODO: Make it a menu and move project specific configuration items here
+				if (ImGui::MenuItem("Configure##ProjectConfigure"))
+				{
+
+				}
+
+				ImGui::EndMenu();
+			}
+
+#pragma endregion PROJECT
+
 #pragma region WINDOW
 			if (ImGui::BeginMenu("Window"))
 			{
