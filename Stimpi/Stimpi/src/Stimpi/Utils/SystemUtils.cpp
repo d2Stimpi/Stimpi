@@ -42,6 +42,10 @@ namespace Stimpi
 
 	bool FileSystem::WriteToFile(const FilePath& filePath, const std::string& content)
 	{
+		// Ex: a new project doesn't have all folders yet. If it fails, so does writing the file
+		std::error_code error;
+		std::filesystem::create_directories(filePath.GetPath().parent_path(), error);
+
 		std::ofstream stream(filePath.GetPath());
 		stream << content << std::endl;
 		stream.close();

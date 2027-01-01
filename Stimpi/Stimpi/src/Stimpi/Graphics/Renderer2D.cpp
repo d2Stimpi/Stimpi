@@ -415,6 +415,13 @@ namespace Stimpi
 
 	void Renderer2D::RenderFrameBuffer()
 	{
+		// Nothing was rendered, ex: the scene has no camera
+		if (!m_ActiveCamera)
+		{
+			m_RenderAPI->Clear(0.0f, 0.0f, 0.0f, 1.0f);
+			return;
+		}
+
 		auto width = m_FrameBuffer->GetWidth();
 		auto height = m_FrameBuffer->GetHeight();
 		auto camView = m_ActiveCamera->GetViewQuad();
@@ -517,6 +524,9 @@ namespace Stimpi
 
 		m_DrawCallCnt = 0;
 		m_RenderedCmdCnt = 0;
+
+		// Its owner can be destroyed before the next frame
+		m_ActiveCamera = nullptr;
 	}
 
 	void Renderer2D::EndFrame(FrameBuffer* frameBuffer)

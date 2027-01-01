@@ -194,7 +194,7 @@ namespace Stimpi
 		
 		// Debug render pass
 
-		if (Physics::ShowColliderOutlineEnabled())
+		if (m_RenderCamera && Physics::ShowColliderOutlineEnabled())
 		{
 			RenderDebugData();
 		}
@@ -569,6 +569,9 @@ namespace Stimpi
 		ST_PROFILE_FUNCTION();
 
 
+		// First, scripts can use the camera in OnCreate
+		UpdateMainCamera();
+
 		if (m_EnableScripting)
 			InitializeScripts();
 
@@ -629,6 +632,19 @@ namespace Stimpi
 		m_RuntimeState = RuntimeState::STOPPED;
 
 		Physics::ClearActiveCollisions();
+	}
+
+	void Scene::OnCameraRemoved(Camera* camera)
+	{
+		if (m_RenderCamera != camera)
+			return;
+
+		m_RenderCamera = m_SceneCamera;
+		m_Registry.view<CameraComponent>().each([=](auto entity, auto& ncs)
+			{
+				if (ncs.m_IsMain && ncs.m_Camera.get() != camera)
+					m_RenderCamera = ncs.m_Camera.get();
+			});
 	}
 
 	void Scene::UpdateMainCamera()

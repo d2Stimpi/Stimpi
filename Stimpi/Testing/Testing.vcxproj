@@ -344,6 +344,7 @@ IF EXIST $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll\ (xcopy /Q /E /Y /I 
     <ClCompile Include="src\CmdStackTest.cpp" />
     <ClCompile Include="src\ConfigFileTest.cpp" />
     <ClCompile Include="src\ProjectTest.cpp" />
+    <ClCompile Include="src\SceneLoadTest.cpp" />
     <ClCompile Include="src\SceneTest\SceneTestUtils.cpp" />
     <ClCompile Include="src\SceneTest\SpacialHashGridTest.cpp" />
     <ClCompile Include="src\Scripting\CSharpTests.cpp" />

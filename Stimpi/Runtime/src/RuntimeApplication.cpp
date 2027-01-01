@@ -19,7 +19,7 @@ namespace Stimpi
 		// For debugging, because the exe is not in the game's folder then
 		std::string gameDir = CommandLine::GetValue("game-dir");
 		if (!gameDir.empty())
-			return std::filesystem::absolute(gameDir).lexically_normal();
+			return std::filesystem::absolute(std::filesystem::u8path(gameDir)).lexically_normal();	// SDL passes the arguments as UTF-8
 #endif
 
 		char* basePath = SDL_GetBasePath();

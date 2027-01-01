@@ -41,38 +41,43 @@
 namespace Stimpi
 {
 	static bool s_ShowDemo = false;
-	static bool s_ShowRestartPopup = false;
+	// Shown in a popup until the user closes it
+	static std::string s_Message;
+
+	static void MessagePopup()
+	{
+		constexpr const char* name = "Stimpi##MessagePopup";
+
+		if (!s_Message.empty() && !ImGui::IsPopupOpen(name))
+			ImGui::OpenPopup(name);
+
+		if (ImGui::BeginPopupModal(name, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+		{
+			ImGui::TextUnformatted(s_Message.c_str());
+			if (ImGui::Button("OK"))
+			{
+				s_Message.clear();
+				ImGui::CloseCurrentPopup();
+			}
+			ImGui::EndPopup();
+		}
+	}
 
 	// TODO: switch to the project instead. The scene, the scripts and the registries of the old one would stay in use for now
 	static void OpenProjectAfterRestart(const std::filesystem::path& projectFilePath)
 	{
 		if (!Project::Load(projectFilePath))
-		{
-			ST_ERROR("{} can't be opened, the last used project is not changed", projectFilePath.u8string());
-			return;
-		}
-
-		s_ShowRestartPopup = EditorSettings::SetLastProject(projectFilePath);
+			s_Message = "This project can't be opened, see the log.";
+		else if (!EditorSettings::SetLastProject(projectFilePath))
+			s_Message = "Failed to save editor.ini, see the log.";
+		else
+			s_Message = "The project will be opened the next time the Editor is started.\nSave your changes and restart it.";
 	}
 
-	static void RestartPopup()
+	static void LoadScene(const std::string& filePath)
 	{
-		constexpr const char* name = "Open Project##RestartPopup";
-
-		if (s_ShowRestartPopup)
-		{
-			ImGui::OpenPopup(name);
-			s_ShowRestartPopup = false;
-		}
-
-		if (ImGui::BeginPopupModal(name, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-		{
-			ImGui::Text("The project will be opened the next time the Editor is started.\nSave your changes and restart it.");
-			ImGui::Text("%s", EditorSettings::GetLastProject().u8string().c_str());
-			if (ImGui::Button("OK"))
-				ImGui::CloseCurrentPopup();
-			ImGui::EndPopup();
-		}
+		if (!SceneManager::Instance()->LoadScene(filePath))
+			s_Message = "This scene can't be opened, see the log.";
 	}
 
 	MainMenuBar::MainMenuBar()
@@ -87,7 +92,7 @@ namespace Stimpi
 
 	void MainMenuBar::OnImGuiRender()
 	{
-		RestartPopup();
+		MessagePopup();
 
 		if (ImGui::BeginMainMenuBar())
 		{
@@ -114,7 +119,11 @@ namespace Stimpi
 								SceneManager::Instance()->SaveScene(scene.get(), assetFilePath);
 
 								// Register scene
-								SceneManager::Instance()->LoadScene(assetFilePath);
+								LoadScene(assetFilePath);
+							}
+							else
+							{
+								s_Message = "The scene was not created. It has to be in the assets folder of the project.";
 							}
 						}
 					}
@@ -134,7 +143,7 @@ namespace Stimpi
 						std::string filePath = FileDialogs::OpenFile("d2S Scene (*.d2s)\0*.d2s\0");
 						if (!filePath.empty())
 						{
-							SceneManager::Instance()->LoadScene(filePath);
+							LoadScene(filePath);
 						}
 					}
 
@@ -161,7 +170,8 @@ namespace Stimpi
 
 					if (ImGui::MenuItem("Project##FileSave"))
 					{
-						ProjectManager::GetActiveProject()->Save();
+						if (!ProjectManager::GetActiveProject()->Save())
+							s_Message = "Failed to save the project, see the log.";
 						// Save NodeGraph registry in assets folder
 						auto registryPath = ProjectManager::GetActiveProject()->GetGraphsRegistryPath();
 						NGraphRegistry::SerializeGraphRegistry(registryPath);
@@ -173,7 +183,10 @@ namespace Stimpi
 				if (ImGui::MenuItem("Quick Save"))
 				{
 					FilePath savePath = SceneManager::Instance()->GetActiveScenePath();
-					SceneManager::Instance()->SaveScene(savePath);
+					if (savePath.string().empty())	// The scene is not from a file
+						savePath = FileDialogs::SaveFile("d2S Scene (*.d2s)\0*.d2s\0");
+					if (!savePath.string().empty())
+						SceneManager::Instance()->SaveScene(savePath);
 				}
 
 				ImGui::Separator();

@@ -137,7 +137,8 @@ namespace Stimpi
 						Stop();
 						return true;
 					}
-					if (e->GetType() == WindowEventType::WINDOW_EVENT_RESIZE)
+					// The Editor has more windows, ex: detached panels
+					if (e->GetType() == WindowEventType::WINDOW_EVENT_RESIZE && e->GetRawSDLEvent()->window.windowID == m_Window->GetID())
 					{
 						m_Window->OnResizeEvent(e->GetWidth(), e->GetHeight());
 					}

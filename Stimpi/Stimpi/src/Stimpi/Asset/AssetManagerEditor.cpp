@@ -278,8 +278,10 @@ namespace Stimpi
 					{
 						AssetMetadata metadata;
 						metadata.m_Type = StringToAssetType(assetNode["Metadata"]["AssetType"].as<std::string>());
-						// Same separators as in ToRegistryPath, the lookup compares strings
-						metadata.m_FilePath = std::filesystem::path(assetNode["Metadata"]["FilePath"].as<std::string>()).make_preferred();
+						// Older files can have absolute paths. One outside of the assets folder is kept as it is
+						FilePath savedPath = assetNode["Metadata"]["FilePath"].as<std::string>();
+						auto registryPath = ToRegistryPath(savedPath);
+						metadata.m_FilePath = registryPath.empty() ? savedPath : FilePath(registryPath);
 						m_AssetRegistry[handle] = metadata;
 						m_AssetLookup[metadata.m_FilePath.string()] = handle;
 					}

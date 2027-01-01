@@ -15,7 +15,18 @@ int main(int argc, char** argv)
 	Stimpi::Log::Init();
 	Stimpi::CommandLine::Set(argc, argv);
 	ST_PROFILE_BEGIN_SESSION("Create Application", "create_app.json");
-	auto app = Stimpi::CreateApplication();
+	Stimpi::Application* app = nullptr;
+	try
+	{
+		app = Stimpi::CreateApplication();
+	}
+	catch (const std::exception& e)
+	{
+		// Ex: no project. The console closes together with the application, so the log alone isn't enough
+		ST_CORE_CRITICAL("Failed to start: {}", e.what());
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Failed to start", e.what(), nullptr);
+		return 1;
+	}
 	{
 		ST_PROFILE_SCOPE("Test");
 	}

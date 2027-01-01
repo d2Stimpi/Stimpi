@@ -34,17 +34,39 @@ namespace Stimpi
 		NotifyOnSceneChange();
 	}
 
-	void SceneManager::LoadScene(const std::string& filePath)
+	bool SceneManager::LoadScene(const std::string& filePath)
 	{
-		if (filePath != "tmp.d2s")
-			m_ActiveScenePath = filePath;
+		auto previousScene = m_ActiveScene;
 
 		m_ActiveScene = std::make_shared<Scene>();
 		m_ActiveScene->SetName(FilePath(filePath).GetFileNameStem());
 		NotifyOnScenePreload(m_ActiveScene);
 		SceneSerializer serializer(m_ActiveScene.get());
-		serializer.Deseriealize(filePath);
+		if (!serializer.Deseriealize(filePath))
+		{
+			// The path must never belong to another scene than the active one, or saving would overwrite its file
+			if (previousScene)
+			{
+				m_ActiveScene = previousScene;
+				// The previous scene was changed by playing it, so it isn't the one in its file anymore
+				if (filePath == "tmp.d2s")
+					m_ActiveScenePath = "";
+			}
+			else
+			{
+				m_ActiveScenePath = "";
+				m_ActiveScene = std::make_shared<Scene>();	// The failed one can have some of the entities
+				NotifyOnSceneChange();
+			}
+			return false;
+		}
+
+		if (filePath != "tmp.d2s")
+			m_ActiveScenePath = filePath;
+
+		previousScene.reset();
 		NotifyOnSceneChange();
+		return true;
 	}
 
 	void SceneManager::SaveScene(const std::string& filePath)

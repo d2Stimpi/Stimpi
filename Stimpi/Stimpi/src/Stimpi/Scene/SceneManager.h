@@ -26,7 +26,8 @@ namespace Stimpi
 
 		void NewScene();
 		// Loading Scene means deserialize asset data and present the Scene as "Active"
-		void LoadScene(const std::string& filePath);
+		// If the file can't be read, it returns false and the active scene stays. If there is none, an empty one without a path is used
+		bool LoadScene(const std::string& filePath);
 		void SaveScene(const std::string& filePath);
 		void SaveScene(Scene* scene, const FilePath& filePath); //TODO: remove once scene registry is used
 

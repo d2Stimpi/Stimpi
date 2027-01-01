@@ -49,6 +49,8 @@ namespace Stimpi
 	{
 		Entity entity = { ent, m_Scene };
 
+		m_Scene->OnCameraRemoved(entity.GetComponent<CameraComponent>().m_Camera.get());
+
 		if (entity.HasComponent<QuadComponent>())
 		{
 			auto& quad = entity.GetComponent<QuadComponent>();

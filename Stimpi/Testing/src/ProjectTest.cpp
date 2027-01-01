@@ -40,7 +40,7 @@ namespace StimpiTest
 	std::filesystem::path ProjectTest::CreateProject(const std::string& name)
 	{
 		auto dir = m_TestDir / name;
-		std::filesystem::create_directories(dir / "assets");
+		std::filesystem::create_directories(dir / "assets" / "textures");
 		std::filesystem::create_directories(dir / "resources");
 
 		auto projectFile = dir / (name + ".d2sproj");
@@ -66,7 +66,9 @@ namespace StimpiTest
 
 	void ProjectTest::WriteFile(const std::filesystem::path& path, const std::string& content)
 	{
-		std::ofstream(path) << content;
+		std::ofstream file(path);
+		file << content;
+		ASSERT_TRUE(file.good()) << path;
 	}
 
 	TEST_F(ProjectTest, Load)
@@ -222,6 +224,9 @@ namespace StimpiTest
 		ASSERT_NE(handle, INVALID_ASSET_HANDLE);
 		EXPECT_EQ(assets->GetAssetMetadata(handle).m_FilePath.string(), std::filesystem::path("textures/inside.png").make_preferred().string());
 
+#ifdef _WIN32
+		EXPECT_EQ(assets->ImportTexture(project->GetAssetsDir() / "Textures" / "INSIDE.png"), handle);
+#endif
 		// The same file gets the same handle, for each spelling of its path
 		size_t count = assets->GetAssetRegistry().size();
 		EXPECT_EQ(assets->RegisterAsset({ AssetType::TEXTURE, "textures/inside.png" }), handle);
@@ -259,6 +264,24 @@ namespace StimpiTest
 		EXPECT_EQ(assets->GetAssetMetadata(first).m_FilePath.GetFileName(), "outside.png");
 
 		EXPECT_EQ(assets->ImportTexture(m_TestDir / "missing.png"), INVALID_ASSET_HANDLE);
+	}
+
+	TEST_F(ProjectTest, AbsolutePathsInOldRegistry)
+	{
+		auto projectFile = CreateProject("First");
+		auto texture = m_TestDir / "First" / "assets" / "textures" / "old.png";
+		WriteFile(texture, "old");
+		WriteFile(m_TestDir / "First" / "resources" / "First_Registry.d2ar",
+			"AssetRegistry:\n"
+			"  Asset:\n"
+			"    Handle: 77\n"
+			"    Metadata:\n"
+			"      AssetType: TEXTURE\n"
+			"      FilePath: " + texture.generic_string() + "\n");
+
+		auto project = Project::Load(projectFile);
+		ASSERT_NE(project, nullptr);
+		EXPECT_EQ(project->GetEditorAssetManager()->GetAssetHandle(FilePath("textures/old.png")), 77);
 	}
 
 	TEST_F(ProjectTest, LoadGame)
@@ -309,7 +332,8 @@ namespace StimpiTest
 	{
 		EXPECT_TRUE(FileSystem::WriteToFile(m_TestDir / "a.yaml", "Value: 1"));
 		EXPECT_TRUE(FileSystem::WriteToFile(m_TestDir / "b.yaml", "Value: 2"));
-		EXPECT_FALSE(FileSystem::WriteToFile(m_TestDir / "missing_folder" / "a.yaml", "Value: 1"));
+		EXPECT_TRUE(FileSystem::WriteToFile(m_TestDir / "new_folder" / "a.yaml", "Value: 1"));
+		EXPECT_FALSE(FileSystem::WriteToFile(m_TestDir, "Value: 1"));
 
 		EXPECT_FALSE(YamlUtils::CompareFiles(m_TestDir / "a.yaml", m_TestDir / "b.yaml"));
 		// Replaces the old content
