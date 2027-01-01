@@ -97,6 +97,30 @@ namespace StimpiTest
 			return "MZ BSJB " + header + streams + heap;
 		}
 
+		std::shared_ptr<Project> LoadProject()
+		{
+			CreateFile(m_ProjectDir / "Game.d2sproj", "Project:\n  Name: Game\n  AssetsSubDir: assets\n  StartingScene: Start.d2s\n  Export:\n    GameConfig:\n      Window:\n        Width: 800\n");
+			CreateFile(m_ProjectDir / "resources/Game_Registry.d2ar", "AssetRegistry:\n" + m_Registry);
+			return Project::Load(m_ProjectDir / "Game.d2sproj");
+		}
+
+		// Returns the error, empty if it worked
+		std::string Export()
+		{
+			ExportOptions options;
+			options.m_OutputDir = m_OutputDir;
+			ProjectExporter exporter(LoadProject(), options);
+			bool exported = exporter.Export(exporter.BuildManifest());
+			EXPECT_EQ(exported, exporter.GetError().empty());
+			return exporter.GetError();
+		}
+
+		static std::string Read(const std::filesystem::path& path)
+		{
+			std::ifstream file(path, std::ios::binary);
+			return std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+		}
+
 		ExportManifest BuildManifest(ExportOptions options = {}, const std::string& exportConfig = "", const std::string& startingScene = "  StartingScene: Start.d2s\n")
 		{
 			CreateFile(m_ProjectDir / "Game.d2sproj", "Project:\n  Name: Game\n  AssetsSubDir: assets\n" + startingScene + exportConfig);
@@ -130,6 +154,7 @@ namespace StimpiTest
 
 	protected:
 		std::filesystem::path m_ProjectDir = std::filesystem::temp_directory_path() / "StimpiProjectTest" / "Game";
+		std::filesystem::path m_OutputDir = m_ProjectDir.parent_path() / "Exported" / "MyGame";
 		std::string m_Registry;
 		EnginePaths m_PreviousPaths;
 	};
@@ -353,6 +378,133 @@ namespace StimpiTest
 		EXPECT_EQ(saved.m_GameConfig.GetInt("Window", "Width", 0), 800);
 	}
 
+	TEST_F(ProjectExporterTest, Export)
+	{
+		CreateFile(m_ProjectDir / "assets/scenes/Start.d2s", StartScene("    SpriteComponent:\n      AssetHandle: 3000\n"));
+		CreateAsset(3000, "TEXTURE", "textures/a.png", "texture\r\n\x1A content");
+		CreateAsset(3001, "TEXTURE", "textures/unused.png");
+
+		ASSERT_EQ(Export(), "");
+
+		EXPECT_EQ(Read(m_OutputDir / "data/assets/textures/a.png"), "texture\r\n\x1A content");
+		EXPECT_TRUE(std::filesystem::exists(m_OutputDir / "Game.exe"));
+		EXPECT_FALSE(std::filesystem::exists(m_OutputDir / "data/assets/textures/unused.png"));
+
+		std::string projectFile = Read(m_OutputDir / "data/project.d2sproj");
+		EXPECT_EQ(projectFile.find("Export"), std::string::npos);
+		EXPECT_EQ(projectFile.find("AssetsSubDir"), std::string::npos);
+
+		ConfigFile config;
+		ASSERT_TRUE(config.Load(m_OutputDir / "config.ini"));
+		EXPECT_EQ(config.GetString("Game", "Name", ""), "Game");
+		EXPECT_EQ(config.GetInt("Window", "Width", 0), 800);
+		EXPECT_EQ(config.GetInt("Window", "Height", 0), 720);
+
+		// As the Runtime does it, in another working directory and without the project
+		std::filesystem::remove_all(m_ProjectDir);
+		auto workingDir = std::filesystem::current_path();
+		std::filesystem::current_path(m_TestDir);
+		auto game = Project::LoadGame(m_OutputDir);
+		std::filesystem::current_path(workingDir);
+		ASSERT_TRUE(game);
+		EXPECT_TRUE(std::filesystem::exists(game->GetStartingScenePath()));
+		EXPECT_EQ(game->GetEditorAssetManager()->GetAssetRegistry().size(), 2u);
+		EXPECT_TRUE(game->GetEditorAssetManager()->IsAssetHandleValid(3000));
+	}
+
+	TEST_F(ProjectExporterTest, SecondExportRemovesOldFiles)
+	{
+		auto scene = m_ProjectDir / "assets/scenes/Start.d2s";
+		CreateFile(scene, StartScene("    A:\n      AssetHandle: 3000\n    B:\n      AssetHandle: 3001\n"));
+		CreateAsset(3000, "TEXTURE", "textures/old/a.png");
+		CreateAsset(3001, "TEXTURE", "sprites/b.png");
+		std::filesystem::permissions(m_ProjectDir / "assets/textures/old/a.png", std::filesystem::perms::owner_write | std::filesystem::perms::group_write | std::filesystem::perms::others_write, std::filesystem::perm_options::remove);
+		ASSERT_EQ(Export(), "");
+		std::filesystem::permissions(m_ProjectDir / "assets/textures/old/a.png", std::filesystem::perms::owner_write, std::filesystem::perm_options::add);
+
+		CreateFile(m_OutputDir / "save.txt", "mine");
+		CreateFile(m_OutputDir / "data/assets/sprites/mine.txt", "mine");
+		CreateFile(scene, StartScene());
+		ASSERT_EQ(Export(), "");
+
+		EXPECT_FALSE(std::filesystem::exists(m_OutputDir / "data/assets/textures"));
+		EXPECT_FALSE(std::filesystem::exists(m_OutputDir / "data/assets/sprites/b.png"));
+		EXPECT_EQ(Read(m_OutputDir / "save.txt"), "mine");
+		EXPECT_EQ(Read(m_OutputDir / "data/assets/sprites/mine.txt"), "mine");
+		EXPECT_EQ(Read(m_OutputDir / "data/assets/scenes/Start.d2s"), StartScene());
+	}
+
+	TEST_F(ProjectExporterTest, ExportKeepsOtherFiles)
+	{
+		// Not from an export
+		CreateFile(m_OutputDir / "other.txt");
+		EXPECT_NE(Export().find("not from an export"), std::string::npos);
+		EXPECT_FALSE(std::filesystem::exists(m_OutputDir / "data"));
+		std::filesystem::remove(m_OutputDir / "other.txt");
+
+		// A file with the name of a new one
+		ASSERT_EQ(Export(), "");
+		CreateFile(m_OutputDir / "data/assets/textures/A.png", "mine");
+		CreateFile(m_ProjectDir / "assets/scenes/Start.d2s", StartScene("    A:\n      AssetHandle: 3000\n"));
+		CreateAsset(3000, "TEXTURE", "textures/a.png");
+		EXPECT_NE(Export().find("not from an export"), std::string::npos);
+		EXPECT_EQ(Read(m_OutputDir / "data/assets/textures/A.png"), "mine");
+		EXPECT_TRUE(std::filesystem::exists(m_OutputDir / "Game.exe"));
+	}
+
+	TEST_F(ProjectExporterTest, ListOfFilesIsNotTrusted)
+	{
+		auto victim = m_OutputDir.parent_path() / "victim.txt";
+		for (auto& path : { std::string("../victim.txt"), std::string("data/../../victim.txt"), victim.generic_string() })
+		{
+			CreateFile(victim);
+			CreateFile(m_OutputDir / "export_manifest.yaml", "ExportManifest:\n  Files:\n    - \"" + path + "\"\n");
+			EXPECT_NE(Export().find("not inside"), std::string::npos) << path;
+			EXPECT_TRUE(std::filesystem::exists(victim)) << path;
+		}
+		for (auto content : { "", "[", "Files: 1", "ExportManifest: 1", "ExportManifest:\n  Files: 1" })
+		{
+			CreateFile(m_OutputDir / "export_manifest.yaml", content);
+			EXPECT_NE(Export(), "") << content;
+			EXPECT_FALSE(std::filesystem::exists(m_OutputDir / "data")) << content;
+		}
+	}
+
+	TEST_F(ProjectExporterTest, ExportAfterAFailedOne)
+	{
+		ExportOptions options;
+		options.m_OutputDir = m_OutputDir;
+		ProjectExporter exporter(LoadProject(), options);
+		auto manifest = exporter.BuildManifest();
+		manifest.AddFile({ ExportFileType::Asset, m_ProjectDir / "deleted.png", "data/assets/deleted.png", "" });
+		EXPECT_FALSE(exporter.Export(manifest));
+		EXPECT_NE(exporter.GetError().find("deleted.png"), std::string::npos);
+
+		EXPECT_EQ(Export(), "");
+	}
+
+	TEST_F(ProjectExporterTest, InvalidOutputDir)
+	{
+		for (auto dir : { "assets/game", "resources/game", "assets" })
+		{
+			m_OutputDir = m_ProjectDir / dir;
+			EXPECT_NE(Export(), "") << dir;
+		}
+		EXPECT_FALSE(std::filesystem::exists(m_ProjectDir / "assets/game"));
+
+		m_OutputDir = m_ProjectDir / "Game.d2sproj";
+		EXPECT_NE(Export().find("is a file"), std::string::npos);
+		m_OutputDir.clear();
+		EXPECT_NE(Export().find("No output folder"), std::string::npos);
+	}
+
+	TEST_F(ProjectExporterTest, NoExportWithErrors)
+	{
+		std::filesystem::remove(m_ProjectDir / "assets/scenes/Start.d2s");
+		EXPECT_NE(Export().find("doesn't exist"), std::string::npos);
+		EXPECT_FALSE(std::filesystem::exists(m_OutputDir));
+	}
+
 	// The real project. Its scene references everything that the scripts use, so this doesn't test searching them
 	TEST(SandboxExportTest, DemoScene)
 	{
@@ -371,5 +523,19 @@ namespace StimpiTest
 		// The Runtime may not be built, the other files have to exist
 		for (auto& error : manifest.m_Errors)
 			EXPECT_NE(error.find("Runtime"), std::string::npos) << error;
+	}
+
+	// The game is kept in the temporary folder, to start it by hand
+	TEST(SandboxExportTest, Export)
+	{
+		ExportOptions options;
+		options.m_BuildConfig = ExportBuildConfig::Debug;
+		options.m_OutputDir = std::filesystem::temp_directory_path() / "StimpiSandboxExport";
+		if (!std::filesystem::exists(EnginePaths::Get().GetRuntimeDir("Debug") / "Runtime.exe"))
+			GTEST_SKIP() << "Runtime is not built";
+
+		ProjectExporter exporter(ProjectManager::GetActiveProject(), options);
+		ASSERT_TRUE(exporter.Export(exporter.BuildManifest())) << exporter.GetError();
+		EXPECT_TRUE(Project::LoadGame(options.m_OutputDir));
 	}
 }

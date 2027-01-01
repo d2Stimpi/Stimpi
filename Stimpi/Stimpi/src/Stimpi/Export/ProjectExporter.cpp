@@ -1,6 +1,9 @@
 #include "stpch.h"
 #include "Stimpi/Export/ProjectExporter.h"
 
+#include "Stimpi/Log.h"
+#include "Stimpi/Core/ProjectSerializer.h"
+#include "Stimpi/Core/Window.h"
 #include "Stimpi/Export/AssetDependencyCollector.h"
 
 #include <yaml-cpp/yaml.h>
@@ -79,6 +82,7 @@ namespace Stimpi
 			AddEngineResources(manifest);
 			AddMono(manifest);
 			AddBinaries(manifest);
+			CheckOutputDir(manifest);
 		}
 		catch (const std::exception& e)
 		{
@@ -86,6 +90,104 @@ namespace Stimpi
 			manifest.AddError(e.what());
 		}
 		return manifest;
+	}
+
+	bool ProjectExporter::Export(const ExportManifest& manifest)
+	{
+		m_Error.clear();
+		try
+		{
+			if (!manifest.m_Errors.empty())
+				throw std::runtime_error(manifest.m_Errors.front());
+
+			WriteGame(manifest);
+			ST_CORE_INFO("Exported {} files to {}", manifest.m_Files.size(), m_Options.m_OutputDir.u8string());
+			return true;
+		}
+		catch (const std::exception& e)
+		{
+			m_Error = e.what();
+			ST_CORE_ERROR("Export failed: {}", m_Error);
+			return false;
+		}
+	}
+
+	void ProjectExporter::CheckOutputDir(ExportManifest& manifest) const
+	{
+		// It can be chosen after looking at the files
+		if (m_Options.m_OutputDir.empty())
+			return;
+
+		try
+		{
+			OpenOutputDir();
+		}
+		catch (const std::exception& e)
+		{
+			manifest.AddError(e.what());
+		}
+	}
+
+	ExportFolder ProjectExporter::OpenOutputDir() const
+	{
+		ExportFolder folder(m_Options.m_OutputDir);
+
+		// The game would become a part of the project
+		auto outputDir = std::filesystem::weakly_canonical(folder.GetDir());
+		for (auto& dir : { m_Project->GetAssetsDir(), m_Project->GetResourcesDir() })
+		{
+			auto relativePath = outputDir.lexically_relative(std::filesystem::weakly_canonical(dir));
+			if (!relativePath.empty() && *relativePath.begin() != "..")
+				throw std::runtime_error(fmt::format("The output folder can't be in {}", dir.u8string()));
+		}
+		return folder;
+	}
+
+	void ProjectExporter::WriteGame(const ExportManifest& manifest) const
+	{
+		ExportFolder folder = OpenOutputDir();
+		const auto& gameDir = folder.GetDir();
+
+		auto projectFile = ProjectPaths::GetGameProjectFile({});
+		auto registryFile = ProjectPaths::ForGame({}).m_RegistryFile;
+		std::filesystem::path configFile = "config.ini";
+
+		std::vector<std::filesystem::path> files = { projectFile, registryFile, configFile };
+		for (auto& file : manifest.m_Files)
+			files.push_back(file.m_Destination);
+		folder.Prepare(files);
+
+		for (auto& file : manifest.m_Files)
+		{
+			auto target = gameDir / file.m_Destination;
+			std::filesystem::create_directories(target.parent_path());
+			std::filesystem::copy_file(file.m_Source, target);
+			// A read-only file couldn't be replaced by the next export
+			std::filesystem::permissions(target, std::filesystem::perms::owner_write, std::filesystem::perm_options::add);
+		}
+
+		if (!ProjectSerializer::SerializeGame(gameDir / projectFile, m_Project->GetConfig()))
+			throw std::runtime_error(fmt::format("Failed to write {}", projectFile.u8string()));
+		if (!AssetManagerEditor::SerializeAssetRegistry(manifest.m_Registry, gameDir / registryFile))
+			throw std::runtime_error(fmt::format("Failed to write {}", registryFile.u8string()));
+		if (!CreateGameConfig().Save(gameDir / configFile))
+			throw std::runtime_error(fmt::format("Failed to write {}", configFile.u8string()));
+	}
+
+	ConfigFile ProjectExporter::CreateGameConfig() const
+	{
+		const ExportConfig& exportConfig = m_Project->GetConfig().m_ExportConfig;
+		ConfigFile config = exportConfig.m_GameConfig;
+
+		// All settings are in the file, so a player can find them
+		WindowConfiguration window;
+		auto setDefault = [&](const std::string& section, const std::string& key, const std::string& value) { config.Set(section, key, config.GetString(section, key, value)); };
+		setDefault("Game", "Name", exportConfig.m_GameName);
+		setDefault("Window", "Width", std::to_string(window.m_WindowWidth));
+		setDefault("Window", "Height", std::to_string(window.m_WindowHeight));
+		setDefault("Window", "Fullscreen", window.m_Fullscreen ? "true" : "false");
+		setDefault("Window", "VSync", window.m_VSync ? "true" : "false");
+		return config;
 	}
 
 	void ProjectExporter::AddAssets(ExportManifest& manifest) const

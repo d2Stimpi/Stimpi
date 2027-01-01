@@ -38,7 +38,7 @@ namespace Stimpi
 		}
 	}
 
-	bool ProjectSerializer::Serialize(const std::filesystem::path& projectFilePath, const ProjectConfig& projectConfig)
+	static bool SerializeConfig(const std::filesystem::path& projectFilePath, const ProjectConfig& projectConfig, bool isGame)
 	{
 		YAML::Emitter out;
 
@@ -50,7 +50,8 @@ namespace Stimpi
 			{
 				out << YAML::Key << "Name" << YAML::Value << projectConfig.m_Name;
 				out << YAML::Key << "StartingScene" << YAML::Value << projectConfig.m_StartingScene;
-				out << YAML::Key << "AssetsSubDir" << YAML::Value << projectConfig.m_AssetsSubDir.string();
+				if (!isGame)	// it has a fixed folder layout
+					out << YAML::Key << "AssetsSubDir" << YAML::Value << projectConfig.m_AssetsSubDir.string();
 
 				// Graphic config
 				out << YAML::Key << "Graphics" << YAML::Value;
@@ -90,37 +91,50 @@ namespace Stimpi
 				out << YAML::EndMap;
 
 				// Export config
-				out << YAML::Key << "Export" << YAML::Value;
-				out << YAML::BeginMap;
+				if (!isGame)
 				{
-					const ExportConfig& exportConfig = projectConfig.m_ExportConfig;
-					out << YAML::Key << "GameName" << YAML::Value << exportConfig.m_GameName;
-
-					out << YAML::Key << "AlwaysInclude" << YAML::Value;
-					out << YAML::BeginSeq;
-					for (auto& asset : exportConfig.m_AlwaysInclude)
-						out << asset.GetPath().generic_u8string();
-					out << YAML::EndSeq;
-
-					out << YAML::Key << "GameConfig" << YAML::Value;
+					out << YAML::Key << "Export" << YAML::Value;
 					out << YAML::BeginMap;
-					for (auto& [section, values] : exportConfig.m_GameConfig.GetSections())
 					{
-						out << YAML::Key << section << YAML::Value;
+						const ExportConfig& exportConfig = projectConfig.m_ExportConfig;
+						out << YAML::Key << "GameName" << YAML::Value << exportConfig.m_GameName;
+
+						out << YAML::Key << "AlwaysInclude" << YAML::Value;
+						out << YAML::BeginSeq;
+						for (auto& asset : exportConfig.m_AlwaysInclude)
+							out << asset.GetPath().generic_u8string();
+						out << YAML::EndSeq;
+
+						out << YAML::Key << "GameConfig" << YAML::Value;
 						out << YAML::BeginMap;
-						for (auto& [key, value] : values)
-							out << YAML::Key << key << YAML::Value << value;
+						for (auto& [section, values] : exportConfig.m_GameConfig.GetSections())
+						{
+							out << YAML::Key << section << YAML::Value;
+							out << YAML::BeginMap;
+							for (auto& [key, value] : values)
+								out << YAML::Key << key << YAML::Value << value;
+							out << YAML::EndMap;
+						}
 						out << YAML::EndMap;
 					}
 					out << YAML::EndMap;
 				}
-				out << YAML::EndMap;
 			}
 			out << YAML::EndMap;
 		}
 		out << YAML::EndMap;
 
 		return FileSystem::WriteToFile(projectFilePath, out.c_str());
+	}
+
+	bool ProjectSerializer::Serialize(const std::filesystem::path& projectFilePath, const ProjectConfig& projectConfig)
+	{
+		return SerializeConfig(projectFilePath, projectConfig, false);
+	}
+
+	bool ProjectSerializer::SerializeGame(const std::filesystem::path& projectFilePath, const ProjectConfig& projectConfig)
+	{
+		return SerializeConfig(projectFilePath, projectConfig, true);
 	}
 
 	bool ProjectSerializer::Deserialize(const std::filesystem::path& projectFilePath, ProjectConfig& projectConfig)

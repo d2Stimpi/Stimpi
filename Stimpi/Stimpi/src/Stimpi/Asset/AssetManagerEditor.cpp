@@ -214,7 +214,7 @@ namespace Stimpi
 		return GetAssetHandle(filePath) != INVALID_ASSET_HANDLE;
 	}
 
-	bool AssetManagerEditor::SerializeAssetRegistry(const FilePath& filePath)
+	bool AssetManagerEditor::SerializeAssetRegistry(const AssetRegistry& registry, const FilePath& filePath)
 	{
 		YAML::Emitter out;
 
@@ -224,7 +224,7 @@ namespace Stimpi
 			out << YAML::Key << "AssetRegistry" << YAML::Value;
 			out << YAML::BeginMap;
 			{
-				for (auto& item : m_AssetRegistry)
+				for (auto& item : registry)
 				{
 					out << YAML::Key << "Asset" << YAML::Value;
 					out << YAML::BeginMap;

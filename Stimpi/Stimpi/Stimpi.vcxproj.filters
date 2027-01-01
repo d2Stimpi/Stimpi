@@ -199,6 +199,9 @@
     <ClInclude Include="src\Stimpi\Export\AssetDependencyCollector.h">
       <Filter>Stimpi\Export</Filter>
     </ClInclude>
+    <ClInclude Include="src\Stimpi\Export\ExportFolder.h">
+      <Filter>Stimpi\Export</Filter>
+    </ClInclude>
     <ClInclude Include="src\Stimpi\Export\ExportManifest.h">
       <Filter>Stimpi\Export</Filter>
     </ClInclude>
@@ -524,6 +527,9 @@
       <Filter>Stimpi\Debug</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Export\AssetDependencyCollector.cpp">
+      <Filter>Stimpi\Export</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Export\ExportFolder.cpp">
       <Filter>Stimpi\Export</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Export\ExportManifest.cpp">

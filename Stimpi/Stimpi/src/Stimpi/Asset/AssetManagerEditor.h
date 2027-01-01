@@ -55,7 +55,8 @@ namespace Stimpi
 		void SetAssetsDir(const std::filesystem::path& assetsDir) { m_AssetsDir = assetsDir; }
 
 		const AssetRegistry& GetAssetRegistry() const { return m_AssetRegistry; }
-		bool SerializeAssetRegistry(const FilePath& filePath);
+		bool SerializeAssetRegistry(const FilePath& filePath) { return SerializeAssetRegistry(m_AssetRegistry, filePath); }
+		static bool SerializeAssetRegistry(const AssetRegistry& registry, const FilePath& filePath);
 		// Returns false if the file can't be read. A missing file is not an error, a new project has none
 		bool DeserializeAssetRegistry(const FilePath& filePath);
 
