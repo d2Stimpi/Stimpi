@@ -262,8 +262,8 @@ namespace StimpiTest
 
 		CreateFile(scene, "Scene:\n  Entity:\n    CameraComponent:\n      IsMain: false\n");
 		auto manifest = BuildManifest();
-		EXPECT_TRUE(Contains(manifest.m_Errors, "no main camera"));
-		EXPECT_EQ(manifest.m_Registry.size(), 1u);	// the rest is still shown
+		EXPECT_TRUE(Contains(manifest.m_Warnings, "no main camera"));
+		EXPECT_TRUE(manifest.m_Errors.empty());
 
 		CreateFile(scene, "Scene: [");
 		EXPECT_TRUE(Contains(BuildManifest().m_Errors, "can't be read"));

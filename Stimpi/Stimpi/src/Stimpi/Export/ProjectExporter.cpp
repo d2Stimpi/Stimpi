@@ -137,7 +137,8 @@ namespace Stimpi
 				if (camera && camera["IsMain"] && camera["IsMain"].as<bool>())
 					return true;
 			}
-			manifest.AddError(fmt::format("The starting scene has no main camera: {}", name));
+			// A script can also set it
+			manifest.AddWarning(fmt::format("The starting scene has no main camera: {}", name));
 			return true;
 		}
 		catch (const YAML::Exception& e)
