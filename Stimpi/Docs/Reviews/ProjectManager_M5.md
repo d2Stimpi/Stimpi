@@ -5,7 +5,7 @@
 | Branch | `ProjectManager`, local |
 | Design | [ProjectExporter.md](../Ideas/ProjectExporter.md), section 7 |
 | Reviewed | 1 January 2027, by a separate Claude agent that didn't write the code. It read the code, and didn't build or run it |
-| Result | 8 findings, none of them high: all fixed, except for one older bug next to finding 1 |
+| Result | 8 findings, none of them high: all fixed, and the older bug next to finding 1 in M6 |
 
 Previous review: [ProjectManager_M4.md](ProjectManager_M4.md)
 
@@ -34,7 +34,7 @@ Previous review: [ProjectManager_M4.md](ProjectManager_M4.md)
 | 7 | Low | The design document doesn't match the code | New | Fixed in the document, which is not committed yet |
 | 8 | Low | Gaps in the tests | New | Fixed |
 
-**Open, older than M5:** `File > Quick Save` has the problem of finding 1. While a scene is played, it saves the played state over the scene file.
+**Fixed in M6 (`fda4b19`), older than M5:** `File > Quick Save` had the problem of finding 1. While a scene was played, it saved the played state over the scene file.
 
 ## Found while testing, before the review
 
