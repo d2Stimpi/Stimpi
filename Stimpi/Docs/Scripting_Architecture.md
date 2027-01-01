@@ -180,14 +180,15 @@ ScriptRuntime::ScriptRuntime()
 {
 	s_Runtime = this;
 
-	m_CorePath = NormalizePath(ProjectManager::GetActiveProject()->GetScriptsDir() / s_CoreAssemblyName);
-	m_AssetScriptsPath = NormalizePath(ProjectManager::GetActiveProject()->GetAssetsDir() / "scripts");
+	m_CorePath = NormalizePath(EnginePaths::Get().m_CoreScript);
+	m_AssetScriptsPath = NormalizePath(ProjectManager::GetActiveProject()->GetPaths().m_ScriptsDir);
 
 	StartMono();
 	ScriptGlue::RegisterFunctions();	// Once, Mono keeps them for every app domain
 	ScriptSerializer::RegisterSerializableTypes();
 	BuildCatalog();
-	AddFileWatchers();
+	if (Runtime::IsEditorMode())	// A game doesn't reload its scripts
+		AddFileWatchers();
 }
 ```
 
@@ -362,13 +363,13 @@ A move-only type that creates a pinned GC handle and frees it in the destructor.
 
 ```cpp
 // ScriptRuntime.cpp, desktop
-mono_set_assemblies_path(MONO_LIB_PATH);	// "../mono/lib/mono/4.5"
+mono_set_assemblies_path(EnginePaths::Get().m_MonoDir.u8string().c_str());
 m_RootDomain = mono_jit_init("StimpiJitRuntime");
 ...
 mono_jit_cleanup(m_RootDomain);
 ```
 
-The library path is relative, so the executables have to run from a project folder such as `Stimpi/Editor/`. After `mono_jit_cleanup`, Mono can't be started again in the same process. For this reason there is exactly one `ScriptRuntime` per process.
+In the Editor and Testing this is `../mono/lib/mono/4.5`, so they have to run from a project folder such as `Stimpi/Editor/`. An exported game has the assemblies in `data/engine/mono`, and runs from any folder. After `mono_jit_cleanup`, Mono can't be started again in the same process. For this reason there is exactly one `ScriptRuntime` per process.
 
 ### 5.2 Domains
 
@@ -893,9 +894,7 @@ Reload tests are skipped in `x64-NoDomain`.
 
 | Constant | Value | File |
 |---|---|---|
-| `s_CoreAssemblyName` | `Stimpi-ScriptCore.dll` | `ScriptRuntime.cpp` |
 | `s_FileChangeDelay` | 200 ms | `ScriptRuntime.cpp` |
 | `s_MaxFailedReloads` | 5 | `ScriptRuntime.cpp` |
-| `MONO_LIB_PATH` | `../mono/lib/mono/4.5` | `ScriptRuntime.cpp` |
 | `s_NoScriptOrder` | `UINT32_MAX` | `ScriptClass.h` |
 | `ST_SCRIPT_HOT_RELOAD` | 0 or 1 | `Core/Core.h` |

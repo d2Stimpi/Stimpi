@@ -70,7 +70,7 @@ A separate Emscripten installation isn't needed, and `build_web.bat` ignores one
 python -m http.server 8080 --bind 127.0.0.1 --directory bin\Debug-Web\wwwroot
 ```
 
-Open <http://localhost:8080>. The scene loads stopped, as in the desktop `Runtime`. Click the canvas and press **P** to start or stop play mode.
+Open <http://localhost:8080>. The game starts immediately, as in the desktop `Runtime`. Click the canvas to use the keyboard.
 
 After another build, reload with **Ctrl+F5**. The server can keep running.
 
@@ -220,7 +220,7 @@ The `TrackGameFiles` target makes a changed game file trigger a new link. It com
 <line x1="80" y1="70" x2="235" y2="70" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/><text x="157.5" y="65" text-anchor="middle" font-size="10.5" font-weight="400" fill="#4a525b" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">main.js: create()</text>
 <line x1="235" y1="100" x2="390" y2="100" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/><text x="312.5" y="95" text-anchor="middle" font-size="10.5" font-weight="400" fill="#4a525b" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">runMain → Main()</text>
 <line x1="390" y1="130" x2="545" y2="130" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/><text x="467.5" y="125" text-anchor="middle" font-size="10.5" font-weight="400" fill="#4a525b" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">stimpi_web_start()</text>
-<text x="537" y="155" text-anchor="end" font-size="10.5" font-weight="400" fill="#4a525b" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Log::Init, current_path(&quot;/&quot;)</text>
+<text x="537" y="155" text-anchor="end" font-size="10.5" font-weight="400" fill="#4a525b" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Log::Init</text>
 <line x1="545" y1="180" x2="660" y2="180" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/><text x="602.5" y="175" text-anchor="middle" font-size="10.5" font-weight="400" fill="#4a525b" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">CreateApplication</text>
 <text x="652" y="203" text-anchor="end" font-size="10.5" font-weight="400" fill="#4a525b" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">load project + registry, open window, start scripting, load start scene</text>
 <line x1="545" y1="230" x2="660" y2="230" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/><text x="602.5" y="225" text-anchor="middle" font-size="10.5" font-weight="400" fill="#4a525b" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Run()</text>
@@ -249,7 +249,7 @@ await runMain();
 private static extern int stimpi_web_start();
 ```
 
-**3. The engine.** `stimpi_web_start()` sets the working directory, creates the application and runs it. It catches C++ exceptions, which must not reach C#. The application is never deleted, because the browser keeps calling it after the function returns.
+**3. The engine.** `stimpi_web_start()` creates the application and runs it. It catches C++ exceptions, which must not reach C#. The application is never deleted, because the browser keeps calling it after the function returns.
 
 **4. Frames.** A `while` loop would freeze the tab, so `Application::Run()` registers a callback on the web and returns:
 
@@ -277,33 +277,33 @@ A browser app can't open files from the disk. Emscripten provides **MEMFS** inst
 <rect x="252" y="10" width="215" height="300" rx="8" fill="none" stroke="#9aa3ad" stroke-width="1.2" stroke-dasharray="5 4"/><text x="262" y="26" text-anchor="start" font-size="10.5" font-weight="600" fill="#4a525b" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">Staged (bin-int/&lt;Config&gt;-Web/vfs)</text>
 <rect x="495" y="10" width="215" height="300" rx="8" fill="none" stroke="#9aa3ad" stroke-width="1.2" stroke-dasharray="5 4"/><text x="505" y="26" text-anchor="start" font-size="10.5" font-weight="600" fill="#4a525b" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">In the browser (MEMFS)</text>
 <rect x="22" y="38" width="191" height="32" rx="6" fill="#f3f4f6" stroke="#7b838c" stroke-width="1.3"/><text x="117.5" y="58.0" text-anchor="middle" font-size="11.5" fill="#1f2328">Sandbox.d2sproj</text>
-<rect x="264" y="38" width="191" height="32" rx="6" fill="#e7f0fb" stroke="#3b73b9" stroke-width="1.3"/><text x="359.5" y="58.0" text-anchor="middle" font-size="11.5" fill="#1f2328">Sandbox.d2sproj</text>
-<rect x="507" y="38" width="191" height="32" rx="6" fill="#e8f5ea" stroke="#3f8f52" stroke-width="1.3"/><text x="602.5" y="58.0" text-anchor="middle" font-size="11.5" fill="#1f2328">/Sandbox.d2sproj</text>
+<rect x="264" y="38" width="191" height="32" rx="6" fill="#e7f0fb" stroke="#3b73b9" stroke-width="1.3"/><text x="359.5" y="58.0" text-anchor="middle" font-size="11.5" fill="#1f2328">data/project.d2sproj</text>
+<rect x="507" y="38" width="191" height="32" rx="6" fill="#e8f5ea" stroke="#3f8f52" stroke-width="1.3"/><text x="602.5" y="58.0" text-anchor="middle" font-size="11.5" fill="#1f2328">/data/project.d2sproj</text>
 <line x1="213" y1="54" x2="264" y2="54" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
 <line x1="455" y1="54" x2="507" y2="54" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
 <rect x="22" y="82" width="191" height="32" rx="6" fill="#f3f4f6" stroke="#7b838c" stroke-width="1.3"/><text x="117.5" y="102.0" text-anchor="middle" font-size="11.5" fill="#1f2328">assets/</text>
-<rect x="264" y="82" width="191" height="32" rx="6" fill="#e7f0fb" stroke="#3b73b9" stroke-width="1.3"/><text x="359.5" y="102.0" text-anchor="middle" font-size="11.5" fill="#1f2328">assets/</text>
-<rect x="507" y="82" width="191" height="32" rx="6" fill="#e8f5ea" stroke="#3f8f52" stroke-width="1.3"/><text x="602.5" y="102.0" text-anchor="middle" font-size="11.5" fill="#1f2328">/assets/</text>
+<rect x="264" y="82" width="191" height="32" rx="6" fill="#e7f0fb" stroke="#3b73b9" stroke-width="1.3"/><text x="359.5" y="102.0" text-anchor="middle" font-size="11.5" fill="#1f2328">data/assets/</text>
+<rect x="507" y="82" width="191" height="32" rx="6" fill="#e8f5ea" stroke="#3f8f52" stroke-width="1.3"/><text x="602.5" y="102.0" text-anchor="middle" font-size="11.5" fill="#1f2328">/data/assets/</text>
 <line x1="213" y1="98" x2="264" y2="98" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
 <line x1="455" y1="98" x2="507" y2="98" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
 <rect x="22" y="126" width="191" height="32" rx="6" fill="#f3f4f6" stroke="#7b838c" stroke-width="1.3"/><text x="117.5" y="146.0" text-anchor="middle" font-size="11.5" fill="#1f2328">resources/shaders/</text>
-<rect x="264" y="126" width="191" height="32" rx="6" fill="#e7f0fb" stroke="#3b73b9" stroke-width="1.3"/><text x="359.5" y="146.0" text-anchor="middle" font-size="11.5" fill="#1f2328">resources/shaders/</text>
-<rect x="507" y="126" width="191" height="32" rx="6" fill="#e8f5ea" stroke="#3f8f52" stroke-width="1.3"/><text x="602.5" y="146.0" text-anchor="middle" font-size="11.5" fill="#1f2328">/resources/shaders/</text>
+<rect x="264" y="126" width="191" height="32" rx="6" fill="#e7f0fb" stroke="#3b73b9" stroke-width="1.3"/><text x="359.5" y="146.0" text-anchor="middle" font-size="11.5" fill="#1f2328">data/engine/shaders/</text>
+<rect x="507" y="126" width="191" height="32" rx="6" fill="#e8f5ea" stroke="#3f8f52" stroke-width="1.3"/><text x="602.5" y="146.0" text-anchor="middle" font-size="11.5" fill="#1f2328">/data/engine/shaders/</text>
 <line x1="213" y1="142" x2="264" y2="142" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
 <line x1="455" y1="142" x2="507" y2="142" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
-<rect x="22" y="170" width="191" height="32" rx="6" fill="#f3f4f6" stroke="#7b838c" stroke-width="1.3"/><text x="117.5" y="190.0" text-anchor="middle" font-size="11.5" fill="#1f2328">resources/vs/</text>
-<rect x="264" y="170" width="191" height="32" rx="6" fill="#e7f0fb" stroke="#3b73b9" stroke-width="1.3"/><text x="359.5" y="190.0" text-anchor="middle" font-size="11.5" fill="#1f2328">resources/vs/</text>
-<rect x="507" y="170" width="191" height="32" rx="6" fill="#e8f5ea" stroke="#3f8f52" stroke-width="1.3"/><text x="602.5" y="190.0" text-anchor="middle" font-size="11.5" fill="#1f2328">/resources/vs/</text>
+<rect x="22" y="170" width="191" height="32" rx="6" fill="#f3f4f6" stroke="#7b838c" stroke-width="1.3"/><text x="117.5" y="190.0" text-anchor="middle" font-size="11.5" fill="#1f2328">resources/vs/*.egh</text>
+<rect x="264" y="170" width="191" height="32" rx="6" fill="#e7f0fb" stroke="#3b73b9" stroke-width="1.3"/><text x="359.5" y="190.0" text-anchor="middle" font-size="11.5" fill="#1f2328">data/graphs/</text>
+<rect x="507" y="170" width="191" height="32" rx="6" fill="#e8f5ea" stroke="#3f8f52" stroke-width="1.3"/><text x="602.5" y="190.0" text-anchor="middle" font-size="11.5" fill="#1f2328">/data/graphs/</text>
 <line x1="213" y1="186" x2="264" y2="186" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
 <line x1="455" y1="186" x2="507" y2="186" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
-<rect x="22" y="214" width="191" height="32" rx="6" fill="#f3f4f6" stroke="#7b838c" stroke-width="1.3"/><text x="117.5" y="234.0" text-anchor="middle" font-size="11.5" fill="#1f2328">resources/*.d2ar</text>
-<rect x="264" y="214" width="191" height="32" rx="6" fill="#e7f0fb" stroke="#3b73b9" stroke-width="1.3"/><text x="359.5" y="234.0" text-anchor="middle" font-size="11.5" fill="#1f2328">resources/*.d2ar</text>
-<rect x="507" y="214" width="191" height="32" rx="6" fill="#e8f5ea" stroke="#3f8f52" stroke-width="1.3"/><text x="602.5" y="234.0" text-anchor="middle" font-size="11.5" fill="#1f2328">/resources/*.d2ar</text>
+<rect x="22" y="214" width="191" height="32" rx="6" fill="#f3f4f6" stroke="#7b838c" stroke-width="1.3"/><text x="117.5" y="234.0" text-anchor="middle" font-size="11.5" fill="#1f2328">Sandbox_Registry.d2ar</text>
+<rect x="264" y="214" width="191" height="32" rx="6" fill="#e7f0fb" stroke="#3b73b9" stroke-width="1.3"/><text x="359.5" y="234.0" text-anchor="middle" font-size="11.5" fill="#1f2328">data/registry.d2ar</text>
+<rect x="507" y="214" width="191" height="32" rx="6" fill="#e8f5ea" stroke="#3f8f52" stroke-width="1.3"/><text x="602.5" y="234.0" text-anchor="middle" font-size="11.5" fill="#1f2328">/data/registry.d2ar</text>
 <line x1="213" y1="230" x2="264" y2="230" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
 <line x1="455" y1="230" x2="507" y2="230" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
-<rect x="22" y="258" width="191" height="32" rx="6" fill="#f3f4f6" stroke="#7b838c" stroke-width="1.3"/><text x="117.5" y="278.0" text-anchor="middle" font-size="11.5" fill="#1f2328">resources/scripts/ (3 DLLs)</text>
-<rect x="264" y="258" width="191" height="32" rx="6" fill="#e7f0fb" stroke="#3b73b9" stroke-width="1.3"/><text x="359.5" y="278.0" text-anchor="middle" font-size="11.5" fill="#1f2328">resources/scripts/</text>
-<rect x="507" y="258" width="191" height="32" rx="6" fill="#e8f5ea" stroke="#3f8f52" stroke-width="1.3"/><text x="602.5" y="278.0" text-anchor="middle" font-size="11.5" fill="#1f2328">/resources/scripts/</text>
+<rect x="22" y="258" width="191" height="32" rx="6" fill="#f3f4f6" stroke="#7b838c" stroke-width="1.3"/><text x="117.5" y="278.0" text-anchor="middle" font-size="11.5" fill="#1f2328">Stimpi-ScriptCore.dll</text>
+<rect x="264" y="258" width="191" height="32" rx="6" fill="#e7f0fb" stroke="#3b73b9" stroke-width="1.3"/><text x="359.5" y="278.0" text-anchor="middle" font-size="11.5" fill="#1f2328">data/engine/scripts/</text>
+<rect x="507" y="258" width="191" height="32" rx="6" fill="#e8f5ea" stroke="#3f8f52" stroke-width="1.3"/><text x="602.5" y="278.0" text-anchor="middle" font-size="11.5" fill="#1f2328">/data/engine/scripts/</text>
 <line x1="213" y1="274" x2="264" y2="274" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
 <line x1="455" y1="274" x2="507" y2="274" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
 <text x="238" y="328" text-anchor="middle" font-size="10.5" font-weight="400" fill="#4a525b" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">step 3: robocopy</text>
@@ -314,8 +314,9 @@ A browser app can't open files from the disk. Emscripten provides **MEMFS** inst
 
 ### Why the paths work
 
-- `WebMain.cpp` sets the working directory to `/`. The engine opens `../Sandbox.d2sproj`, and `..` of the root is still the root, so it finds `/Sandbox.d2sproj`.
-- The project's folder is the folder of its project file, which is `/`.
+- The layout is the one of an exported game (`ProjectPaths::ForGame` and `EnginePaths::ForGame` in `Core/Paths.cpp`). `CreateGameFolder.bat` creates it, for the desktop too.
+- The Runtime looks for `data/` in the folder that `SDL_GetBasePath` returns. That is `/` in the browser.
+- A `config.ini` in the root is optional. There is none, so the default settings are used.
 - The asset registry stores paths with `\`. `FilePath` changes them to `/` on anything but Windows.
 
 ### What isn't included
@@ -326,7 +327,7 @@ A browser app can't open files from the disk. Emscripten provides **MEMFS** inst
 
 ### Limits
 
-- **Nothing is saved.** Files written at runtime, such as the `tmp.d2s` written when play mode starts, are lost when the page reloads. Section 9 has an option for this.
+- **Nothing is saved.** Files written at runtime are lost when the page reloads. Section 9 has an option for this.
 - **Names are case-sensitive.** `Capture.jpg` and `Capture.JPG` are the same file on Windows but not here.
 - **All files stay in memory** and are part of the first download. The demo has about 2.3 MB of them.
 - **Old absolute paths don't work.** Seven lines in `Sandbox_Registry.d2ar`, and some in `StartScene.d2s`, still contain `D:/` paths. DemoScene doesn't use any.
@@ -454,10 +455,10 @@ Libraries that were compiled elsewhere usually don't work, because the Emscripte
 ### Add game files
 
 - **Under `assets/`:** nothing to do. The folder is copied completely.
-- **Another folder in `resources/`:** add a line to step 3 in `build_web.bat`:
+- **Another folder in `resources/`:** add it to `EnginePaths` in `Core/Paths.cpp`, and add a line below `:data` in `CreateGameFolder.bat`:
 
 ```bat
-call :mirror "%ROOT%\resources\fonts" "%VFS%\resources\fonts" || exit /b 1
+call :mirror "%ROOT%resources\fonts" "%DATA%\engine\fonts" || exit /b 1
 ```
 
 ### Add a script assembly
@@ -552,7 +553,7 @@ These messages also appear when everything works: `GetClassInAssembly error load
 
 ## 11. Open points
 
-1. Test play mode, scripts and input in the browser.
+1. Test input in the browser. `DemoScene` plays and its scripts run, checked on 1 January 2027 in Chrome.
 2. Convert shaders generated by the node graph, if the current conversion doesn't cover them.
 3. Implement `AssetManagerRuntime` and remove `EDITOR_OVERRIDE_FALLBACK`.
 4. Scale the canvas to the window. It is fixed at 1280×720 now, and smaller windows get scrollbars.
