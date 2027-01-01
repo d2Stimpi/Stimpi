@@ -183,7 +183,9 @@ namespace Stimpi
 					ImGui::EndMenu();
 				}
 
-				if (ImGui::MenuItem("Quick Save"))
+				// While the scene is played it isn't the one that was edited, and its file would be overwritten with it
+				bool isStopped = SceneManager::Instance()->GetActiveScene()->GetRuntimeState() == RuntimeState::STOPPED;
+				if (ImGui::MenuItem("Quick Save", nullptr, false, isStopped))
 				{
 					FilePath savePath = SceneManager::Instance()->GetActiveScenePath();
 					if (savePath.string().empty())	// The scene is not from a file
