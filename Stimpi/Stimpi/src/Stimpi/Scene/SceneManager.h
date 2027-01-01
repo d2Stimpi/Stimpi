@@ -28,10 +28,11 @@ namespace Stimpi
 		// Loading Scene means deserialize asset data and present the Scene as "Active"
 		// If the file can't be read, it returns false and the active scene stays. If there is none, an empty one without a path is used
 		bool LoadScene(const std::string& filePath);
-		void SaveScene(const std::string& filePath);
+		// Returns false if the file can't be written, the path of the active scene stays then
+		bool SaveScene(const std::string& filePath);
 		// Compares the active scene with how it was loaded or saved. Only for the Editor, while the scene is not played
 		bool HasUnsavedChanges();
-		void SaveScene(Scene* scene, const FilePath& filePath); //TODO: remove once scene registry is used
+		bool SaveScene(Scene* scene, const FilePath& filePath); //TODO: remove once scene registry is used
 
 		// Releases the active scene, for when the application is closed. Listeners are not called
 		void CloseScene() { m_ActiveScene.reset(); }
@@ -42,7 +43,6 @@ namespace Stimpi
 		void RegisterOnScenePreCreateListener(OnScenePreloadListener listener) { m_OnScenePreloadListeners.emplace_back(listener); }
 	
 	private:
-		void WriteScene(Scene* scene, const std::string& filePath);
 		void NotifyOnSceneChange();
 		void NotifyOnScenePreload(std::shared_ptr<Scene> scene);
 

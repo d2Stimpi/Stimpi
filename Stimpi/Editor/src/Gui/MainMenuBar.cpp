@@ -117,7 +117,8 @@ namespace Stimpi
 
 								// Save a new empty scene to make an actual asset file
 								FilePath assetFilePath = filePath;
-								SceneManager::Instance()->SaveScene(scene.get(), assetFilePath);
+								if (!SceneManager::Instance()->SaveScene(scene.get(), assetFilePath))
+									s_Message = "Failed to save the scene, see the log.";
 
 								// Register scene
 								LoadScene(assetFilePath);
@@ -165,7 +166,8 @@ namespace Stimpi
 						std::string filePath = FileDialogs::SaveFile("d2S Scene (*.d2s)\0*.d2s\0");
 						if (!filePath.empty())
 						{
-							SceneManager::Instance()->SaveScene(filePath);
+							if (!SceneManager::Instance()->SaveScene(filePath))
+								s_Message = "Failed to save the scene, see the log.";
 						}
 					}
 
@@ -187,7 +189,8 @@ namespace Stimpi
 					if (savePath.string().empty())	// The scene is not from a file
 						savePath = FileDialogs::SaveFile("d2S Scene (*.d2s)\0*.d2s\0");
 					if (!savePath.string().empty())
-						SceneManager::Instance()->SaveScene(savePath);
+						if (!SceneManager::Instance()->SaveScene(savePath))
+							s_Message = "Failed to save the scene, see the log.";
 				}
 
 				ImGui::Separator();

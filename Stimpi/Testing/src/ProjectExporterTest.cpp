@@ -580,6 +580,12 @@ namespace StimpiTest
 		second.KeepFile("DATA");
 		EXPECT_THROW(second.Prepare({ "data/a.txt" }), std::exception);
 		EXPECT_EQ(Read(m_TestDir / "Folder/data"), "mine");
+
+		// An export that fails halfway
+		second.Prepare({ "data", "b.txt" });
+		CreateFile(second.AddFile("b.txt"));
+		EXPECT_EQ(Read(m_TestDir / "Folder/data"), "mine");
+		EXPECT_EQ(ExportFolder(m_TestDir / "Folder").GetChangedFiles(), std::vector<std::filesystem::path>{ "data" });
 		EXPECT_THROW(second.KeepFile("other"), std::exception);
 	}
 

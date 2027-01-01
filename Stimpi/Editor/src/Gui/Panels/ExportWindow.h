@@ -26,7 +26,12 @@ namespace Stimpi
 		void LoadOptions();
 		// Finds the files again, and what is not saved
 		void Update();
-		void StartExport();
+		void UpdateUnsavedChanges();
+		// After something was changed in the window
+		void OnChange();
+		bool SaveScene();
+		// Asks about an unsaved scene and about changed files first, if there are any
+		void StartExport(bool checkScene);
 		void Export();
 
 		void GameSettings();
@@ -35,6 +40,7 @@ namespace Stimpi
 		void Messages();
 		void FileList();
 		void Buttons();
+		void UnsavedScenePopup();
 		void ChangedFilesPopup();
 
 	private:
@@ -43,6 +49,12 @@ namespace Stimpi
 		std::shared_ptr<Project> m_Project;		// the one that the options are from
 		ExportOptions m_Options;
 
+		// Of the exported game, in config.ini
+		int m_WindowSize[2] = { 0, 0 };
+		bool m_Fullscreen = false;
+		bool m_VSync = false;
+
+		bool m_IsFocused = false;
 		bool m_ShowAssetPopup = false;
 		std::vector<std::string> m_AssetPaths;	// in the popup
 

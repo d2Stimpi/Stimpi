@@ -18,6 +18,7 @@ namespace StimpiTest
 	protected:
 		void SetUp() override
 		{
+			m_PreviousMode = Runtime::GetRuntimeMode();
 			m_Path = (std::filesystem::temp_directory_path() / "StimpiSceneLoadTest.d2s").string();
 			SceneManager::Instance()->NewScene();
 			SceneManager::Instance()->GetActiveScene()->CreateEntity("Unsaved");
@@ -25,7 +26,9 @@ namespace StimpiTest
 		void TearDown() override
 		{
 			std::filesystem::remove(m_Path);
+			std::filesystem::remove("tmp.d2s");
 			SceneManager::Instance()->NewScene();
+			Runtime::SetRuntimeMode(m_PreviousMode);
 		}
 
 		bool Load(const std::string& content)
@@ -34,7 +37,14 @@ namespace StimpiTest
 			return SceneManager::Instance()->LoadScene(m_Path);
 		}
 
+		static std::string Read(const std::string& path)
+		{
+			std::ifstream file(path);
+			return { std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>() };
+		}
+
 		std::string m_Path;
+		RuntimeMode m_PreviousMode = RuntimeMode::APPLICATION;
 	};
 
 	// Saving the active scene must not overwrite a file that couldn't be read
@@ -70,7 +80,6 @@ namespace StimpiTest
 
 	TEST_F(SceneLoadTest, UnsavedChanges)
 	{
-		auto previousMode = Runtime::GetRuntimeMode();
 		Runtime::SetRuntimeMode(RuntimeMode::EDITOR);
 		SceneManager::Instance()->SaveScene(m_Path);
 		ASSERT_TRUE(SceneManager::Instance()->LoadScene(m_Path));
@@ -79,7 +88,33 @@ namespace StimpiTest
 		EXPECT_TRUE(SceneManager::Instance()->HasUnsavedChanges());
 		SceneManager::Instance()->SaveScene(m_Path);
 		EXPECT_FALSE(SceneManager::Instance()->HasUnsavedChanges());
-		Runtime::SetRuntimeMode(previousMode);
+
+		// Play and stop
+		ASSERT_TRUE(SceneManager::Instance()->SaveScene("tmp.d2s"));
+		SceneManager::Instance()->GetActiveScene()->CreateEntity("Spawned");
+		ASSERT_TRUE(SceneManager::Instance()->LoadScene("tmp.d2s"));
+		EXPECT_FALSE(SceneManager::Instance()->HasUnsavedChanges());
+
+		// The path and the changes stay if it can't be saved, here because it is a folder
+		SceneManager::Instance()->GetActiveScene()->CreateEntity("Other");
+		EXPECT_FALSE(SceneManager::Instance()->SaveScene(std::filesystem::temp_directory_path().string()));
+		EXPECT_EQ(SceneManager::Instance()->GetActiveScenePath().string(), FilePath(m_Path).string());
+		EXPECT_TRUE(SceneManager::Instance()->HasUnsavedChanges());
+
+		SceneManager::Instance()->NewScene();
+		EXPECT_TRUE(SceneManager::Instance()->HasUnsavedChanges());
+	}
+
+	TEST_F(SceneLoadTest, SavingAnUnchangedSceneKeepsItsFile)
+	{
+		// Has entities with several animations
+		ASSERT_TRUE(SceneManager::Instance()->LoadScene("../assets/scenes/Demo/DemoScene.d2s"));
+		ASSERT_TRUE(SceneManager::Instance()->SaveScene(m_Path));
+		std::string saved = Read(m_Path);
+		ASSERT_FALSE(saved.empty());
+		ASSERT_TRUE(SceneManager::Instance()->LoadScene(m_Path));
+		ASSERT_TRUE(SceneManager::Instance()->SaveScene(m_Path));
+		EXPECT_EQ(Read(m_Path), saved);
 	}
 
 	TEST_F(SceneLoadTest, RenderCameraIsNotUsedAfterItIsRemoved)

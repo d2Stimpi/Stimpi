@@ -19,6 +19,7 @@
 
 namespace Stimpi
 {
+	static constexpr const char* s_UnsavedScenePopup = "Unsaved scene##Export";
 	static constexpr const char* s_ChangedFilesPopup = "Changed files##Export";
 	static constexpr const char* s_AssetPopup = "AssetSearch##Export";
 
@@ -113,12 +114,19 @@ namespace Stimpi
 			if (m_NeedsUpdate && !ImGui::IsAnyItemActive())
 				Update();
 
+			// The scene and the project can be changed or saved in other windows
+			bool isFocused = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
+			if (isFocused && !m_IsFocused)
+				UpdateUnsavedChanges();
+			m_IsFocused = isFocused;
+
 			GameSettings();
 			AlwaysIncludedAssets();
 			OutputSettings();
 			Messages();
 			FileList();
 			Buttons();
+			UnsavedScenePopup();
 			ChangedFilesPopup();
 		}
 		ImGui::End();
@@ -134,6 +142,13 @@ namespace Stimpi
 		auto defaultDir = (m_Project->GetProjectDir() / "Build" / "Game").u8string();
 		m_Options = {};
 		m_Options.m_OutputDir = ToPath(EditorSettings::GetProjectValue(*m_Project, "ExportDir", defaultDir));
+
+		WindowConfiguration window;
+		const ConfigFile& gameConfig = m_Project->GetExportConfig().m_GameConfig;
+		m_WindowSize[0] = gameConfig.GetInt("Window", "Width", window.m_WindowWidth);
+		m_WindowSize[1] = gameConfig.GetInt("Window", "Height", window.m_WindowHeight);
+		m_Fullscreen = gameConfig.GetBool("Window", "Fullscreen", window.m_Fullscreen);
+		m_VSync = gameConfig.GetBool("Window", "VSync", window.m_VSync);
 
 		// The last used one, or the first one that is built
 		std::string lastConfig = EditorSettings::GetProjectValue(*m_Project, "ExportBuildConfig", "");
@@ -158,6 +173,11 @@ namespace Stimpi
 			m_TotalSize += m_FileSizes.back();
 		}
 
+		UpdateUnsavedChanges();
+	}
+
+	void ExportWindow::UpdateUnsavedChanges()
+	{
 		// The scene is exported from its file
 		auto sceneManager = SceneManager::Instance();
 		auto scenePath = sceneManager->GetActiveScenePath().GetPath();
@@ -171,13 +191,38 @@ namespace Stimpi
 		m_HasUnsavedSettings = m_Project->HasUnsavedSettings();
 	}
 
-	void ExportWindow::StartExport()
+	void ExportWindow::OnChange()
+	{
+		m_NeedsUpdate = true;
+		m_Result.clear();
+	}
+
+	bool ExportWindow::SaveScene()
+	{
+		OnChange();
+		auto sceneManager = SceneManager::Instance();
+		bool isSaved = sceneManager->SaveScene(sceneManager->GetActiveScenePath().string());
+		if (!isSaved)
+		{
+			m_IsExported = false;
+			m_Result = "Failed to save the scene, see the log.";
+		}
+		return isSaved;
+	}
+
+	void ExportWindow::StartExport(bool checkScene)
 	{
 		// The files can have changed since the list was shown
 		Update();
 		m_Result.clear();
 		if (!m_Manifest.m_Errors.empty())
 			return;
+
+		if (checkScene && m_HasUnsavedScene)
+		{
+			ImGui::OpenPopup(s_UnsavedScenePopup);
+			return;
+		}
 
 		if (m_Manifest.m_ChangedFiles.empty())
 		{
@@ -204,32 +249,33 @@ namespace Stimpi
 		ExportConfig& config = m_Project->GetExportConfig();
 		ImGui::PushItemWidth(300.0f);
 		InputText("Name of the game##Export", config.m_GameName);
-		m_NeedsUpdate |= ImGui::IsItemDeactivatedAfterEdit();
+		if (ImGui::IsItemDeactivatedAfterEdit())
+			OnChange();
 		ImGui::PopItemWidth();
 
-		WindowConfiguration window;
-		int size[2] = { config.m_GameConfig.GetInt("Window", "Width", window.m_WindowWidth), config.m_GameConfig.GetInt("Window", "Height", window.m_WindowHeight) };
 		ImGui::SetNextItemWidth(300.0f);
-		if (ImGui::InputInt2("Window size##Export", size) && size[0] > 0 && size[1] > 0)
+		if (ImGui::InputInt2("Window size##Export", m_WindowSize))
 		{
-			config.m_GameConfig.Set("Window", "Width", std::to_string(size[0]));
-			config.m_GameConfig.Set("Window", "Height", std::to_string(size[1]));
+			for (int& size : m_WindowSize)
+				size = std::max(size, 1);
+			config.m_GameConfig.Set("Window", "Width", std::to_string(m_WindowSize[0]));
+			config.m_GameConfig.Set("Window", "Height", std::to_string(m_WindowSize[1]));
 		}
 		EditorUtils::SetActiveItemCaptureKeyboard(false);
-		m_NeedsUpdate |= ImGui::IsItemDeactivatedAfterEdit();
+		if (ImGui::IsItemDeactivatedAfterEdit())
+			OnChange();
 
-		auto checkbox = [&](const char* label, const char* key, bool defaultValue)
+		auto checkbox = [&](const char* label, const char* key, bool& value)
 		{
-			bool value = config.m_GameConfig.GetBool("Window", key, defaultValue);
 			if (ImGui::Checkbox(label, &value))
 			{
 				config.m_GameConfig.Set("Window", key, value ? "true" : "false");
-				m_NeedsUpdate = true;
+				OnChange();
 			}
 		};
-		checkbox("Fullscreen##Export", "Fullscreen", window.m_Fullscreen);
+		checkbox("Fullscreen##Export", "Fullscreen", m_Fullscreen);
 		ImGui::SameLine();
-		checkbox("VSync##Export", "VSync", window.m_VSync);
+		checkbox("VSync##Export", "VSync", m_VSync);
 	}
 
 	void ExportWindow::AlwaysIncludedAssets()
@@ -252,7 +298,7 @@ namespace Stimpi
 		if (removed >= 0)
 		{
 			assets.erase(assets.begin() + removed);
-			m_NeedsUpdate = true;
+			OnChange();
 		}
 
 		if (ImGui::Button("Add...##ExportAsset"))
@@ -278,7 +324,7 @@ namespace Stimpi
 				FilePath selected(std::filesystem::u8path(SearchPopup::GetSelection()));
 				if (std::none_of(assets.begin(), assets.end(), [&](const FilePath& asset) { return asset.GetPath() == selected.GetPath(); }))
 					assets.push_back(selected);
-				m_NeedsUpdate = true;
+				OnChange();
 				m_ShowAssetPopup = false;
 			}
 		}
@@ -291,9 +337,11 @@ namespace Stimpi
 
 		auto saveDir = [&]()
 		{
+			// Not relative to the working directory of the Editor
+			if (!m_Options.m_OutputDir.empty())
+				m_Options.m_OutputDir = (m_Project->GetProjectDir() / m_Options.m_OutputDir).lexically_normal();
 			EditorSettings::SetProjectValue(*m_Project, "ExportDir", m_Options.m_OutputDir.u8string());
-			m_NeedsUpdate = true;
-			m_Result.clear();
+			OnChange();
 		};
 
 		std::string dir = m_Options.m_OutputDir.u8string();
@@ -325,8 +373,7 @@ namespace Stimpi
 				{
 					m_Options.m_BuildConfig = config;
 					EditorSettings::SetProjectValue(*m_Project, "ExportBuildConfig", ProjectExporter::BuildConfigToString(config));
-					m_NeedsUpdate = true;
-					m_Result.clear();
+					OnChange();
 				}
 			}
 			ImGui::EndCombo();
@@ -350,11 +397,11 @@ namespace Stimpi
 		if (m_HasUnsavedScene)
 		{
 			text(s_WarningColor, "The open scene is different from its file, which is the one that is exported.");
+			// While it is played it isn't the scene that was edited
+			ImGui::BeginDisabled(SceneManager::Instance()->GetActiveScene()->GetRuntimeState() != RuntimeState::STOPPED);
 			if (ImGui::Button("Save scene##Export"))
-			{
-				SceneManager::Instance()->SaveScene(SceneManager::Instance()->GetActiveScenePath().string());
-				m_NeedsUpdate = true;
-			}
+				SaveScene();
+			ImGui::EndDisabled();
 		}
 		for (auto& message : m_Manifest.m_Warnings)
 			text(s_WarningColor, message);
@@ -404,7 +451,7 @@ namespace Stimpi
 		bool isStopped = SceneManager::Instance()->GetActiveScene()->GetRuntimeState() == RuntimeState::STOPPED;
 		ImGui::BeginDisabled(!isStopped || !m_Manifest.m_Errors.empty());
 		if (ImGui::Button("Export##ExportButton", { 120.0f, 0.0f }))
-			StartExport();
+			StartExport(true);
 		ImGui::EndDisabled();
 
 		ImGui::SameLine();
@@ -415,12 +462,12 @@ namespace Stimpi
 		ImGui::BeginDisabled(!m_HasUnsavedSettings);
 		if (ImGui::Button("Save project##Export"))
 		{
+			OnChange();
 			if (!m_Project->Save())
 			{
 				m_IsExported = false;
 				m_Result = "Failed to save the project, see the log.";
 			}
-			m_NeedsUpdate = true;
 		}
 		ImGui::EndDisabled();
 
@@ -444,6 +491,35 @@ namespace Stimpi
 			ImGui::TextWrapped("%s", m_Result.c_str());
 			ImGui::PopStyleColor();
 		}
+	}
+
+	void ExportWindow::UnsavedScenePopup()
+	{
+		if (!ImGui::BeginPopupModal(s_UnsavedScenePopup, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+			return;
+
+		bool isConfirmed = false;
+		ImGui::TextUnformatted("The open scene has unsaved changes, which are not exported.");
+		ImGui::Spacing();
+		if (ImGui::Button("Save and export##UnsavedScene"))
+		{
+			isConfirmed = SaveScene();
+			ImGui::CloseCurrentPopup();
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Export without them##UnsavedScene"))
+		{
+			isConfirmed = true;
+			ImGui::CloseCurrentPopup();
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Cancel##UnsavedScene"))
+			ImGui::CloseCurrentPopup();
+		ImGui::EndPopup();
+
+		// Can open the next popup, so it has to be outside of this one
+		if (isConfirmed)
+			StartExport(false);
 	}
 
 	void ExportWindow::ChangedFilesPopup()

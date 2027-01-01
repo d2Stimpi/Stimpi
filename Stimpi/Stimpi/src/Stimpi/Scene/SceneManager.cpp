@@ -75,19 +75,9 @@ namespace Stimpi
 		return true;
 	}
 
-	void SceneManager::SaveScene(const std::string& filePath)
+	bool SceneManager::SaveScene(const std::string& filePath)
 	{
-		if (filePath != "tmp.d2s")
-			m_ActiveScenePath = filePath;
-
-		WriteScene(m_ActiveScene.get(), filePath);
-	}
-
-	void SceneManager::WriteScene(Scene* scene, const std::string& filePath)
-	{
-		SceneSerializer serializer(scene);
-		if (serializer.Serialize(filePath) && FilePath(filePath).GetFileName() != "tmp.d2s" && Runtime::IsEditorMode())
-			m_SavedScene = serializer.SerializeToString();
+		return SaveScene(m_ActiveScene.get(), FilePath(filePath));
 	}
 
 	bool SceneManager::HasUnsavedChanges()
@@ -98,12 +88,19 @@ namespace Stimpi
 		return m_SavedScene != SceneSerializer(m_ActiveScene.get()).SerializeToString();
 	}
 
-	void SceneManager::SaveScene(Scene* scene, const FilePath& filePath)
+	bool SceneManager::SaveScene(Scene* scene, const FilePath& filePath)
 	{
-		if (filePath.GetFileName() != "tmp.d2s")
-			m_ActiveScenePath = filePath;
+		SceneSerializer serializer(scene);
+		if (!serializer.Serialize(filePath.string()))
+			return false;
 
-		WriteScene(scene, filePath.string());
+		if (filePath.GetFileName() != "tmp.d2s")
+		{
+			m_ActiveScenePath = filePath;
+			if (Runtime::IsEditorMode())
+				m_SavedScene = serializer.SerializeToString();
+		}
+		return true;
 	}
 
 	void SceneManager::LoadStartingScene()
