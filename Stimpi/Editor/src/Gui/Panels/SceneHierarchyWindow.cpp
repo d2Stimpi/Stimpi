@@ -15,6 +15,7 @@
 
 #include "Stimpi/Asset/AssetManager.h"
 #include "Stimpi/Asset/PrefabManager.h"
+#include "Stimpi/Asset/TextureImporter.h"
 #include "Stimpi/Core/InputManager.h"
 #include "Stimpi/Core/WindowManager.h"
 #include "Stimpi/Graphics/ShaderRegistry.h"
@@ -687,7 +688,7 @@ namespace Stimpi
 				std::string filePath = FileDialogs::OpenFile("Texture (*.jpg)\0*.jpg\0(*.png)\0*.png\0");
 				if (!filePath.empty())
 				{
-					AssetHandle handle = AssetManager::GetEditorAssetManager()->ImportTexture(filePath);
+					AssetHandle handle = TextureImporter::ImportTextureFile(*AssetManager::GetEditorAssetManager(), filePath);
 					if (handle)
 						component.m_TextureAssetHandle = handle;
 				}

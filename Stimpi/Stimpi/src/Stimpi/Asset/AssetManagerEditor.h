@@ -47,12 +47,13 @@ namespace Stimpi
 		// Absolute paths, ex: from a file dialog, are saved relative to the assets folder.
 		// Returns the existing handle if the file is already registered, and an invalid one if it is outside of the assets folder
 		AssetHandle RegisterAsset(const AssetMetadata& metadata);
-		// Same as RegisterAsset, but a texture outside of the assets folder is copied to assets/textures
-		AssetHandle ImportTexture(const std::filesystem::path& filePath);
 		bool IsAssetRegistered(const FilePath& filePath);
 
 		// Set by the project
 		void SetAssetsDir(const std::filesystem::path& assetsDir) { m_AssetsDir = assetsDir; }
+		const std::filesystem::path& GetAssetsDir() const { return m_AssetsDir; }
+		// A relative path is always seen as relative to the assets folder
+		bool IsInAssetsDir(const std::filesystem::path& filePath) const { return !ToRegistryPath(filePath).empty(); }
 
 		const AssetRegistry& GetAssetRegistry() const { return m_AssetRegistry; }
 		bool SerializeAssetRegistry(const FilePath& filePath) { return SerializeAssetRegistry(m_AssetRegistry, filePath); }

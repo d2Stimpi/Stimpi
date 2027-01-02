@@ -1,5 +1,6 @@
 #include "ProjectTest.h"
 
+#include "Stimpi/Asset/TextureImporter.h"
 #include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/Graphics/ShaderRegistry.h"
 #include "Stimpi/Utils/SystemUtils.h"
@@ -225,12 +226,12 @@ namespace StimpiTest
 		EXPECT_EQ(assets->GetAssetMetadata(handle).m_FilePath.string(), std::filesystem::path("textures/inside.png").make_preferred().string());
 
 #ifdef _WIN32
-		EXPECT_EQ(assets->ImportTexture(project->GetAssetsDir() / "Textures" / "INSIDE.png"), handle);
+		EXPECT_EQ(TextureImporter::ImportTextureFile(*assets, project->GetAssetsDir() / "Textures" / "INSIDE.png"), handle);
 #endif
 		// The same file gets the same handle, for each spelling of its path
 		size_t count = assets->GetAssetRegistry().size();
 		EXPECT_EQ(assets->RegisterAsset({ AssetType::TEXTURE, "textures/inside.png" }), handle);
-		EXPECT_EQ(assets->ImportTexture(project->GetAssetsDir() / "textures" / "inside.png"), handle);
+		EXPECT_EQ(TextureImporter::ImportTextureFile(*assets, project->GetAssetsDir() / "textures" / "inside.png"), handle);
 		EXPECT_TRUE(assets->IsAssetRegistered(project->GetAssetsDir() / "textures" / "inside.png"));
 		EXPECT_EQ(assets->GetAssetRegistry().size(), count);
 
@@ -247,23 +248,23 @@ namespace StimpiTest
 		auto outside = m_TestDir / "outside.png";
 
 		WriteFile(outside, "first");
-		AssetHandle first = assets->ImportTexture(outside);
+		AssetHandle first = TextureImporter::ImportTextureFile(*assets, outside);
 		ASSERT_NE(first, INVALID_ASSET_HANDLE);
 		EXPECT_TRUE(std::filesystem::exists(project->GetAssetsDir() / "textures" / "outside.png"));
 		EXPECT_TRUE(std::filesystem::exists(outside));
 
 		// Importing it again doesn't make another copy
-		EXPECT_EQ(assets->ImportTexture(outside), first);
+		EXPECT_EQ(TextureImporter::ImportTextureFile(*assets, outside), first);
 
 		// Another texture with the same name doesn't replace the first one
 		WriteFile(outside, "other");
-		AssetHandle other = assets->ImportTexture(outside);
+		AssetHandle other = TextureImporter::ImportTextureFile(*assets, outside);
 		ASSERT_NE(other, INVALID_ASSET_HANDLE);
 		EXPECT_NE(other, first);
 		EXPECT_EQ(assets->GetAssetMetadata(other).m_FilePath.GetFileName(), "outside_1.png");
 		EXPECT_EQ(assets->GetAssetMetadata(first).m_FilePath.GetFileName(), "outside.png");
 
-		EXPECT_EQ(assets->ImportTexture(m_TestDir / "missing.png"), INVALID_ASSET_HANDLE);
+		EXPECT_EQ(TextureImporter::ImportTextureFile(*assets, m_TestDir / "missing.png"), INVALID_ASSET_HANDLE);
 	}
 
 	TEST_F(ProjectTest, AbsolutePathsInOldRegistry)

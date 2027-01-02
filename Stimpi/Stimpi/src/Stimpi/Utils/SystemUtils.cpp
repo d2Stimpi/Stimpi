@@ -59,6 +59,17 @@ namespace Stimpi
 		return true;
 	}
 
+	bool FileSystem::HasSameContent(const std::filesystem::path& first, const std::filesystem::path& second)
+	{
+		if (std::filesystem::file_size(first) != std::filesystem::file_size(second))
+			return false;
+
+		std::ifstream firstFile(first, std::ios::binary);
+		std::ifstream secondFile(second, std::ios::binary);
+		return firstFile && secondFile &&
+			std::equal(std::istreambuf_iterator<char>(firstFile), std::istreambuf_iterator<char>(), std::istreambuf_iterator<char>(secondFile));
+	}
+
 	std::string System::ExecuteCmd(const std::string& cmd)
 	{
 		std::system(cmd.c_str());

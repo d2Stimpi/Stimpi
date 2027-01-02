@@ -15,17 +15,6 @@
 
 namespace Stimpi
 {
-	static bool HasSameContent(const std::filesystem::path& first, const std::filesystem::path& second)
-	{
-		if (std::filesystem::file_size(first) != std::filesystem::file_size(second))
-			return false;
-
-		std::ifstream firstFile(first, std::ios::binary);
-		std::ifstream secondFile(second, std::ios::binary);
-		return firstFile && secondFile &&
-			std::equal(std::istreambuf_iterator<char>(firstFile), std::istreambuf_iterator<char>(), std::istreambuf_iterator<char>(secondFile));
-	}
-
 	std::shared_ptr<Asset> AssetManagerEditor::GetAsset(AssetHandle handle)
 	{
 		std::shared_ptr<Asset> asset;
@@ -159,41 +148,6 @@ namespace Stimpi
 		OnAssetRegistered(handle, registryMetadata);
 
 		return handle;
-	}
-
-	AssetHandle AssetManagerEditor::ImportTexture(const std::filesystem::path& filePath)
-	{
-		if (!ToRegistryPath(filePath).empty())
-			return RegisterAsset({ AssetType::TEXTURE, filePath });
-
-		// TODO: let the user choose how a file is imported, with an Editor setting for the default behaviour
-		try
-		{
-			auto texturesDir = m_AssetsDir / "textures";
-			std::filesystem::create_directories(texturesDir);
-
-			// Never replace another texture with the same name
-			auto target = texturesDir / filePath.filename();
-			for (int i = 1; std::filesystem::exists(target) && !HasSameContent(filePath, target); i++)
-				target = texturesDir / (filePath.stem().string() + "_" + std::to_string(i) + filePath.extension().string());
-
-			if (std::filesystem::exists(target))
-			{
-				ST_CORE_INFO("Texture {} is already in the project: {}", filePath.string(), target.string());
-			}
-			else
-			{
-				std::filesystem::copy_file(filePath, target);
-				ST_CORE_INFO("Texture {} is not in the assets folder, copied it to {}", filePath.string(), target.string());
-			}
-
-			return RegisterAsset({ AssetType::TEXTURE, target });
-		}
-		catch (const std::exception& e)
-		{
-			ST_CORE_ERROR("Failed to copy a texture to the assets folder: {}", e.what());
-			return INVALID_ASSET_HANDLE;
-		}
 	}
 
 	std::filesystem::path AssetManagerEditor::ToRegistryPath(const std::filesystem::path& filePath) const

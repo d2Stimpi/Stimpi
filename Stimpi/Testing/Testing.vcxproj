@@ -343,6 +343,7 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\yaml-cpp\yaml-cpp.dll\ (xcopy /Q /E /Y 
     <ClCompile Include="..\vendor\googletest\googletest\src\gtest-all.cc" />
     <ClCompile Include="src\CmdStackTest.cpp" />
     <ClCompile Include="src\ConfigFileTest.cpp" />
+    <ClCompile Include="src\FileSystemTest.cpp" />
     <ClCompile Include="src\MissingAssetTest.cpp" />
     <ClCompile Include="src\ProjectExporterTest.cpp" />
     <ClCompile Include="src\ProjectTest.cpp" />
