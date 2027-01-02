@@ -13,6 +13,7 @@
 #include "Gui/NNode/NGraphRegistry.h"
 #include "Gui/Panels/ScriptFieldFragment.h"
 
+#include "Stimpi/Asset/AssetManager.h"
 #include "Stimpi/Asset/PrefabManager.h"
 #include "Stimpi/Core/InputManager.h"
 #include "Stimpi/Core/WindowManager.h"
@@ -154,7 +155,7 @@ namespace Stimpi
 			{
 				// TODO: [globally] should be reworked - switching the display of focused entities or whole scene
 
-				auto assetManager = ProjectManager::GetActiveProject()->GetEditorAssetManager();
+				auto assetManager = AssetManager::GetEditorAssetManager();
 				AssetHandle prefabHandle = assetManager->GetAssetHandle(*static_cast<FilePath*>(e->GetData()));
 				SetPrefabDisplayMode(prefabHandle);
 			}
@@ -672,7 +673,7 @@ namespace Stimpi
 
 		if (ImGui::CollapsingHeaderIcon("Sprite##ComponentName", EditorResources::GetIconTextureID(EDITOR_ICON_SPRITE), ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_AllowOverlap))
 		{
-			AssetMetadata metadata = ProjectManager::GetActiveProject()->GetEditorAssetManager()->GetAssetMetadata(component.m_TextureAssetHandle);
+			AssetMetadata metadata = AssetManager::GetEditorAssetManager()->GetAssetMetadata(component.m_TextureAssetHandle);
 			std::filesystem::path texturePath = metadata.m_FilePath;
 
 			ImGui::Spacing();
@@ -686,7 +687,7 @@ namespace Stimpi
 				std::string filePath = FileDialogs::OpenFile("Texture (*.jpg)\0*.jpg\0(*.png)\0*.png\0");
 				if (!filePath.empty())
 				{
-					AssetHandle handle = ProjectManager::GetActiveProject()->GetEditorAssetManager()->ImportTexture(filePath);
+					AssetHandle handle = AssetManager::GetEditorAssetManager()->ImportTexture(filePath);
 					if (handle)
 						component.m_TextureAssetHandle = handle;
 				}
@@ -694,7 +695,7 @@ namespace Stimpi
 
 			UIPayload::BeginTarget(PAYLOAD_TEXTURE, [&component](void* data, uint32_t size) {
 				AssetHandle handle = *(AssetHandle*)data;
-				AssetMetadata metadata = ProjectManager::GetActiveProject()->GetEditorAssetManager()->GetAssetMetadata(handle);
+				AssetMetadata metadata = AssetManager::GetEditorAssetManager()->GetAssetMetadata(handle);
 				ST_INFO("Texture data dropped: {}", metadata.m_FilePath.string());
 				component.m_TextureAssetHandle = handle;
 				});
@@ -807,7 +808,7 @@ namespace Stimpi
 
 			UIPayload::BeginTarget(PAYLOAD_ANIMATION, [&component](void* data, uint32_t size) {
 				AssetHandle handle = *(AssetHandle*)data;
-				AssetMetadata metadata = ProjectManager::GetActiveProject()->GetEditorAssetManager()->GetAssetMetadata(handle);
+				AssetMetadata metadata = AssetManager::GetEditorAssetManager()->GetAssetMetadata(handle);
 				ST_INFO("Texture data dropped: {0}", metadata.m_FilePath.string());
 				component.SetDefailtAnimation(handle);
 				});
@@ -985,7 +986,7 @@ namespace Stimpi
 				// Target for custom shader field
 				UIPayload::BeginTarget(PAYLOAD_SHADER, [&component](void* data, uint32_t size) {
 					AssetHandle shaderHandle = *((AssetHandle*)data);
-					AssetMetadata metadata = ProjectManager::GetActiveProject()->GetEditorAssetManager()->GetAssetMetadata(shaderHandle);
+					AssetMetadata metadata = AssetManager::GetEditorAssetManager()->GetAssetMetadata(shaderHandle);
 					ST_INFO("Shader data dropped: {}", metadata.m_FilePath.string());
 					component.m_Material = std::make_shared<Material>(shaderHandle);
 					});
@@ -1627,7 +1628,7 @@ namespace Stimpi
 			{
 				// Change the file data contents when updating the prefab by writing temp prefab data over asset file
 				PrefabComponent& component = s_SHWContext.m_PrefabViewEntity.GetComponent<PrefabComponent>();
-				auto& metadata = ProjectManager::GetActiveProject()->GetEditorAssetManager()->GetAssetMetadata(component.m_PrefabHandle);
+				auto& metadata = AssetManager::GetEditorAssetManager()->GetAssetMetadata(component.m_PrefabHandle);
 				FilePath prefabDataPath = ProjectManager::GetActiveProject()->GetAssetsDir() / metadata.m_FilePath;
 
 				// Make sure that the new updated asset has the same prefab UUID
@@ -1690,7 +1691,7 @@ namespace Stimpi
 
 			// Compare temp saved prefab asset data with the original
 			PrefabComponent& component = s_SHWContext.m_PrefabViewEntity.GetComponent<PrefabComponent>();
-			auto& metadata = ProjectManager::GetActiveProject()->GetEditorAssetManager()->GetAssetMetadata(component.m_PrefabHandle);
+			auto& metadata = AssetManager::GetEditorAssetManager()->GetAssetMetadata(component.m_PrefabHandle);
 			FilePath prefabDataPath = ProjectManager::GetActiveProject()->GetAssetsDir() / metadata.m_FilePath;
 			std::vector<std::string> ignoreComponentNameList = { "UUIDComponent", "TagComponent", "QuadComponent",
 				"HierarchyComponent", "EntityHierarchyData"};

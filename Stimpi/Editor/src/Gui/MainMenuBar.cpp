@@ -109,7 +109,7 @@ namespace Stimpi
 						if (!filePath.empty())
 						{
 							AssetMetadata sceneMetadata = { AssetType::SCENE, filePath };
-							auto assetManager = ProjectManager::GetActiveProject()->GetEditorAssetManager();
+							auto assetManager = AssetManager::GetEditorAssetManager();
 							AssetHandle sceneAssetHandle = assetManager->CreateAsset(sceneMetadata);
 							if (sceneAssetHandle)	// Invalid if the file is not in the assets folder
 							{

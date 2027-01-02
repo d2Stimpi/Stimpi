@@ -9,6 +9,7 @@
 #include "Gui/Utils/EditorResources.h"
 #include "Stimpi/Graphics/Renderer2D.h"
 #include "Stimpi/Asset/TextureImporter.h"
+#include "Stimpi/Asset/AssetManager.h"
 #include "Stimpi/Asset/PrefabManager.h"
 
 #include "Stimpi/Scene/SceneManager.h"
@@ -199,7 +200,7 @@ namespace Stimpi
 		// Accept Scene as drag-drop item to load it
 		UIPayload::BeginTarget(PAYLOAD_SCENE, [](void* data, uint32_t size) {
 			AssetHandle handle = *(AssetHandle*)data;
-			AssetMetadata metadata = ProjectManager::GetActiveProject()->GetEditorAssetManager()->GetAssetMetadata(handle);
+			AssetMetadata metadata = AssetManager::GetEditorAssetManager()->GetAssetMetadata(handle);
 			ST_CORE_INFO("Scene data dropped: {0}", metadata.m_FilePath.string());
 			FilePath assetFilePath = ProjectManager::GetActiveProject()->GetAssetsDir() / metadata.m_FilePath;
 			SceneManager::Instance()->LoadScene(assetFilePath);

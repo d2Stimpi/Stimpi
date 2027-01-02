@@ -125,10 +125,10 @@ namespace Stimpi
 			});
 
 		// Prefab asset update handler registration
-		auto assetManager = ProjectManager::GetActiveProject()->GetEditorAssetManager();
+		auto assetManager = AssetManager::GetEditorAssetManager();
 		assetManager->RegisterAssetReloadHandler(new AssetReloadHandler([](AssetHandle assetHandle) -> void
 			{
-				auto assetManager = ProjectManager::GetActiveProject()->GetEditorAssetManager();
+				auto assetManager = AssetManager::GetEditorAssetManager();
 				auto asset = assetManager->GetAsset(assetHandle);
 				if (asset->GetType() == AssetType::PREFAB)
 				{

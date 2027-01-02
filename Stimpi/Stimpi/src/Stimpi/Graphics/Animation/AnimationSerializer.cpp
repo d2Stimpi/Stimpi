@@ -3,7 +3,6 @@
 
 #include "Stimpi/Log.h"
 #include "Stimpi/Utils/FilePath.h"
-#include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/Asset/AssetManager.h"
 #include "Stimpi/Core/Runtime.h"
 #include "Stimpi/Utils/SystemUtils.h"
@@ -78,7 +77,7 @@ namespace Stimpi
 			// Temp legacy TODO: remove after converting files
 			if (animation["Texture"])
 			{
-				handle = ProjectManager::GetActiveProject()->GetEditorAssetManager()->GetAssetHandle(animation["Texture"].as<std::string>());
+				handle = AssetManager::GetEditorAssetManager()->GetAssetHandle(animation["Texture"].as<std::string>());
 			}
 
 			if (animation["TextureAssetHandle"])
@@ -88,7 +87,7 @@ namespace Stimpi
 				// Check asset type, expected Texture
 				if (Runtime::IsEditorMode())
 				{
-					AssetMetadata metadata = ProjectManager::GetActiveProject()->GetEditorAssetManager()->GetAssetMetadata(handle);
+					AssetMetadata metadata = AssetManager::GetEditorAssetManager()->GetAssetMetadata(handle);
 					ST_CORE_ASSERT_MSG(metadata.m_Type != AssetType::TEXTURE, "Animation: wrong asset type used!");
 				}
 			}

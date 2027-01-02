@@ -356,7 +356,7 @@ namespace Stimpi
 			ST_CORE_ASSERT_MSG(!Runtime::IsEditorMode(), "SpriteComponent - not Editor mode runtime!");
 			if (filePath.Exists())
 			{
-				m_TextureAssetHandle = ProjectManager::GetActiveProject()->GetEditorAssetManager()->GetAssetHandle(filePath);
+				m_TextureAssetHandle = AssetManager::GetEditorAssetManager()->GetAssetHandle(filePath);
 				if (m_TextureAssetHandle == 0)
 					ST_CORE_INFO("Asset {} is not registered!", filePath.string());
 			}
@@ -398,7 +398,7 @@ namespace Stimpi
 				if (filePath.Exists())
 				{
 					FilePath relativePath = std::filesystem::relative(filePath, ProjectManager::GetActiveProject()->GetAssetsDir());
-					m_TextureAssetHandle = ProjectManager::GetActiveProject()->GetEditorAssetManager()->GetAssetHandle(relativePath);
+					m_TextureAssetHandle = AssetManager::GetEditorAssetManager()->GetAssetHandle(relativePath);
 					if (m_TextureAssetHandle == 0)
 						ST_CORE_INFO("Asset {} is not registered!", filePath.string());
 				}

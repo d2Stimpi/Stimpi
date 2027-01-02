@@ -2,7 +2,7 @@
 #include "Stimpi/Graphics/ShaderRegistry.h"
 
 #include "Stimpi/Log.h"
-#include "Stimpi/Core/ProjectManager.h"
+#include "Stimpi/Asset/AssetManager.h"
 
 namespace Stimpi
 {
@@ -12,7 +12,7 @@ namespace Stimpi
 
 	void ShaderRegistry::RegisterShader(AssetHandle shaderHandle)
 	{
-		AssetMetadata metadata = ProjectManager::GetActiveProject()->GetEditorAssetManager()->GetAssetMetadata(shaderHandle);
+		AssetMetadata metadata = AssetManager::GetEditorAssetManager()->GetAssetMetadata(shaderHandle);
 		if (metadata.m_Type != AssetType::NONE)	// equivalent to IsAssetHandleValid()
 		{
 			std::string shaderName = metadata.m_FilePath.GetFileName();
@@ -28,7 +28,7 @@ namespace Stimpi
 
 	void ShaderRegistry::UnregisterShader(AssetHandle shaderHandle)
 	{
-		AssetMetadata metadata = ProjectManager::GetActiveProject()->GetEditorAssetManager()->GetAssetMetadata(shaderHandle);
+		AssetMetadata metadata = AssetManager::GetEditorAssetManager()->GetAssetMetadata(shaderHandle);
 		if (metadata.m_Type != AssetType::NONE)	// equivalent to IsAssetHandleValid()
 		{
 			std::string shaderName = metadata.m_FilePath.GetFileName();

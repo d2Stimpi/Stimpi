@@ -16,5 +16,11 @@ namespace Stimpi
 		}
 
 		static AssetHandle GetAssetHandle(const AssetMetadata& metadata);
+
+		// The one of the active project
+		static std::shared_ptr<AssetManagerEditor> GetEditorAssetManager()
+		{
+			return ProjectManager::GetActiveProject()->GetEditorAssetManager();
+		}
 	};
 }
