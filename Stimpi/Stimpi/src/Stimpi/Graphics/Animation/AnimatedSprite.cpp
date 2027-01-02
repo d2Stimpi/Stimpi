@@ -63,19 +63,17 @@ namespace Stimpi
 
 			if (m_TimeElapsed >= m_FrameDuration)
 			{
-				m_CurrentFrame++;
-
 				// Reset time track, and keep the "change"
 				m_TimeElapsed -= m_FrameDuration;
-				if ((m_CurrentFrame == m_FramesCount - 1) && m_WrapMode == AnimationWrapMode::ONCE)
-				{
-					m_State = AnimationState::COMPELETED;
-				}
 
-				if (m_WrapMode == AnimationWrapMode::LOOPING)
-					m_CurrentFrame %= m_FramesCount;
-				else if (m_WrapMode == AnimationWrapMode::CLAMP)
-					m_CurrentFrame = animation->GetFrames().size() - 1;
+				if (m_CurrentFrame + 1 < m_FramesCount)
+					m_CurrentFrame++;
+				else if (m_WrapMode == AnimationWrapMode::LOOPING)
+					m_CurrentFrame = 0;
+				else if (m_WrapMode == AnimationWrapMode::ONCE)
+					m_State = AnimationState::COMPELETED;
+				else // CLAMP stays RUNNING on the last frame, a completed sprite is not rendered
+					m_TimeElapsed = 0.0f;
 			}
 
 			//ST_CORE_INFO("Elapsed {}, FrameTime {}", m_TimeElapsed, m_FrameTime);

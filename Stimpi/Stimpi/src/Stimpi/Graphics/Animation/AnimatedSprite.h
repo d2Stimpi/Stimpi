@@ -37,7 +37,13 @@ namespace Stimpi
 		float GetPlaybackSpeed() { return m_PlaybackSpeed; }
 
 		void Stop() { m_State = AnimationState::STOPPED; m_CurrentFrame = 0; m_TimeElapsed = 0.0f; }
-		void Start() { m_State = AnimationState::RUNNING; }
+		void Start()
+		{
+			// A completed animation plays again from the first frame, a paused one continues
+			if (m_State == AnimationState::COMPELETED)
+				Stop();
+			m_State = AnimationState::RUNNING;
+		}
 		void Pause() { m_State = AnimationState::PAUSED; }
 
 		AnimationState GetAnimationState() { return m_State; }

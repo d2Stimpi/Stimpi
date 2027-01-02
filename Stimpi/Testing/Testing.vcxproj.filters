@@ -164,6 +164,9 @@
     <ClCompile Include="..\vendor\googletest\googletest\src\gtest-all.cc">
       <Filter>vendor\googletest\googletest\src</Filter>
     </ClCompile>
+    <ClCompile Include="src\AnimatedSpriteTest.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
     <ClCompile Include="src\CmdStackTest.cpp">
       <Filter>src</Filter>
     </ClCompile>
