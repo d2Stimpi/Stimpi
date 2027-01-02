@@ -312,11 +312,15 @@ copy /y "$(VCToolsRedistInstallDir)x64\Microsoft.VC$(PlatformToolsetVersion).CRT
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="src\RuntimeApplication.h" />
+    <ClInclude Include="src\RuntimeConfig.h" />
     <ClInclude Include="src\RuntimeLayer.h" />
+    <ClInclude Include="src\RuntimeUtils.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\RuntimeApplication.cpp" />
+    <ClCompile Include="src\RuntimeConfig.cpp" />
     <ClCompile Include="src\RuntimeLayer.cpp" />
+    <ClCompile Include="src\RuntimeUtils.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Stimpi\Stimpi.vcxproj">
