@@ -37,6 +37,9 @@
     <ClInclude Include="src\Gui\Components\Input.h">
       <Filter>Gui\Components</Filter>
     </ClInclude>
+    <ClInclude Include="src\Gui\Components\MessagePopup.h">
+      <Filter>Gui\Components</Filter>
+    </ClInclude>
     <ClInclude Include="src\Gui\Components\SearchPopup.h">
       <Filter>Gui\Components</Filter>
     </ClInclude>
@@ -168,6 +171,9 @@
       <Filter>Gui\Components</Filter>
     </ClCompile>
     <ClCompile Include="src\Gui\Components\Input.cpp">
+      <Filter>Gui\Components</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Gui\Components\MessagePopup.cpp">
       <Filter>Gui\Components</Filter>
     </ClCompile>
     <ClCompile Include="src\Gui\Components\SearchPopup.cpp">

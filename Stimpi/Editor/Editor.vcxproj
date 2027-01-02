@@ -302,6 +302,7 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\yaml-cpp\yaml-cpp.dll\ (xcopy /Q /E /Y 
     <ClInclude Include="src\EditorSettings.h" />
     <ClInclude Include="src\Gui\Components\ImGuiEx.h" />
     <ClInclude Include="src\Gui\Components\Input.h" />
+    <ClInclude Include="src\Gui\Components\MessagePopup.h" />
     <ClInclude Include="src\Gui\Components\SearchPopup.h" />
     <ClInclude Include="src\Gui\Components\SearchPopupWindow.h" />
     <ClInclude Include="src\Gui\Components\Thumbnail.h" />
@@ -349,6 +350,7 @@ IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\yaml-cpp\yaml-cpp.dll\ (xcopy /Q /E /Y 
     <ClCompile Include="src\EditorSettings.cpp" />
     <ClCompile Include="src\Gui\Components\ImGuiEx.cpp" />
     <ClCompile Include="src\Gui\Components\Input.cpp" />
+    <ClCompile Include="src\Gui\Components\MessagePopup.cpp" />
     <ClCompile Include="src\Gui\Components\SearchPopup.cpp" />
     <ClCompile Include="src\Gui\Components\SearchPopupWindow.cpp" />
     <ClCompile Include="src\Gui\Components\Thumbnail.cpp" />

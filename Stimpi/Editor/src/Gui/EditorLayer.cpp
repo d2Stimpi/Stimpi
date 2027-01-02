@@ -17,6 +17,7 @@
 #include "Stimpi/Scene/SceneManager.h"
 #include "Stimpi/Core/ProjectManager.h"
 
+#include "Gui/Components/MessagePopup.h"
 #include "Gui/EditorUtils.h"
 #include "Gui/Gizmo2D.h"
 #include "Gui/Utils/EditorResources.h"
@@ -306,6 +307,8 @@ namespace Stimpi
 
 		/* Gizmo2D setup */
 		Gizmo2D::BeginFrame();
+
+		MessagePopup::OnImGuiRender();
 
 		/* Main Menu */
 		m_MainMenuBar.OnImGuiRender();
