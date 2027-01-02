@@ -3,11 +3,12 @@
 #include "Stimpi/Asset/TextureImporter.h"
 #include "Stimpi/Asset/AssetManager.h"
 #include "Stimpi/Asset/Prefab.h"
-#include "Stimpi/Core/Project.h"
 #include "Stimpi/Log.h"
 #include "Stimpi/Scene/Entity.h"
 #include "Stimpi/Scene/EntityManager.h"
-#include "Stimpi/Scene/ResourceManager.h"
+#include "Stimpi/Core/ProjectManager.h"
+
+#include "Gui/Utils/EditorResources.h"
 #include "Stimpi/Scene/Component.h"
 
 #include "Gui/Components/UIPayload.h"
@@ -77,11 +78,11 @@ namespace Stimpi
 
 
 	ContentBrowserWindow::ContentBrowserWindow()
-		: m_CurrentDirectory(ResourceManager::GetAssetsPath())
+		: m_CurrentDirectory(ProjectManager::GetActiveProject()->GetAssetsDir())
 	{
-		s_Context.m_FolderTexture = TextureImporter::LoadTexture(Project::GetAssestsDir() / "textures\/folder.png");
-		s_Context.m_ShaderTexture = TextureImporter::LoadTexture(Project::GetAssestsDir() / "textures\/shader.png");
-		s_Context.m_SceneTexture = TextureImporter::LoadTexture(Project::GetAssestsDir() / "textures\/scene.png");
+		s_Context.m_FolderTexture = TextureImporter::LoadTexture(EditorResources::GetIconPath("folder.png"));
+		s_Context.m_ShaderTexture = TextureImporter::LoadTexture(EditorResources::GetIconPath("shader.png"));
+		s_Context.m_SceneTexture = TextureImporter::LoadTexture(EditorResources::GetIconPath("scene.png"));
 
 		ReadDirHierarchyData();
 	}
@@ -154,7 +155,7 @@ namespace Stimpi
 
 	void ContentBrowserWindow::OnProjectChanged()
 	{
-		m_CurrentDirectory = ResourceManager::GetAssetsPath();
+		m_CurrentDirectory = ProjectManager::GetActiveProject()->GetAssetsDir();
 		OnCurrentDirChange();
 	}
 
@@ -162,7 +163,7 @@ namespace Stimpi
 	{
 		ImGui::BeginChild(ImGui::GetID("FileBrowserSection"), ImVec2(0.0f, 0.0f), false);
 
-		if (m_CurrentDirectory != std::filesystem::path(ResourceManager::GetAssetsPath()))
+		if (m_CurrentDirectory != std::filesystem::path(ProjectManager::GetActiveProject()->GetAssetsDir()))
 		{
 			if (ImGui::Button("<-"))
 			{
@@ -178,12 +179,12 @@ namespace Stimpi
 		for (auto& directoryEntry : std::filesystem::directory_iterator(m_CurrentDirectory))
 		{
 			const auto& path = directoryEntry.path();
-			auto relativePath = std::filesystem::relative(path, ResourceManager::GetAssetsPath());
+			auto relativePath = std::filesystem::relative(path, ProjectManager::GetActiveProject()->GetAssetsDir());
 			std::string filenameStr = relativePath.filename().string();
 
 			// Asset display mode filtering
 			if (!std::filesystem::is_directory(path) && s_Context.m_Mode == ContentMode::ASSETS &&
-				!Project::GetEditorAssetManager()->IsAssetRegistered(relativePath))
+				!AssetManager::GetEditorAssetManager()->IsAssetRegistered(relativePath))
 				continue;
 
 			// Search filtering
@@ -207,7 +208,7 @@ namespace Stimpi
 				texture = s_Context.m_FolderTexture.get();
 				break;
 			case ThumbnailType::TEXTURE:
-				handle = Project::GetEditorAssetManager()->GetAssetHandle(relativePath);
+				handle = AssetManager::GetEditorAssetManager()->GetAssetHandle(relativePath);
 				asset = AssetManager::GetAsset<Texture>(handle);
 				if (asset != nullptr)
 					texture = asset.get();
@@ -255,28 +256,28 @@ namespace Stimpi
 			// Drag & Drop handling
 			if (relativePath.extension().string() == ".jpg" || relativePath.extension().string() == ".JPG" || relativePath.extension().string() == ".png")
 			{
-				AssetHandle handle = Project::GetEditorAssetManager()->GetAssetHandle(relativePath);
+				AssetHandle handle = AssetManager::GetEditorAssetManager()->GetAssetHandle(relativePath);
 				UIPayload::BeginSource(PAYLOAD_TEXTURE, &handle, sizeof(AssetHandle), filenameStr.c_str());
 			}
 			if (relativePath.extension().string() == ".d2s")
 			{
-				AssetHandle handle = Project::GetEditorAssetManager()->GetAssetHandle(relativePath);
+				AssetHandle handle = AssetManager::GetEditorAssetManager()->GetAssetHandle(relativePath);
 				UIPayload::BeginSource(PAYLOAD_SCENE, &handle, sizeof(AssetHandle), filenameStr.c_str());
 				//UIPayload::BeginSource(PAYLOAD_SCENE, path.string().c_str(), path.string().length(), filenameStr.c_str());
 			}
 			if (relativePath.extension().string() == ".anim")
 			{
-				AssetHandle animHandle = Project::GetEditorAssetManager()->GetAssetHandle(relativePath);
+				AssetHandle animHandle = AssetManager::GetEditorAssetManager()->GetAssetHandle(relativePath);
 				UIPayload::BeginSource(PAYLOAD_ANIMATION, &animHandle, sizeof(AssetHandle), filenameStr.c_str());
 			}
 			if (relativePath.extension().string() == ".shader")
 			{
-				AssetHandle shaderHandle = Project::GetEditorAssetManager()->GetAssetHandle(relativePath);
+				AssetHandle shaderHandle = AssetManager::GetEditorAssetManager()->GetAssetHandle(relativePath);
 				UIPayload::BeginSource(PAYLOAD_SHADER, &shaderHandle, sizeof(AssetHandle), filenameStr.c_str());
 			}
 			if (relativePath.extension().string() == ".fab")
 			{
-				AssetHandle prefabHandle = Project::GetEditorAssetManager()->GetAssetHandle(relativePath);
+				AssetHandle prefabHandle = AssetManager::GetEditorAssetManager()->GetAssetHandle(relativePath);
 				UIPayload::BeginSource(PAYLOAD_PREFAB, &prefabHandle, sizeof(AssetHandle), filenameStr.c_str());
 			}
 		}
@@ -349,8 +350,8 @@ namespace Stimpi
 
 	void ContentBrowserWindow::ReadDirHierarchyData()
 	{
-		auto assetsPath = ResourceManager::GetAssetsPath();
-		auto assetManager = Project::GetEditorAssetManager();
+		auto assetsPath = ProjectManager::GetActiveProject()->GetAssetsDir();
+		auto assetManager = AssetManager::GetEditorAssetManager();
 
 		sFolderNodeID++;
 		m_RootFolderNode = std::make_shared<FileNode>(assetsPath, sFolderNodeID << 16);
@@ -360,7 +361,7 @@ namespace Stimpi
 			for (auto& directoryEntry : std::filesystem::directory_iterator(dirPath))
 			{
 				const auto& path = directoryEntry.path();
-				auto relativePath = std::filesystem::relative(path, ResourceManager::GetAssetsPath());
+				auto relativePath = std::filesystem::relative(path, ProjectManager::GetActiveProject()->GetAssetsDir());
 				std::string filenameStr = relativePath.filename().string();
 
 				auto newNode = std::make_shared<FileNode>(path);
@@ -455,7 +456,7 @@ namespace Stimpi
 			if (ImGui::Selectable("Import Asset"))
 			{
 				ST_CORE_INFO("Import asset {}", s_Context.m_ThumbnailPopupContext.m_RelativePath.string());
-				auto assetManager = Project::GetEditorAssetManager();
+				auto assetManager = AssetManager::GetEditorAssetManager();
 
 				AssetType assetType = AssetUtils::GetAssetType(s_Context.m_ThumbnailPopupContext.m_RelativePath);
 				if (assetType != AssetType::NONE)
@@ -488,8 +489,8 @@ namespace Stimpi
 		{
 			if (ImGui::Selectable("Create Prefab Asset"))
 			{
-				auto assetManager = Project::GetEditorAssetManager();
-				auto relativePath = std::filesystem::relative(m_CurrentDirectory, ResourceManager::GetAssetsPath());
+				auto assetManager = AssetManager::GetEditorAssetManager();
+				auto relativePath = std::filesystem::relative(m_CurrentDirectory, ProjectManager::GetActiveProject()->GetAssetsDir());
 				if (relativePath == ".")
 					relativePath = "";
 
@@ -506,7 +507,7 @@ namespace Stimpi
 				if (asset)
 				{
 					asset->Initialize(entity);
-					asset->Save(ResourceManager::GetAssetsPath() / metadata.m_FilePath);
+					asset->Save(ProjectManager::GetActiveProject()->GetAssetsDir() / metadata.m_FilePath);
 
 					EntityManager::ConvertToPrefabEntity(entity, assetHandle, true);
 				}

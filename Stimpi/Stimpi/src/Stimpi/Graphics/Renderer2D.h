@@ -120,7 +120,7 @@ namespace Stimpi
 		bool m_LocalRendering = false;
 
 		RenderAPI* m_RenderAPI;
-		OrthoCamera* m_ActiveCamera;
+		OrthoCamera* m_ActiveCamera = nullptr;	// Only valid from BeginScene to EndFrame
 
 		// Custom shader rendering [shaderID : VAO] and [shaderID : VBO]
 		std::unordered_map<unsigned int, std::shared_ptr<VertexArrayObject>> m_CustomVAOs;

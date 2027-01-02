@@ -1,26 +1,35 @@
 #pragma once
 
 #include "Stimpi/Core/Core.h"
+#include "Stimpi/Core/Paths.h"
 #include "Stimpi/Core/Runtime.h"
 #include "Stimpi/Graphics/Graphics.h"
 #include "Stimpi/Physics/Physics.h"
 #include "Stimpi/Asset/AssetManagerBase.h"
 #include "Stimpi/Asset/AssetManagerEditor.h"
 #include "Stimpi/Asset/AssetManagerRuntime.h"
+#include "Stimpi/Utils/ConfigFile.h"
 
 #include <filesystem>
+#include <optional>
 
 namespace Stimpi
 {
+	// Saved in the project file, the exported game doesn't have it
+	struct ST_API ExportConfig
+	{
+		std::string m_GameName = "Game";
+		std::vector<FilePath> m_AlwaysInclude;	// assets and scenes that nothing references, relative to the assets folder
+		ConfigFile m_GameConfig;				// written to config.ini
+	};
+
 	struct ST_API ProjectConfig
 	{
 		std::string m_Name = "Unnamed";
 
 		std::string m_StartingScene = "Unnamed.d2s";
 
-		std::filesystem::path m_ProjectDir;
-		std::filesystem::path m_AssestsSubDir;
-		std::filesystem::path m_ScriptsSubDir;
+		std::filesystem::path m_AssetsSubDir;
 
 		// Graphics config
 		GraphicsConfig m_GraphicsConfig;
@@ -31,48 +40,75 @@ namespace Stimpi
 		uint32_t m_DefaultLayerIndex = 0;
 		std::vector<std::shared_ptr<SortingLayer>> m_SortingLayers;
 
+		ExportConfig m_ExportConfig;
+
 		ProjectConfig() = default;
 	};
 
+	/**
+	 * One project: its settings, folders and assets. ProjectManager has the active one.
+	 *
+	 * Importing an asset uses the folders of the active project, so assets can only be loaded from that one.
+	 */
 	class ST_API Project
 	{
 	public:
-		enum class Subdir { VisualScripting, Icons, Misc, Shaders };
+		enum class Subdir { Icons, Misc };
 
 	public:
-		static std::filesystem::path GetProjectDir() { return m_Config.m_ProjectDir; }
-		static std::filesystem::path GetAssestsDir() { return m_Config.m_ProjectDir / m_Config.m_AssestsSubDir; }
-		static std::filesystem::path GetScriptsDir() { return m_Config.m_ProjectDir / m_Config.m_ScriptsSubDir; }
-		static std::filesystem::path GetResourcesDir() { return m_Config.m_ProjectDir / "resources"; }
-		// For editor internal data
-		static std::filesystem::path GetResourcesSubdir(const Subdir& subdir);
+		Project(const Project&) = delete;
+		Project& operator=(const Project&) = delete;
 
-		static std::filesystem::path GetStartingScenePath() { return GetAssestsDir() / "scenes" / m_Config.m_StartingScene; }
+		// Only reads files, the active project is not affected. Returns nullptr on failure
+		static std::shared_ptr<Project> Load(const std::filesystem::path& projectFilePath);
+		// Loads the project of an exported game
+		static std::shared_ptr<Project> LoadGame(const std::filesystem::path& gameDir);
+		// Saves to the file it was loaded from
+		bool Save();
+		// Compares the settings with the project file, not the asset registry
+		bool HasUnsavedSettings() const;
 
-		static void Save(std::filesystem::path projectFilePath);
-		static void Load(std::filesystem::path projectFilePath);
-		
-		static bool IsProjectPathValid() { return std::filesystem::exists(GetAssestsDir()); }
+		const ProjectConfig& GetConfig() const { return m_Config; }
 
-		static GraphicsConfig& GetGraphicsConfig() { return m_Config.m_GraphicsConfig; }
-		static void SetGraphicsConfig(const GraphicsConfig& config) { m_Config.m_GraphicsConfig = config; }
+		const std::filesystem::path& GetFilePath() const { return m_FilePath; }
+		// The folder of the project file, so a project can be moved
+		std::filesystem::path GetProjectDir() const { return m_FilePath.parent_path(); }
+		const ProjectPaths& GetPaths() const { return m_Paths; }
+		std::filesystem::path GetAssetsDir() const { return m_Paths.m_AssetsDir; }
+		// For editor internal data, an exported game doesn't have it
+		std::filesystem::path GetResourcesDir() const { return GetProjectDir() / "resources"; }
+		std::filesystem::path GetResourcesSubdir(const Subdir& subdir) const;
 
-		static std::vector<std::shared_ptr<SortingLayer>>& GetSortingLayers() { return m_Config.m_SortingLayers; }
-		static inline std::string GetDefaultSortingLayerName() { return "Default"; }
-		static inline uint32_t GetDefaultSortingLayerIndex() { return m_Config.m_DefaultLayerIndex; }
-		static void UpdateDefaultSortingLayerIndex();
-	
-		static PhysicsConfig& GetPhysicsConfig() { return m_Config.m_PhysicsConfig; }
+		std::filesystem::path GetStartingScenePath() const { return GetAssetsDir() / "scenes" / m_Config.m_StartingScene; }
 
-		static std::shared_ptr<AssetManagerBase> GetAssetManager();
-		static std::shared_ptr<AssetManagerEditor> GetEditorAssetManager() { return std::static_pointer_cast<AssetManagerEditor>(GetAssetManager()); }
-		static std::shared_ptr<AssetManagerRuntime> GetRuntimeAssetManager() { return std::static_pointer_cast<AssetManagerRuntime>(GetAssetManager()); }
-		static std::string GetProjectRegistryName();
-		static std::string GetGraphsRegistryPath();
+		GraphicsConfig& GetGraphicsConfig() { return m_Config.m_GraphicsConfig; }
+		void SetGraphicsConfig(const GraphicsConfig& config) { m_Config.m_GraphicsConfig = config; }
+
+		std::vector<std::shared_ptr<SortingLayer>>& GetSortingLayers() { return m_Config.m_SortingLayers; }
+		static std::string GetDefaultSortingLayerName() { return "Default"; }
+		uint32_t GetDefaultSortingLayerIndex() const { return m_Config.m_DefaultLayerIndex; }
+		void UpdateDefaultSortingLayerIndex();
+
+		PhysicsConfig& GetPhysicsConfig() { return m_Config.m_PhysicsConfig; }
+
+		ExportConfig& GetExportConfig() { return m_Config.m_ExportConfig; }
+
+		std::shared_ptr<AssetManagerBase> GetAssetManager() const { return m_AssetManager; }
+		std::shared_ptr<AssetManagerEditor> GetEditorAssetManager() const { return std::static_pointer_cast<AssetManagerEditor>(m_AssetManager); }
+		std::filesystem::path GetAssetRegistryPath() const { return m_Paths.m_RegistryFile; }
+		std::string GetGraphsRegistryPath() const;
 
 	private:
-		static ProjectConfig m_Config;
+		Project();
 
-		static std::shared_ptr<AssetManagerBase> m_AssetManager;
+		// Uses the folder layout of the Editor if there are no paths
+		static std::shared_ptr<Project> Load(const std::filesystem::path& projectFilePath, const std::optional<ProjectPaths>& paths);
+
+	private:
+		std::filesystem::path m_FilePath;	// absolute
+		ProjectConfig m_Config;
+		ProjectPaths m_Paths;
+
+		std::shared_ptr<AssetManagerBase> m_AssetManager;
 	};
 }

@@ -9,6 +9,7 @@
 #include "Stimpi/Core/Event.h"
 #include "Stimpi/Core/Time.h"
 #include "Stimpi/Core/Timestep.h"
+#include "Stimpi/Core/ProjectManager.h"
 
 #include "Stimpi/Core/KeyCodes.h"
 #include "Stimpi/Core/InputManager.h"
@@ -22,7 +23,6 @@
 
 #include "Stimpi/Scene/Scene.h"
 #include "Stimpi/Scene/SceneManager.h"
-#include "Stimpi/Scene/ResourceManager.h"
 
 // Enrty point
 //#include "Stimpi/Core/EntryPoint.h"

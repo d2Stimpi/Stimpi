@@ -3,7 +3,7 @@
 
 #include "Stimpi/Log.h"
 #include "Stimpi/VisualScripting/ExecTreeSerializer.h"
-#include "Stimpi/Core/Project.h"
+#include "Stimpi/Core/ProjectManager.h"
 
 namespace Stimpi
 {
@@ -34,7 +34,7 @@ namespace Stimpi
 	{
 		if (!dirPath.Exists())
 		{
-			ST_CORE_WARN("[ExecTreeRegistry] Load ExecTrees failed - VisualScripting subfolder not found!");
+			ST_CORE_WARN("[ExecTreeRegistry] Load ExecTrees failed - folder not found: {}", dirPath.string());
 			return;
 		}
 
@@ -56,19 +56,28 @@ namespace Stimpi
 			{
 				uuid = std::stoull(filePath.filename().stem().string());
 			}
-			catch (std::invalid_argument const& ex)
+			catch (const std::logic_error&)	// invalid_argument or out_of_range
 			{
 				ST_CORE_WARN("[ExecTreeRegistry] LoadProjectExecTrees: wrong file name format - {}", filePath.filename());
 				continue;
 			}
 
 			// Deserialize the ExecTree
-			std::shared_ptr<ExecTree> execTree = std::make_shared<ExecTree>(filenameStr);
-			ExecTreeSerializer serializer(execTree.get());
-			if (serializer.Deseriealize(filePath.string()))
+			try
 			{
-				
-				RegisterExecTree(uuid, execTree);
+				std::shared_ptr<ExecTree> execTree = std::make_shared<ExecTree>(filenameStr);
+				ExecTreeSerializer serializer(execTree.get());
+				if (serializer.Deseriealize(filePath.string()))
+				{
+					// Not with RegisterExecTree, which saves it to the file it was just read from
+					s_ExecTreeRegistry[uuid] = execTree;
+					ST_CORE_INFO("[ExecTreeRegistry] Loaded ExecTree: UUID = {}", uuid);
+				}
+			}
+			catch (const std::exception& e)
+			{
+				// The other graphs can still be used
+				ST_CORE_ERROR("[ExecTreeRegistry] Failed to load {}: {}", filenameStr, e.what());
 			}
 		}
 	}
@@ -80,7 +89,7 @@ namespace Stimpi
 
 		ExecTreeSerializer execTreeSerializer(execTree);
 		std::string fileName = fmt::format("{}.egh", uuid);
-		FilePath path = Project::GetResourcesSubdir(Project::Subdir::VisualScripting) / fileName;
+		FilePath path = ProjectManager::GetActiveProject()->GetPaths().m_GraphsDir / fileName;
 		execTreeSerializer.Serialize(path);
 	}
 

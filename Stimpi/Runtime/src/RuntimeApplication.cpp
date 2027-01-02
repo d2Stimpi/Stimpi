@@ -1,17 +1,23 @@
 #include "stpch.h"
 #include "RuntimeApplication.h"
+#include "RuntimeConfig.h"
 #include "RuntimeLayer.h"
+#include "RuntimeUtils.h"
 
-#include "Stimpi/Scene/ResourceManager.h"
+#include "Stimpi/Core/ProjectManager.h"
+#include "Stimpi/Core/Window.h"
+
+#include <stdexcept>
 
 namespace Stimpi
 {
 	Application* CreateApplication()
 	{
-		//SET_EDITOR_RUNTIME_MODE
+		auto gameDir = GetGameDir();
+		Window::SetWindowConfiguration(ReadWindowConfiguration(gameDir / "config.ini"));
 
-		// Load project data
-		Stimpi::ResourceManager::LoadDefaultProject();
+		if (!ProjectManager::OpenGame(gameDir))
+			throw std::runtime_error("No game found. Export one in the Editor, Project > Export");
 
 		return new RuntimeApplication();
 	}

@@ -2,6 +2,7 @@
 #include "Stimpi/Utils/YamlUtils.h"
 
 #include "Stimpi/Log.h"
+#include "Stimpi/Utils/SystemUtils.h"
 
 namespace Stimpi
 {
@@ -72,6 +73,24 @@ namespace Stimpi
 			return;
 
 		oldNode = newNode;
+	}
+
+	bool YamlUtils::WriteToFile(const FilePath& filePath, const YAML::Node& data)
+	{
+		std::stringstream content;
+		content << data;
+		return FileSystem::WriteToFile(filePath, content.str());
+	}
+
+	bool YamlUtils::CompareFiles(const FilePath& fileA, const FilePath& fileB, const std::vector<std::string>& ignoreKeys)
+	{
+		if (fileA.string() == fileB.string())
+			return true;
+
+		YAML::Node dataA = YAML::LoadFile(fileA.string());
+		YAML::Node dataB = YAML::LoadFile(fileB.string());
+
+		return dataA.IsDefined() && dataB.IsDefined() && NodesEqual(dataA, dataB, ignoreKeys);
 	}
 
 }

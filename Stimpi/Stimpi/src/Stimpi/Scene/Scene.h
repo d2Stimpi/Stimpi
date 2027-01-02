@@ -69,6 +69,8 @@ namespace Stimpi
 
 		// Camera
 		void UpdateMainCamera();
+		// Called before the camera is destroyed, the scene must not render with it anymore
+		void OnCameraRemoved(Camera* camera);
 
 		// Component change events
 		void OnSortingLayerRemove(const std::string layerName);

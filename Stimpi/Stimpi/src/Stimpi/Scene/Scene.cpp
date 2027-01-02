@@ -9,7 +9,7 @@
 #include "Stimpi/Scene/Entity.h"
 #include "Stimpi/Scene/EntityHierarchy.h"
 #include "Stimpi/Scene/Component.h"
-#include "Stimpi/Scene/ResourceManager.h"
+#include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/Scene/Utils/SceneUtils.h"
 
 #include "Stimpi/Physics/ContactListener.h"
@@ -19,7 +19,6 @@
 #include "Stimpi/Graphics/Renderer2D.h"
 
 #include "Stimpi/Core/InputManager.h"
-#include "Stimpi/Core/Project.h"
 #include "Stimpi/Core/Time.h"
 #include "Stimpi/Core/Volumes/Shapes.h"
 #include "Stimpi/Debug/Statistics.h"
@@ -87,8 +86,8 @@ namespace Stimpi
 		m_ComponentObserver->InitComponentObservers(m_Registry, this);
 
 		m_RuntimeState = RuntimeState::STOPPED;
-		m_DefaultShader = ShaderImporter::LoadShader(Project::GetResourcesDir() / "shaders\/shader.shader");
-		m_DefaultSolidColorShader = ShaderImporter::LoadShader(Project::GetResourcesDir() / "shaders\/solidcolor.shader");
+		m_DefaultShader = ShaderImporter::LoadShader(EnginePaths::Get().m_ShadersDir / "shader.shader");
+		m_DefaultSolidColorShader = ShaderImporter::LoadShader(EnginePaths::Get().m_ShadersDir / "solidcolor.shader");
 
 		// Prepare Custom Shaders for usage, create required VAOs and BOs
 		auto& customShaders = ShaderRegistry::GetShaderNames();
@@ -195,7 +194,7 @@ namespace Stimpi
 		
 		// Debug render pass
 
-		if (Physics::ShowColliderOutlineEnabled())
+		if (m_RenderCamera && Physics::ShowColliderOutlineEnabled())
 		{
 			RenderDebugData();
 		}
@@ -253,7 +252,7 @@ namespace Stimpi
 			Entity m_Entity;
 		};
 
-		const auto axis = Project::GetGraphicsConfig().m_RenderingOrderAxis;
+		const auto axis = ProjectManager::GetActiveProject()->GetGraphicsConfig().m_RenderingOrderAxis;
 		if (axis == RenderingOrderAxis::None)
 			return;
 
@@ -333,7 +332,7 @@ namespace Stimpi
 				AnimatedSpriteComponent& anim = m_Registry.get<AnimatedSpriteComponent>(entity);
 				if (anim.ShouldRender() || m_RuntimeState == RuntimeState::STOPPED)
 				{
-					if (anim.m_Material == nullptr || !anim.m_UseCustomShader)
+					if (anim.m_Material == nullptr || !anim.m_Material->IsValid() || !anim.m_UseCustomShader)
 						Renderer2D::Instance()->Submit(quad.m_Position, quad.m_Size, quad.m_Rotation, anim, m_DefaultShader.get());
 					else
 					{
@@ -570,6 +569,9 @@ namespace Stimpi
 		ST_PROFILE_FUNCTION();
 
 
+		// First, scripts can use the camera in OnCreate
+		UpdateMainCamera();
+
 		if (m_EnableScripting)
 			InitializeScripts();
 
@@ -630,6 +632,19 @@ namespace Stimpi
 		m_RuntimeState = RuntimeState::STOPPED;
 
 		Physics::ClearActiveCollisions();
+	}
+
+	void Scene::OnCameraRemoved(Camera* camera)
+	{
+		if (m_RenderCamera != camera)
+			return;
+
+		m_RenderCamera = m_SceneCamera;
+		m_Registry.view<CameraComponent>().each([=](auto entity, auto& ncs)
+			{
+				if (ncs.m_IsMain && ncs.m_Camera.get() != camera)
+					m_RenderCamera = ncs.m_Camera.get();
+			});
 	}
 
 	void Scene::UpdateMainCamera()
@@ -786,7 +801,7 @@ namespace Stimpi
 	{
 		ST_PROFILE_FUNCTION();
 
-		glm::vec2 gravityForce = Project::GetPhysicsConfig().m_GravityForce;
+		glm::vec2 gravityForce = ProjectManager::GetActiveProject()->GetPhysicsConfig().m_GravityForce;
 
 		m_PhysicsWorld = new b2World({ gravityForce.x, gravityForce.y });
 		m_Registry.view<RigidBody2DComponent>().each([=](auto e, auto& rb2d)

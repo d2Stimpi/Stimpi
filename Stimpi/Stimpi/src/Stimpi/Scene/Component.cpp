@@ -1,5 +1,6 @@
 #include "stpch.h"
 #include "Stimpi/Scene/Component.h"
+#include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/Scene/SceneManager.h"
 #include "Stimpi/Scene/EntityManager.h"
 #include "Stimpi/Asset/PrefabManager.h"
@@ -47,6 +48,8 @@ namespace Stimpi
 	void ComponentObserver::OnCameraDestruct(entt::registry& reg, entt::entity ent)
 	{
 		Entity entity = { ent, m_Scene };
+
+		m_Scene->OnCameraRemoved(entity.GetComponent<CameraComponent>().m_Camera.get());
 
 		if (entity.HasComponent<QuadComponent>())
 		{
@@ -126,7 +129,7 @@ namespace Stimpi
 		if (entity.HasComponent<DefaultGroupComponent>())
 		{
 			DefaultGroupComponent& component = entity.GetComponent<DefaultGroupComponent>();
-			component.m_LayerIndex = Project::GetDefaultSortingLayerIndex();
+			component.m_LayerIndex = ProjectManager::GetActiveProject()->GetDefaultSortingLayerIndex();
 			component.m_OrderInLayer = 0;
 		}
 	}

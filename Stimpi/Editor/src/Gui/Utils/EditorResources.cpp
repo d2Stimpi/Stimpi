@@ -39,6 +39,11 @@ namespace Stimpi
 		LOAD_ICON(EDITOR_ICON_STEP);
 	}
 
+	std::filesystem::path EditorResources::GetIconPath(const std::string& name)
+	{
+		return s_Config.m_ResourcePath / name;
+	}
+
 	Stimpi::Texture* EditorResources::GetIconTexture(std::string name)
 	{
 		auto it = m_Icons.find(name);

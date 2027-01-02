@@ -12,9 +12,8 @@ namespace Stimpi
 		: m_AnimationHandle(animationHandle)
 	{
 		m_SubTexture = std::make_shared<SubTexture>(0, glm::vec2{ 0.0f, 0.0f }, glm::vec2{ 0.0f, 0.0f });
-		if (animationHandle)
+		if (std::shared_ptr<Animation> animation = GetAnimation())
 		{
-			std::shared_ptr<Animation> animation = GetAnimation();
 			m_FramesCount = animation->GetFrames().size();
 			m_SubTexture->SetTextureHandle(animation->GetTexture());
 		}

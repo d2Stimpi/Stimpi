@@ -13,11 +13,13 @@
 #include "Gui/NNode/NGraphRegistry.h"
 #include "Gui/Panels/ScriptFieldFragment.h"
 
+#include "Stimpi/Asset/AssetManager.h"
 #include "Stimpi/Asset/PrefabManager.h"
+#include "Stimpi/Asset/TextureImporter.h"
 #include "Stimpi/Core/InputManager.h"
 #include "Stimpi/Core/WindowManager.h"
 #include "Stimpi/Graphics/ShaderRegistry.h"
-#include "Stimpi/Scene/ResourceManager.h"
+#include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/Scene/SceneManager.h"
 #include "Stimpi/Scene/Entity.h"
 #include "Stimpi/Scene/EntityHierarchy.h"
@@ -27,6 +29,7 @@
 #include "Stimpi/Scripting/ScriptScope.h"
 #include "Stimpi/Scripting/ScriptRuntime.h"
 #include "Stimpi/Cmd/CommandStack.h"
+#include "Stimpi/Utils/YamlUtils.h"
 
 #include "ImGui/src/imgui.h"
 #include "ImGui/src/imgui_internal.h"
@@ -153,7 +156,7 @@ namespace Stimpi
 			{
 				// TODO: [globally] should be reworked - switching the display of focused entities or whole scene
 
-				auto assetManager = Project::GetEditorAssetManager();
+				auto assetManager = AssetManager::GetEditorAssetManager();
 				AssetHandle prefabHandle = assetManager->GetAssetHandle(*static_cast<FilePath*>(e->GetData()));
 				SetPrefabDisplayMode(prefabHandle);
 			}
@@ -671,7 +674,7 @@ namespace Stimpi
 
 		if (ImGui::CollapsingHeaderIcon("Sprite##ComponentName", EditorResources::GetIconTextureID(EDITOR_ICON_SPRITE), ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_AllowOverlap))
 		{
-			AssetMetadata metadata = Project::GetEditorAssetManager()->GetAssetMetadata(component.m_TextureAssetHandle);
+			AssetMetadata metadata = AssetManager::GetEditorAssetManager()->GetAssetMetadata(component.m_TextureAssetHandle);
 			std::filesystem::path texturePath = metadata.m_FilePath;
 
 			ImGui::Spacing();
@@ -685,19 +688,15 @@ namespace Stimpi
 				std::string filePath = FileDialogs::OpenFile("Texture (*.jpg)\0*.jpg\0(*.png)\0*.png\0");
 				if (!filePath.empty())
 				{
-					AssetHandle handle = Project::GetEditorAssetManager()->GetAssetHandle(filePath);
-					if (!handle)
-					{
-						ST_INFO("Auto importing asset {}", filePath);
-						handle = Project::GetEditorAssetManager()->RegisterAsset({AssetType::TEXTURE, filePath});
-					}
-					component.m_TextureAssetHandle = handle;
+					AssetHandle handle = TextureImporter::ImportTextureFile(*AssetManager::GetEditorAssetManager(), filePath);
+					if (handle)
+						component.m_TextureAssetHandle = handle;
 				}
 			}
 
 			UIPayload::BeginTarget(PAYLOAD_TEXTURE, [&component](void* data, uint32_t size) {
 				AssetHandle handle = *(AssetHandle*)data;
-				AssetMetadata metadata = Project::GetEditorAssetManager()->GetAssetMetadata(handle);
+				AssetMetadata metadata = AssetManager::GetEditorAssetManager()->GetAssetMetadata(handle);
 				ST_INFO("Texture data dropped: {}", metadata.m_FilePath.string());
 				component.m_TextureAssetHandle = handle;
 				});
@@ -729,7 +728,7 @@ namespace Stimpi
 
 		if (ImGui::CollapsingHeaderIcon("SortingGroup##ComponentName", EditorResources::GetIconTextureID(EDITOR_ICON_SPRITE), ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_AllowOverlap))
 		{
-			auto& sortingLayers = Project::GetSortingLayers();
+			auto& sortingLayers = ProjectManager::GetActiveProject()->GetSortingLayers();
 			std::string currentSortingLayer = component.m_SortingLayerName;
 
 			ImGui::Spacing();
@@ -802,13 +801,15 @@ namespace Stimpi
 			}
 			ImGui::SameLine(0.0f, 5.0f);
 			std::string defaultAnimLabel = "None";
-			if (component.m_DefaultAnimation)
-				defaultAnimLabel = component.GetDefaultAnimation()->GetName();
+			if (auto defaultAnimation = component.m_DefaultAnimation ? component.GetDefaultAnimation() : nullptr)
+				defaultAnimLabel = defaultAnimation->GetName();
+			else if (component.m_DefaultAnimation)
+				defaultAnimLabel = "Missing";
 			ImGui::Text(defaultAnimLabel.c_str());
 
 			UIPayload::BeginTarget(PAYLOAD_ANIMATION, [&component](void* data, uint32_t size) {
 				AssetHandle handle = *(AssetHandle*)data;
-				AssetMetadata metadata = Project::GetEditorAssetManager()->GetAssetMetadata(handle);
+				AssetMetadata metadata = AssetManager::GetEditorAssetManager()->GetAssetMetadata(handle);
 				ST_INFO("Texture data dropped: {0}", metadata.m_FilePath.string());
 				component.SetDefailtAnimation(handle);
 				});
@@ -955,7 +956,7 @@ namespace Stimpi
 			{
 				static bool showShaderPopup = false;
 				static char shaderName[64] = "";
-				if (component.m_Material != nullptr)
+				if (component.m_Material != nullptr && component.m_Material->IsValid())
 				{
 					std::string name = component.m_Material->GetShader()->GetName();
 					strcpy(shaderName, name.c_str());
@@ -986,13 +987,13 @@ namespace Stimpi
 				// Target for custom shader field
 				UIPayload::BeginTarget(PAYLOAD_SHADER, [&component](void* data, uint32_t size) {
 					AssetHandle shaderHandle = *((AssetHandle*)data);
-					AssetMetadata metadata = Project::GetEditorAssetManager()->GetAssetMetadata(shaderHandle);
+					AssetMetadata metadata = AssetManager::GetEditorAssetManager()->GetAssetMetadata(shaderHandle);
 					ST_INFO("Shader data dropped: {}", metadata.m_FilePath.string());
 					component.m_Material = std::make_shared<Material>(shaderHandle);
 					});
 
 				// Shader uniforms / properties will go here
-				if (component.m_Material != nullptr)
+				if (component.m_Material != nullptr && component.m_Material->IsValid())
 				{
 					auto& uniforms = component.m_Material->GetShader()->GetInfo().m_Uniforms;
 					auto& values = component.m_Material->GetUniformValues();
@@ -1029,7 +1030,7 @@ namespace Stimpi
 				std::shared_ptr<NGraph> graph = nullptr;
 				showPoput = false;
 
-				if (component.m_Material)
+				if (component.m_Material && component.m_Material->IsValid())
 				{
 					auto shader = component.m_Material->GetShader();
 					std::string graphName = shader->GetName();
@@ -1628,8 +1629,8 @@ namespace Stimpi
 			{
 				// Change the file data contents when updating the prefab by writing temp prefab data over asset file
 				PrefabComponent& component = s_SHWContext.m_PrefabViewEntity.GetComponent<PrefabComponent>();
-				auto& metadata = Project::GetEditorAssetManager()->GetAssetMetadata(component.m_PrefabHandle);
-				FilePath prefabDataPath = Project::GetAssestsDir() / metadata.m_FilePath;
+				auto& metadata = AssetManager::GetEditorAssetManager()->GetAssetMetadata(component.m_PrefabHandle);
+				FilePath prefabDataPath = ProjectManager::GetActiveProject()->GetAssetsDir() / metadata.m_FilePath;
 
 				// Make sure that the new updated asset has the same prefab UUID
 				//s_SHWContext.m_ModalPopupPrefab->SetAssetDataValue<UUIDComponent>(UUIDComponent(component.m_PrefabEntityID));
@@ -1681,7 +1682,7 @@ namespace Stimpi
 	{
 		if (PrefabManager::IsEntityValidPrefab(s_SHWContext.m_PrefabViewEntity))
 		{
-			FilePath tempAssetDataPath = Project::GetResourcesSubdir(Project::Subdir::Misc) / s_TempPrefabPath;
+			FilePath tempAssetDataPath = ProjectManager::GetActiveProject()->GetResourcesSubdir(Project::Subdir::Misc) / s_TempPrefabPath;
 
 			// Prefab::Save will save only internal data, we need to make new temp Prefab and initialize it with temp data
 			std::shared_ptr<Prefab> tempPrefab = std::make_shared<Prefab>();
@@ -1691,15 +1692,15 @@ namespace Stimpi
 
 			// Compare temp saved prefab asset data with the original
 			PrefabComponent& component = s_SHWContext.m_PrefabViewEntity.GetComponent<PrefabComponent>();
-			auto& metadata = Project::GetEditorAssetManager()->GetAssetMetadata(component.m_PrefabHandle);
-			FilePath prefabDataPath = Project::GetAssestsDir() / metadata.m_FilePath;
+			auto& metadata = AssetManager::GetEditorAssetManager()->GetAssetMetadata(component.m_PrefabHandle);
+			FilePath prefabDataPath = ProjectManager::GetActiveProject()->GetAssetsDir() / metadata.m_FilePath;
 			std::vector<std::string> ignoreComponentNameList = { "UUIDComponent", "TagComponent", "QuadComponent",
 				"HierarchyComponent", "EntityHierarchyData"};
-			if (ResourceManager::Instance()->CompareYamlFileContent(prefabDataPath, tempAssetDataPath, ignoreComponentNameList))
+			if (YamlUtils::CompareFiles(prefabDataPath, tempAssetDataPath, ignoreComponentNameList))
 			{
 				ST_INFO("Prefab data not changed - todo handling");
 				std::shared_ptr<Prefab> viewPrefab = AssetManager::GetAsset<Prefab>(component.m_PrefabHandle);
-				viewPrefab->Save(Project::GetResourcesSubdir(Project::Subdir::Misc) / "test.fab");
+				viewPrefab->Save(ProjectManager::GetActiveProject()->GetResourcesSubdir(Project::Subdir::Misc) / "test.fab");
 				if (viewPrefab)
 				{
 					if (s_SHWContext.m_PrefabViewEntity.HasComponent<QuadComponent>())

@@ -1,7 +1,7 @@
 #include "stpch.h"
 #include "Gui/Stats/EditorConfig.h"
 
-#include "Stimpi/Core/Project.h"
+#include "Stimpi/Asset/AssetManager.h"
 #include "Stimpi/Core/Time.h"
 #include "Stimpi/Debug/Statistics.h"
 #include "Stimpi/Graphics/Renderer2D.h"
@@ -46,7 +46,7 @@ namespace Stimpi
 				ImGui::Separator();
 				if (ImGui::CollapsingHeader("Asset Manager##Global Stats", ImGuiTreeNodeFlags_DefaultOpen))
 				{
-					ImGui::Text("Assets usage count: %d", Project::GetEditorAssetManager()->GetLoadedAssetsCount());
+					ImGui::Text("Assets usage count: %d", AssetManager::GetEditorAssetManager()->GetLoadedAssetsCount());
 				}
 
 				ImGui::Separator();

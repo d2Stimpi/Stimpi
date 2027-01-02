@@ -22,6 +22,9 @@
     <Filter Include="Stimpi\Debug">
       <UniqueIdentifier>{71E8F748-5D4B-87ED-06D1-BFA3F2125370}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Stimpi\Export">
+      <UniqueIdentifier>{6C86A96B-D846-25A2-A181-6E1F0D016A7E}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Stimpi\Graphics">
       <UniqueIdentifier>{5B28DAE3-C7B3-47A8-D0C4-CA9C3CCFA3A8}</UniqueIdentifier>
     </Filter>
@@ -124,6 +127,9 @@
     <ClInclude Include="src\Stimpi\Core\Application.h">
       <Filter>Stimpi\Core</Filter>
     </ClInclude>
+    <ClInclude Include="src\Stimpi\Core\CommandLine.h">
+      <Filter>Stimpi\Core</Filter>
+    </ClInclude>
     <ClInclude Include="src\Stimpi\Core\Containers\SpacialHashGrid.h">
       <Filter>Stimpi\Core\Containers</Filter>
     </ClInclude>
@@ -151,7 +157,13 @@
     <ClInclude Include="src\Stimpi\Core\MouseCodes.h">
       <Filter>Stimpi\Core</Filter>
     </ClInclude>
+    <ClInclude Include="src\Stimpi\Core\Paths.h">
+      <Filter>Stimpi\Core</Filter>
+    </ClInclude>
     <ClInclude Include="src\Stimpi\Core\Project.h">
+      <Filter>Stimpi\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Core\ProjectManager.h">
       <Filter>Stimpi\Core</Filter>
     </ClInclude>
     <ClInclude Include="src\Stimpi\Core\ProjectSerializer.h">
@@ -183,6 +195,24 @@
     </ClInclude>
     <ClInclude Include="src\Stimpi\Debug\Statistics.h">
       <Filter>Stimpi\Debug</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Export\AssetDependencyCollector.h">
+      <Filter>Stimpi\Export</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Export\ExportFolder.h">
+      <Filter>Stimpi\Export</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Export\ExportManifest.h">
+      <Filter>Stimpi\Export</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Export\PathKey.h">
+      <Filter>Stimpi\Export</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Export\ProjectExporter.h">
+      <Filter>Stimpi\Export</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Export\ScriptStrings.h">
+      <Filter>Stimpi\Export</Filter>
     </ClInclude>
     <ClInclude Include="src\Stimpi\Graphics\Animation\AnimatedSprite.h">
       <Filter>Stimpi\Graphics\Animation</Filter>
@@ -286,9 +316,6 @@
     <ClInclude Include="src\Stimpi\Scene\EntityManager.h">
       <Filter>Stimpi\Scene</Filter>
     </ClInclude>
-    <ClInclude Include="src\Stimpi\Scene\ResourceManager.h">
-      <Filter>Stimpi\Scene</Filter>
-    </ClInclude>
     <ClInclude Include="src\Stimpi\Scene\Scene.h">
       <Filter>Stimpi\Scene</Filter>
     </ClInclude>
@@ -351,6 +378,9 @@
     </ClInclude>
     <ClInclude Include="src\Stimpi\Scripting\ScriptSerializer.h">
       <Filter>Stimpi\Scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Stimpi\Utils\ConfigFile.h">
+      <Filter>Stimpi\Utils</Filter>
     </ClInclude>
     <ClInclude Include="src\Stimpi\Utils\FilePath.h">
       <Filter>Stimpi\Utils</Filter>
@@ -451,6 +481,9 @@
     <ClCompile Include="src\Stimpi\Core\Application.cpp">
       <Filter>Stimpi\Core</Filter>
     </ClCompile>
+    <ClCompile Include="src\Stimpi\Core\CommandLine.cpp">
+      <Filter>Stimpi\Core</Filter>
+    </ClCompile>
     <ClCompile Include="src\Stimpi\Core\Containers\SpacialHashGrid.cpp">
       <Filter>Stimpi\Core\Containers</Filter>
     </ClCompile>
@@ -463,7 +496,13 @@
     <ClCompile Include="src\Stimpi\Core\Layer.cpp">
       <Filter>Stimpi\Core</Filter>
     </ClCompile>
+    <ClCompile Include="src\Stimpi\Core\Paths.cpp">
+      <Filter>Stimpi\Core</Filter>
+    </ClCompile>
     <ClCompile Include="src\Stimpi\Core\Project.cpp">
+      <Filter>Stimpi\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Core\ProjectManager.cpp">
       <Filter>Stimpi\Core</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Core\ProjectSerializer.cpp">
@@ -489,6 +528,24 @@
     </ClCompile>
     <ClCompile Include="src\Stimpi\Debug\Statistics.cpp">
       <Filter>Stimpi\Debug</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Export\AssetDependencyCollector.cpp">
+      <Filter>Stimpi\Export</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Export\ExportFolder.cpp">
+      <Filter>Stimpi\Export</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Export\ExportManifest.cpp">
+      <Filter>Stimpi\Export</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Export\PathKey.cpp">
+      <Filter>Stimpi\Export</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Export\ProjectExporter.cpp">
+      <Filter>Stimpi\Export</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Export\ScriptStrings.cpp">
+      <Filter>Stimpi\Export</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Graphics\Animation\AnimatedSprite.cpp">
       <Filter>Stimpi\Graphics\Animation</Filter>
@@ -595,9 +652,6 @@
     <ClCompile Include="src\Stimpi\Scene\EntityManager.cpp">
       <Filter>Stimpi\Scene</Filter>
     </ClCompile>
-    <ClCompile Include="src\Stimpi\Scene\ResourceManager.cpp">
-      <Filter>Stimpi\Scene</Filter>
-    </ClCompile>
     <ClCompile Include="src\Stimpi\Scene\Scene.cpp">
       <Filter>Stimpi\Scene</Filter>
     </ClCompile>
@@ -663,6 +717,9 @@
     </ClCompile>
     <ClCompile Include="src\Stimpi\Scripting\ScriptSerializer.cpp">
       <Filter>Stimpi\Scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Stimpi\Utils\ConfigFile.cpp">
+      <Filter>Stimpi\Utils</Filter>
     </ClCompile>
     <ClCompile Include="src\Stimpi\Utils\FilePath.cpp">
       <Filter>Stimpi\Utils</Filter>

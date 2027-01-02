@@ -40,6 +40,36 @@ namespace Stimpi
 		return std::filesystem::last_write_time(filePath.GetPath());
 	}
 
+	bool FileSystem::WriteToFile(const FilePath& filePath, const std::string& content)
+	{
+		// Ex: a new project doesn't have all folders yet. If it fails, so does writing the file
+		std::error_code error;
+		std::filesystem::create_directories(filePath.GetPath().parent_path(), error);
+
+		std::ofstream stream(filePath.GetPath());
+		stream << content << std::endl;
+		stream.close();
+
+		if (!stream)
+		{
+			ST_CORE_ERROR("Failed to write {}", filePath.string());
+			return false;
+		}
+
+		return true;
+	}
+
+	bool FileSystem::HasSameContent(const std::filesystem::path& first, const std::filesystem::path& second)
+	{
+		if (std::filesystem::file_size(first) != std::filesystem::file_size(second))
+			return false;
+
+		std::ifstream firstFile(first, std::ios::binary);
+		std::ifstream secondFile(second, std::ios::binary);
+		return firstFile && secondFile &&
+			std::equal(std::istreambuf_iterator<char>(firstFile), std::istreambuf_iterator<char>(), std::istreambuf_iterator<char>(secondFile));
+	}
+
 	std::string System::ExecuteCmd(const std::string& cmd)
 	{
 		std::system(cmd.c_str());

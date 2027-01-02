@@ -2,7 +2,7 @@
 #include "Stimpi/VisualScripting/ExecTreeSerializer.h"
 
 #include "Stimpi/Log.h"
-#include "Stimpi/Scene/ResourceManager.h"
+#include "Stimpi/Utils/SystemUtils.h"
 
 #include <yaml-cpp/yaml.h>
 
@@ -62,7 +62,7 @@ namespace Stimpi
 		}
 		out << YAML::EndMap;
 
-		ResourceManager::Instance()->WriteToFile(filePath, out.c_str());
+		FileSystem::WriteToFile(filePath, out.c_str());
 	}
 
 	bool ExecTreeSerializer::Deseriealize(const std::string& filePath)

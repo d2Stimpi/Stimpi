@@ -2,7 +2,8 @@
 #include "Stimpi/Scene/SceneManager.h"
 
 #include "Stimpi/Log.h"
-#include "Stimpi/Core/Project.h"
+#include "Stimpi/Core/ProjectManager.h"
+#include "Stimpi/Core/Runtime.h"
 #include "Stimpi/Scene/SceneSerializer.h"
 #include "Stimpi/Asset/AssetManager.h"
 #include "Stimpi/Asset/SceneAssetBuilder.h"
@@ -29,45 +30,82 @@ namespace Stimpi
 	void SceneManager::NewScene()
 	{
 		m_ActiveScenePath = "";
+		m_SavedScene.clear();
 		m_ActiveScene = std::make_shared<Scene>();
 
 		NotifyOnSceneChange();
 	}
 
-	void SceneManager::LoadScene(const std::string& filePath)
+	bool SceneManager::LoadScene(const std::string& filePath)
 	{
-		if (filePath != "tmp.d2s")
-			m_ActiveScenePath = filePath;
+		auto previousScene = m_ActiveScene;
 
 		m_ActiveScene = std::make_shared<Scene>();
 		m_ActiveScene->SetName(FilePath(filePath).GetFileNameStem());
 		NotifyOnScenePreload(m_ActiveScene);
 		SceneSerializer serializer(m_ActiveScene.get());
-		serializer.Deseriealize(filePath);
-		NotifyOnSceneChange();
-	}
+		if (!serializer.Deseriealize(filePath))
+		{
+			// The path must never belong to another scene than the active one, or saving would overwrite its file
+			if (previousScene)
+			{
+				m_ActiveScene = previousScene;
+				// The previous scene was changed by playing it, so it isn't the one in its file anymore
+				if (filePath == "tmp.d2s")
+					m_ActiveScenePath = "";
+			}
+			else
+			{
+				m_ActiveScenePath = "";
+				m_ActiveScene = std::make_shared<Scene>();	// The failed one can have some of the entities
+				NotifyOnSceneChange();
+			}
+			return false;
+		}
 
-	void SceneManager::SaveScene(const std::string& filePath)
-	{
 		if (filePath != "tmp.d2s")
+		{
 			m_ActiveScenePath = filePath;
+			if (Runtime::IsEditorMode())
+				m_SavedScene = serializer.SerializeToString();
+		}
 
-		SceneSerializer serializer(m_ActiveScene.get());
-		serializer.Serialize(filePath);
+		previousScene.reset();
+		NotifyOnSceneChange();
+		return true;
 	}
 
-	void SceneManager::SaveScene(Scene* scene, const FilePath& filePath)
+	bool SceneManager::SaveScene(const std::string& filePath)
 	{
-		if (filePath.GetFileName() != "tmp.d2s")
-			m_ActiveScenePath = filePath;
+		return SaveScene(m_ActiveScene.get(), FilePath(filePath));
+	}
 
+	bool SceneManager::HasUnsavedChanges()
+	{
+		if (!m_ActiveScene)
+			return false;
+
+		return m_SavedScene != SceneSerializer(m_ActiveScene.get()).SerializeToString();
+	}
+
+	bool SceneManager::SaveScene(Scene* scene, const FilePath& filePath)
+	{
 		SceneSerializer serializer(scene);
-		serializer.Serialize(filePath);
+		if (!serializer.Serialize(filePath.string()))
+			return false;
+
+		if (filePath.GetFileName() != "tmp.d2s")
+		{
+			m_ActiveScenePath = filePath;
+			if (Runtime::IsEditorMode())
+				m_SavedScene = serializer.SerializeToString();
+		}
+		return true;
 	}
 
-	void SceneManager::LoadStartingScene()
+	bool SceneManager::LoadStartingScene()
 	{
-		LoadScene(Project::GetStartingScenePath().string());
+		return LoadScene(ProjectManager::GetActiveProject()->GetStartingScenePath().string());
 	}
 
 	void SceneManager::NotifyOnSceneChange()

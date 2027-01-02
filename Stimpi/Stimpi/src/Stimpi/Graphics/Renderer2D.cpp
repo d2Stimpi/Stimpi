@@ -3,7 +3,7 @@
 
 #include "Stimpi/Log.h"
 #include "Stimpi/Core/Window.h"
-#include "Stimpi/Core/Project.h"
+#include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/Asset/ShaderImporter.h"
 #include "Stimpi/Asset/AssetManager.h"
 #include "Stimpi/VisualScripting/ExecTree.h"
@@ -88,13 +88,12 @@ namespace Stimpi
 		m_RenderCmds.emplace_back(std::make_shared<RenderCommand>(0));
 		m_ActiveRenderCmdIter = std::end(m_RenderCmds) - 1;
 
-		// TODO: make these the default resources independent of project paths
-		m_CircleShader = ShaderImporter::LoadShader(Project::GetResourcesDir() / "shaders\/circle.shader");
-		m_LineShader = ShaderImporter::LoadShader(Project::GetResourcesDir() / "shaders\/line.shader");
+		m_CircleShader = ShaderImporter::LoadShader(EnginePaths::Get().m_ShadersDir / "circle.shader");
+		m_LineShader = ShaderImporter::LoadShader(EnginePaths::Get().m_ShadersDir / "line.shader");
 		// For local rendering of FBs
-		m_RenderFrameBufferShader = ShaderImporter::LoadShader(Project::GetResourcesDir() / "shaders\/framebuffer.shader");
+		m_RenderFrameBufferShader = ShaderImporter::LoadShader(EnginePaths::Get().m_ShadersDir / "framebuffer.shader");
 		m_RenderFrameBufferCmd = std::make_shared<RenderCommand>(m_QuadVAO->VertexSize());
-		m_FramebufferCamera = std::make_shared<OrthoCamera>(0.0f, 1280.0f, 0.0f, 720.0f);
+		m_FramebufferCamera = std::make_shared<OrthoCamera>(0.0f, (float)windowConfig.m_WindowWidth, 0.0f, (float)windowConfig.m_WindowHeight);
 
 		// Populate fixed data, shader uniform is set every frame
 		m_RenderFrameBufferCmd->m_Texture = m_FrameBuffer->GetTexture();
@@ -416,6 +415,13 @@ namespace Stimpi
 
 	void Renderer2D::RenderFrameBuffer()
 	{
+		// Nothing was rendered, ex: the scene has no camera
+		if (!m_ActiveCamera)
+		{
+			m_RenderAPI->Clear(0.0f, 0.0f, 0.0f, 1.0f);
+			return;
+		}
+
 		auto width = m_FrameBuffer->GetWidth();
 		auto height = m_FrameBuffer->GetHeight();
 		auto camView = m_ActiveCamera->GetViewQuad();
@@ -518,6 +524,9 @@ namespace Stimpi
 
 		m_DrawCallCnt = 0;
 		m_RenderedCmdCnt = 0;
+
+		// Its owner can be destroyed before the next frame
+		m_ActiveCamera = nullptr;
 	}
 
 	void Renderer2D::EndFrame(FrameBuffer* frameBuffer)

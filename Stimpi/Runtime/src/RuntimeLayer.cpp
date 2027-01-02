@@ -1,32 +1,17 @@
 #include "stpch.h"
 #include "RuntimeLayer.h"
 
+#include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/Graphics/Renderer2D.h"
 #include "Stimpi/Scene/SceneManager.h"
+
+#include <stdexcept>
 
 namespace Stimpi
 {
 
 	RuntimeLayer::RuntimeLayer()
 	{
-		m_EditorCamera = std::make_shared<Camera>(0.0f, 128.0f, 0.0f, 72.0f);
-		m_EditorCamera->SetPosition({ 0.0f, 0.0f, 0.0f });
-		m_CameraController = std::make_shared<CameraController>(m_EditorCamera.get());
-
-		SceneManager::Instance()->LoadStartingScene();
-		OnSceneChangedListener onSceneChanged = [&]()
-		{
-			Renderer2D::Instance()->ClearScene();
-
-			m_Scene = SceneManager::Instance()->GetActiveSceneRef();
-			m_Scene->SetCamera(m_EditorCamera.get());
-			//m_Scene->OnScenePlay();
-		};
-		SceneManager::Instance()->RegisterOnSceneChangeListener(onSceneChanged);
-
-		m_Scene = SceneManager::Instance()->GetActiveSceneRef();
-		m_Scene->SetCamera(m_EditorCamera.get());
-		//m_Scene->OnScenePlay();
 	}
 
 	RuntimeLayer::~RuntimeLayer()
@@ -37,6 +22,10 @@ namespace Stimpi
 	void RuntimeLayer::OnAttach()
 	{
 		Renderer2D::Instance()->EnableLocalRendering(true);
+
+		SceneManager::Instance()->RegisterOnSceneChangeListener([this]() { PlayActiveScene(); });
+		if (!SceneManager::Instance()->LoadStartingScene())
+			throw std::runtime_error(fmt::format("Failed to load the starting scene: {}", ProjectManager::GetActiveProject()->GetStartingScenePath().u8string()));
 	}
 
 	void RuntimeLayer::OnDetach()
@@ -44,18 +33,20 @@ namespace Stimpi
 
 	}
 
+	void RuntimeLayer::PlayActiveScene()
+	{
+		Renderer2D::Instance()->ClearScene();
+
+		m_Scene = SceneManager::Instance()->GetActiveSceneRef();
+		m_Scene->OnScenePlay();
+
+		// There is no other camera in a game
+		if (!m_Scene->GetRenderCamera())
+			ST_ERROR("Scene {} has no main camera, nothing is shown", m_Scene->GetName());
+	}
+
 	void RuntimeLayer::Update(Timestep ts)
 	{
-		// Camera movement update - only when in Stopped state
-		if (m_Scene->GetRuntimeState() == RuntimeState::STOPPED)
-		{
-			m_CameraController->SetMouseControllesActive(true);
-		}
-		else
-		{
-			m_CameraController->SetMouseControllesActive(false);
-		}
-
 		auto renderer = Renderer2D::Instance();
 		renderer->StartFrame();
 		{
@@ -66,30 +57,6 @@ namespace Stimpi
 
 	void RuntimeLayer::OnEvent(Event* e)
 	{
-		EventDispatcher<KeyboardEvent> keyDispatcher;
-		keyDispatcher.Dispatch(e, [&](KeyboardEvent* keyEvent) -> bool 
-			{
-				if (keyEvent->GetKeyCode() == SDL_SCANCODE_P && keyEvent->GetType() == KeyboardEventType::KEY_EVENT_DOWN)
-				{
-					if (m_Scene->GetRuntimeState() == RuntimeState::STOPPED)
-					{
-						// Save scene as temp file so it can be restored on Scene Stop
-						SceneManager::Instance()->SaveScene("tmp.d2s");
-						m_Scene->OnScenePlay();
-					}
-					else
-					{
-						m_Scene->OnSceneStop();
-						// Restore Scene form temp file
-						SceneManager::Instance()->LoadScene("tmp.d2s");
-					}
-
-					return true;
-				}
-
-				return false;
-			});
-
 		if (e->GetEventType() == Stimpi::EventType::WindowEvent)
 		{
 			auto* we = (Stimpi::WindowEvent*)e;

@@ -11,13 +11,13 @@
 #include "Stimpi/Cmd/CommandStack.h"
 #include "Stimpi/Core/Time.h"
 #include "Stimpi/Core/WindowManager.h"
-#include "Stimpi/Core/Project.h"
 #include "Stimpi/Graphics/Shader.h"
 #include "Stimpi/Graphics/Renderer2D.h"
 #include "Stimpi/Log.h"
 #include "Stimpi/Scene/SceneManager.h"
-#include "Stimpi/Scene/ResourceManager.h"
+#include "Stimpi/Core/ProjectManager.h"
 
+#include "Gui/Components/MessagePopup.h"
 #include "Gui/EditorUtils.h"
 #include "Gui/Gizmo2D.h"
 #include "Gui/Utils/EditorResources.h"
@@ -68,7 +68,7 @@ namespace Stimpi
 		EditorResources::LoadTextues();
 
 		// Scene Init
-		m_ShaderChecker = ShaderImporter::LoadShader(Project::GetResourcesDir() / "shaders\/checkerboard.shader");
+		m_ShaderChecker = ShaderImporter::LoadShader(EnginePaths::Get().m_ShadersDir / "checkerboard.shader");
 		// Editor camera init
 		m_EditorCamera = std::make_shared<Camera>(0.0f, 128.0f, 0.0f, 72.0f); // TODO: expose to Editor
 		m_EditorCamera->SetPosition({ 0.0f, 0.0f, 0.0f });
@@ -101,7 +101,7 @@ namespace Stimpi
 
 			m_ContentBrowserWindow.OnProjectChanged();
 		};
-		ResourceManager::Instance()->RegisterOnProjectChangedListener(onProjectChanged);
+		ProjectManager::RegisterOnProjectChangedListener(onProjectChanged);
 
 
 		// Window/Panel context set
@@ -126,10 +126,10 @@ namespace Stimpi
 			});
 
 		// Prefab asset update handler registration
-		auto assetManager = Project::GetEditorAssetManager();
+		auto assetManager = AssetManager::GetEditorAssetManager();
 		assetManager->RegisterAssetReloadHandler(new AssetReloadHandler([](AssetHandle assetHandle) -> void
 			{
-				auto assetManager = Project::GetEditorAssetManager();
+				auto assetManager = AssetManager::GetEditorAssetManager();
 				auto asset = assetManager->GetAsset(assetHandle);
 				if (asset->GetType() == AssetType::PREFAB)
 				{
@@ -308,6 +308,8 @@ namespace Stimpi
 		/* Gizmo2D setup */
 		Gizmo2D::BeginFrame();
 
+		MessagePopup::OnImGuiRender();
+
 		/* Main Menu */
 		m_MainMenuBar.OnImGuiRender();
 		/* Runtime controls */
@@ -331,6 +333,8 @@ namespace Stimpi
 		m_GraphicsConfigPanel.OnImGuiRender();
 		m_LayersConfigPanel.OnImGuiRender();
 		m_PhysicsConfigPanel.OnImGuiRender();
+		/* Project/Export */
+		m_ExportWindow.OnImGuiRender();
 
 		// Camera movement update - only when in Stopped state
 		if (m_Scene->GetRuntimeState() != RuntimeState::RUNNING)

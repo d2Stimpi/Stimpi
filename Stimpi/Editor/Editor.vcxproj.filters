@@ -30,10 +30,14 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\EditorSettings.h" />
     <ClInclude Include="src\Gui\Components\ImGuiEx.h">
       <Filter>Gui\Components</Filter>
     </ClInclude>
     <ClInclude Include="src\Gui\Components\Input.h">
+      <Filter>Gui\Components</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Gui\Components\MessagePopup.h">
       <Filter>Gui\Components</Filter>
     </ClInclude>
     <ClInclude Include="src\Gui\Components\SearchPopup.h">
@@ -126,6 +130,9 @@
     <ClInclude Include="src\Gui\NNode\NNodeRegistry.h">
       <Filter>Gui\NNode</Filter>
     </ClInclude>
+    <ClInclude Include="src\Gui\Panels\ExportWindow.h">
+      <Filter>Gui\Panels</Filter>
+    </ClInclude>
     <ClInclude Include="src\Gui\Panels\PrefabInspectWindow.h">
       <Filter>Gui\Panels</Filter>
     </ClInclude>
@@ -159,10 +166,14 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\EditorApplication.cpp" />
+    <ClCompile Include="src\EditorSettings.cpp" />
     <ClCompile Include="src\Gui\Components\ImGuiEx.cpp">
       <Filter>Gui\Components</Filter>
     </ClCompile>
     <ClCompile Include="src\Gui\Components\Input.cpp">
+      <Filter>Gui\Components</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Gui\Components\MessagePopup.cpp">
       <Filter>Gui\Components</Filter>
     </ClCompile>
     <ClCompile Include="src\Gui\Components\SearchPopup.cpp">
@@ -254,6 +265,9 @@
     </ClCompile>
     <ClCompile Include="src\Gui\NNode\NNodeRegisrty.cpp">
       <Filter>Gui\NNode</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Gui\Panels\ExportWindow.cpp">
+      <Filter>Gui\Panels</Filter>
     </ClCompile>
     <ClCompile Include="src\Gui\Panels\PrefabInspectWindow.cpp">
       <Filter>Gui\Panels</Filter>

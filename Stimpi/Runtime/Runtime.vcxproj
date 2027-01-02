@@ -150,13 +150,13 @@
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>SDL2.lib;SDL2main.lib;yaml-cppd.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;..\vendor\yaml-cpp\Debug;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>SDL2.lib;SDL2main.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
     <PostBuildEvent>
       <Command>IF EXIST ..\bin\Debug-x64-x86_64\$(SolutionName)\$(SolutionName).dll\ (xcopy /Q /E /Y /I ..\bin\Debug-x64-x86_64\$(SolutionName)\$(SolutionName).dll ..\bin\Debug-x64-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Debug-x64-x86_64\$(SolutionName)\$(SolutionName).dll ..\bin\Debug-x64-x86_64\$(ProjectName) &gt; nul)
 IF EXIST $(SolutionDir)\vendor\SDL2-2.0.20\lib\x64\SDL2.dll\ (xcopy /Q /E /Y /I $(SolutionDir)\vendor\SDL2-2.0.20\lib\x64\SDL2.dll ..\bin\Debug-x64-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I $(SolutionDir)\vendor\SDL2-2.0.20\lib\x64\SDL2.dll ..\bin\Debug-x64-x86_64\$(ProjectName) &gt; nul)
-IF EXIST $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll\ (xcopy /Q /E /Y /I $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll ..\bin\Debug-x64-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll ..\bin\Debug-x64-x86_64\$(ProjectName) &gt; nul)</Command>
+IF EXIST ..\bin\Debug-x64-x86_64\yaml-cpp\yaml-cpp.dll\ (xcopy /Q /E /Y /I ..\bin\Debug-x64-x86_64\yaml-cpp\yaml-cpp.dll ..\bin\Debug-x64-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Debug-x64-x86_64\yaml-cpp\yaml-cpp.dll ..\bin\Debug-x64-x86_64\$(ProjectName) &gt; nul)</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug x64-NoDomain|x64'">
@@ -175,13 +175,13 @@ IF EXIST $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll\ (xcopy /Q /E /Y /I 
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>SDL2.lib;SDL2main.lib;yaml-cppd.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;..\vendor\yaml-cpp\Debug;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>SDL2.lib;SDL2main.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
     <PostBuildEvent>
       <Command>IF EXIST ..\bin\Debug-x64-NoDomain-x86_64\$(SolutionName)\$(SolutionName).dll\ (xcopy /Q /E /Y /I ..\bin\Debug-x64-NoDomain-x86_64\$(SolutionName)\$(SolutionName).dll ..\bin\Debug-x64-NoDomain-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Debug-x64-NoDomain-x86_64\$(SolutionName)\$(SolutionName).dll ..\bin\Debug-x64-NoDomain-x86_64\$(ProjectName) &gt; nul)
 IF EXIST $(SolutionDir)\vendor\SDL2-2.0.20\lib\x64\SDL2.dll\ (xcopy /Q /E /Y /I $(SolutionDir)\vendor\SDL2-2.0.20\lib\x64\SDL2.dll ..\bin\Debug-x64-NoDomain-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I $(SolutionDir)\vendor\SDL2-2.0.20\lib\x64\SDL2.dll ..\bin\Debug-x64-NoDomain-x86_64\$(ProjectName) &gt; nul)
-IF EXIST $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll\ (xcopy /Q /E /Y /I $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll ..\bin\Debug-x64-NoDomain-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll ..\bin\Debug-x64-NoDomain-x86_64\$(ProjectName) &gt; nul)</Command>
+IF EXIST ..\bin\Debug-x64-NoDomain-x86_64\yaml-cpp\yaml-cpp.dll\ (xcopy /Q /E /Y /I ..\bin\Debug-x64-NoDomain-x86_64\yaml-cpp\yaml-cpp.dll ..\bin\Debug-x64-NoDomain-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Debug-x64-NoDomain-x86_64\yaml-cpp\yaml-cpp.dll ..\bin\Debug-x64-NoDomain-x86_64\$(ProjectName) &gt; nul)</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -201,16 +201,19 @@ IF EXIST $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll\ (xcopy /Q /E /Y /I 
       <ExternalWarningLevel>Level3</ExternalWarningLevel>
     </ClCompile>
     <Link>
-      <SubSystem>Console</SubSystem>
+      <SubSystem>Windows</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>SDL2.lib;SDL2main.lib;yaml-cppd.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;..\vendor\yaml-cpp\Debug;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>SDL2.lib;SDL2main.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
     <PostBuildEvent>
       <Command>IF EXIST ..\bin\Release-x64-x86_64\$(SolutionName)\$(SolutionName).dll\ (xcopy /Q /E /Y /I ..\bin\Release-x64-x86_64\$(SolutionName)\$(SolutionName).dll ..\bin\Release-x64-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Release-x64-x86_64\$(SolutionName)\$(SolutionName).dll ..\bin\Release-x64-x86_64\$(ProjectName) &gt; nul)
 IF EXIST $(SolutionDir)\vendor\SDL2-2.0.20\lib\x64\SDL2.dll\ (xcopy /Q /E /Y /I $(SolutionDir)\vendor\SDL2-2.0.20\lib\x64\SDL2.dll ..\bin\Release-x64-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I $(SolutionDir)\vendor\SDL2-2.0.20\lib\x64\SDL2.dll ..\bin\Release-x64-x86_64\$(ProjectName) &gt; nul)
-IF EXIST $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll\ (xcopy /Q /E /Y /I $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll ..\bin\Release-x64-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll ..\bin\Release-x64-x86_64\$(ProjectName) &gt; nul)</Command>
+IF EXIST ..\bin\Release-x64-x86_64\yaml-cpp\yaml-cpp.dll\ (xcopy /Q /E /Y /I ..\bin\Release-x64-x86_64\yaml-cpp\yaml-cpp.dll ..\bin\Release-x64-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Release-x64-x86_64\yaml-cpp\yaml-cpp.dll ..\bin\Release-x64-x86_64\$(ProjectName) &gt; nul)
+copy /y "$(VCToolsRedistInstallDir)x64\Microsoft.VC$(PlatformToolsetVersion).CRT\msvcp140.dll" "$(OutDir)" || exit /b 1
+copy /y "$(VCToolsRedistInstallDir)x64\Microsoft.VC$(PlatformToolsetVersion).CRT\vcruntime140.dll" "$(OutDir)" || exit /b 1
+copy /y "$(VCToolsRedistInstallDir)x64\Microsoft.VC$(PlatformToolsetVersion).CRT\vcruntime140_1.dll" "$(OutDir)" || exit /b 1</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release x64-NoDomain|x64'">
@@ -230,23 +233,26 @@ IF EXIST $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll\ (xcopy /Q /E /Y /I 
       <ExternalWarningLevel>Level3</ExternalWarningLevel>
     </ClCompile>
     <Link>
-      <SubSystem>Console</SubSystem>
+      <SubSystem>Windows</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>SDL2.lib;SDL2main.lib;yaml-cppd.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;..\vendor\yaml-cpp\Debug;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>SDL2.lib;SDL2main.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
     <PostBuildEvent>
       <Command>IF EXIST ..\bin\Release-x64-NoDomain-x86_64\$(SolutionName)\$(SolutionName).dll\ (xcopy /Q /E /Y /I ..\bin\Release-x64-NoDomain-x86_64\$(SolutionName)\$(SolutionName).dll ..\bin\Release-x64-NoDomain-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Release-x64-NoDomain-x86_64\$(SolutionName)\$(SolutionName).dll ..\bin\Release-x64-NoDomain-x86_64\$(ProjectName) &gt; nul)
 IF EXIST $(SolutionDir)\vendor\SDL2-2.0.20\lib\x64\SDL2.dll\ (xcopy /Q /E /Y /I $(SolutionDir)\vendor\SDL2-2.0.20\lib\x64\SDL2.dll ..\bin\Release-x64-NoDomain-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I $(SolutionDir)\vendor\SDL2-2.0.20\lib\x64\SDL2.dll ..\bin\Release-x64-NoDomain-x86_64\$(ProjectName) &gt; nul)
-IF EXIST $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll\ (xcopy /Q /E /Y /I $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll ..\bin\Release-x64-NoDomain-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll ..\bin\Release-x64-NoDomain-x86_64\$(ProjectName) &gt; nul)</Command>
+IF EXIST ..\bin\Release-x64-NoDomain-x86_64\yaml-cpp\yaml-cpp.dll\ (xcopy /Q /E /Y /I ..\bin\Release-x64-NoDomain-x86_64\yaml-cpp\yaml-cpp.dll ..\bin\Release-x64-NoDomain-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Release-x64-NoDomain-x86_64\yaml-cpp\yaml-cpp.dll ..\bin\Release-x64-NoDomain-x86_64\$(ProjectName) &gt; nul)
+copy /y "$(VCToolsRedistInstallDir)x64\Microsoft.VC$(PlatformToolsetVersion).CRT\msvcp140.dll" "$(OutDir)" || exit /b 1
+copy /y "$(VCToolsRedistInstallDir)x64\Microsoft.VC$(PlatformToolsetVersion).CRT\vcruntime140.dll" "$(OutDir)" || exit /b 1
+copy /y "$(VCToolsRedistInstallDir)x64\Microsoft.VC$(PlatformToolsetVersion).CRT\vcruntime140_1.dll" "$(OutDir)" || exit /b 1</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Dist|x64'">
     <ClCompile>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
-      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NDEBUG;ST_DIST;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>..\Stimpi\src;..\vendor\spdlog\include;..\vendor\glm-0.9.9.7\glm;..\vendor\SDL2-2.0.20\include;..\Stimpi\src\Stimpi\Vendor;..\vendor\yaml-cpp\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <Optimization>Full</Optimization>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -258,23 +264,26 @@ IF EXIST $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll\ (xcopy /Q /E /Y /I 
       <ExternalWarningLevel>Level3</ExternalWarningLevel>
     </ClCompile>
     <Link>
-      <SubSystem>Console</SubSystem>
+      <SubSystem>Windows</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>SDL2.lib;SDL2main.lib;yaml-cppd.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;..\vendor\yaml-cpp\Debug;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>SDL2.lib;SDL2main.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
     <PostBuildEvent>
       <Command>IF EXIST ..\bin\Dist-x64-x86_64\$(SolutionName)\$(SolutionName).dll\ (xcopy /Q /E /Y /I ..\bin\Dist-x64-x86_64\$(SolutionName)\$(SolutionName).dll ..\bin\Dist-x64-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Dist-x64-x86_64\$(SolutionName)\$(SolutionName).dll ..\bin\Dist-x64-x86_64\$(ProjectName) &gt; nul)
 IF EXIST $(SolutionDir)\vendor\SDL2-2.0.20\lib\x64\SDL2.dll\ (xcopy /Q /E /Y /I $(SolutionDir)\vendor\SDL2-2.0.20\lib\x64\SDL2.dll ..\bin\Dist-x64-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I $(SolutionDir)\vendor\SDL2-2.0.20\lib\x64\SDL2.dll ..\bin\Dist-x64-x86_64\$(ProjectName) &gt; nul)
-IF EXIST $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll\ (xcopy /Q /E /Y /I $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll ..\bin\Dist-x64-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll ..\bin\Dist-x64-x86_64\$(ProjectName) &gt; nul)</Command>
+IF EXIST ..\bin\Dist-x64-x86_64\yaml-cpp\yaml-cpp.dll\ (xcopy /Q /E /Y /I ..\bin\Dist-x64-x86_64\yaml-cpp\yaml-cpp.dll ..\bin\Dist-x64-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Dist-x64-x86_64\yaml-cpp\yaml-cpp.dll ..\bin\Dist-x64-x86_64\$(ProjectName) &gt; nul)
+copy /y "$(VCToolsRedistInstallDir)x64\Microsoft.VC$(PlatformToolsetVersion).CRT\msvcp140.dll" "$(OutDir)" || exit /b 1
+copy /y "$(VCToolsRedistInstallDir)x64\Microsoft.VC$(PlatformToolsetVersion).CRT\vcruntime140.dll" "$(OutDir)" || exit /b 1
+copy /y "$(VCToolsRedistInstallDir)x64\Microsoft.VC$(PlatformToolsetVersion).CRT\vcruntime140_1.dll" "$(OutDir)" || exit /b 1</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Dist x64-NoDomain|x64'">
     <ClCompile>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
-      <PreprocessorDefinitions>ST_SCRIPT_NO_APPDOMAIN;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>ST_SCRIPT_NO_APPDOMAIN;NDEBUG;ST_DIST;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>..\Stimpi\src;..\vendor\spdlog\include;..\vendor\glm-0.9.9.7\glm;..\vendor\SDL2-2.0.20\include;..\Stimpi\src\Stimpi\Vendor;..\vendor\yaml-cpp\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <Optimization>Full</Optimization>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -286,29 +295,39 @@ IF EXIST $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll\ (xcopy /Q /E /Y /I 
       <ExternalWarningLevel>Level3</ExternalWarningLevel>
     </ClCompile>
     <Link>
-      <SubSystem>Console</SubSystem>
+      <SubSystem>Windows</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>SDL2.lib;SDL2main.lib;yaml-cppd.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;..\vendor\yaml-cpp\Debug;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>SDL2.lib;SDL2main.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>..\vendor\SDL2-2.0.20\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
     <PostBuildEvent>
       <Command>IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\$(SolutionName)\$(SolutionName).dll\ (xcopy /Q /E /Y /I ..\bin\Dist-x64-NoDomain-x86_64\$(SolutionName)\$(SolutionName).dll ..\bin\Dist-x64-NoDomain-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Dist-x64-NoDomain-x86_64\$(SolutionName)\$(SolutionName).dll ..\bin\Dist-x64-NoDomain-x86_64\$(ProjectName) &gt; nul)
 IF EXIST $(SolutionDir)\vendor\SDL2-2.0.20\lib\x64\SDL2.dll\ (xcopy /Q /E /Y /I $(SolutionDir)\vendor\SDL2-2.0.20\lib\x64\SDL2.dll ..\bin\Dist-x64-NoDomain-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I $(SolutionDir)\vendor\SDL2-2.0.20\lib\x64\SDL2.dll ..\bin\Dist-x64-NoDomain-x86_64\$(ProjectName) &gt; nul)
-IF EXIST $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll\ (xcopy /Q /E /Y /I $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll ..\bin\Dist-x64-NoDomain-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I $(SolutionDir)\vendor\yaml-cpp\Debug\yaml-cppd.dll ..\bin\Dist-x64-NoDomain-x86_64\$(ProjectName) &gt; nul)</Command>
+IF EXIST ..\bin\Dist-x64-NoDomain-x86_64\yaml-cpp\yaml-cpp.dll\ (xcopy /Q /E /Y /I ..\bin\Dist-x64-NoDomain-x86_64\yaml-cpp\yaml-cpp.dll ..\bin\Dist-x64-NoDomain-x86_64\$(ProjectName) &gt; nul) ELSE (xcopy /Q /Y /I ..\bin\Dist-x64-NoDomain-x86_64\yaml-cpp\yaml-cpp.dll ..\bin\Dist-x64-NoDomain-x86_64\$(ProjectName) &gt; nul)
+copy /y "$(VCToolsRedistInstallDir)x64\Microsoft.VC$(PlatformToolsetVersion).CRT\msvcp140.dll" "$(OutDir)" || exit /b 1
+copy /y "$(VCToolsRedistInstallDir)x64\Microsoft.VC$(PlatformToolsetVersion).CRT\vcruntime140.dll" "$(OutDir)" || exit /b 1
+copy /y "$(VCToolsRedistInstallDir)x64\Microsoft.VC$(PlatformToolsetVersion).CRT\vcruntime140_1.dll" "$(OutDir)" || exit /b 1</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="src\RuntimeApplication.h" />
+    <ClInclude Include="src\RuntimeConfig.h" />
     <ClInclude Include="src\RuntimeLayer.h" />
+    <ClInclude Include="src\RuntimeUtils.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\RuntimeApplication.cpp" />
+    <ClCompile Include="src\RuntimeConfig.cpp" />
     <ClCompile Include="src\RuntimeLayer.cpp" />
+    <ClCompile Include="src\RuntimeUtils.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Stimpi\Stimpi.vcxproj">
       <Project>{BBBDE9D1-A75F-14A8-901A-28FC7C5B9BF8}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\YamlCpp\yaml-cpp.vcxproj">
+      <Project>{88F1A057-74BE-FB62-9DD7-E90A890331F1}</Project>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

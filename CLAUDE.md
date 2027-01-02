@@ -17,13 +17,15 @@ git submodule update --init --recursive        # Box2D, yaml-cpp, spdlog, google
 
 - The configurations are `Debug`, `Release` and `Dist`. The `.vcxproj` files are generated, so change project settings in the `premake5.lua` files (the root one, each subproject's own, and `Dependancies.lua`), then regenerate.
 - The C# projects need NuGet restore (`/t:Restore`, or VS does it automatically) because `Stimpi-ScriptCore` uses Roslyn packages.
-- C++ output goes to `bin/<Config>-<Platform>-x86_64/<Project>/` (for example `bin/Debug-x64-x86_64/Editor/`). `Stimpi.dll` is built as a shared library and post-build-copied next to every executable (Editor, Runtime, Application, Testing), along with `SDL2.dll` and `yaml-cppd.dll`.
+- C++ output goes to `bin/<Config>-<Platform>-x86_64/<Project>/` (for example `bin/Debug-x64-x86_64/Editor/`). `Stimpi.dll` is built as a shared library and post-build-copied next to every executable (Editor, Runtime, Application, Testing), along with `SDL2.dll` and `yaml-cpp.dll` (the `yaml-cpp` project in `YamlCpp/`, built from the submodule).
 - The C# assemblies build to `resources/scripts/`. `Sandbox-Script.dll` and `Demo-Script.dll` are also copied to `assets/scripts/`, where the engine loads them from. These DLLs are committed to git.
 
 ## Run and test
 
-- **Working directory matters.** The executables load the project with the relative path `../Sandbox.d2sproj` (`ResourceManager::LoadDefaultProject`) and Mono with `../mono/lib/mono/4.5`. They must run with a project folder such as `Stimpi/Editor/` as the working directory, which is the VS debugger default. Running them from `bin/` will fail.
-- `Editor` is the start project. `Runtime` is the standalone game player. `Application` is an older OpenGL test sandbox.
+- **Working directory matters** for the Editor and Testing. They load the files of the engine with relative paths such as `../resources/shaders` (`EnginePaths::ForEditor`), so they must run with a project folder such as `Stimpi/Editor/` as the working directory, which is the VS debugger default. Running them from `bin/` will fail.
+- `Editor` is the start project. It opens the last used project, saved in `Editor/editor.ini`, or `../Sandbox.d2sproj`.
+- `Runtime` only plays exported games, never a `.d2sproj` of the repo. Create one in the Editor with `Project > Export`, and again after changing an asset. The VS debugger starts it with `--game-dir=../Build/Game`, the default folder of an export. Without that argument it uses the folder of the exe, and the working directory doesn't matter.
+- `Application` is an older OpenGL test sandbox.
 - Tests use GoogleTest in the `Testing` project and run against the real engine: `Testing/src/main.cpp` opens an SDL window and GL context, loads `Sandbox.d2sproj` and creates the `ScriptRuntime` before `RUN_ALL_TESTS()`. Run from `Stimpi/Testing/`:
   ```powershell
   ..\bin\Debug-x64-x86_64\Testing\Testing.exe --gtest_filter=CmdStackTest.*
@@ -33,9 +35,9 @@ git submodule update --init --recursive        # Box2D, yaml-cpp, spdlog, google
 
 **Projects.** `Stimpi` (engine DLL, exported with `ST_API` / `STIMPI_BUILD_DLL`, precompiled header `stpch.h`), `Editor`, `Runtime`, `Application`, `Testing`, `ImGUI`, `GLAD`, and the C# projects `Stimpi-ScriptCore` (the scripting API), `Sandbox-Script` and `Demo-Script` (game scripts, both asset script assemblies).
 
-**Startup.** The client defines `Stimpi::CreateApplication()`, and `Core/EntryPoint.h` supplies `main`. The client then pushes a `Layer` (`EditorLayer`, `RuntimeLayer`) onto the `Application`'s `LayerStack`. Calling `SET_EDITOR_RUNTIME_MODE` before loading the project switches `Project` to `AssetManagerEditor`; otherwise it uses `AssetManagerRuntime` (`Core/Project.cpp`).
+**Startup.** The client defines `Stimpi::CreateApplication()`, and `Core/EntryPoint.h` supplies `main`. The client then pushes a `Layer` (`EditorLayer`, `RuntimeLayer`) onto the `Application`'s `LayerStack`. Calling `SET_EDITOR_RUNTIME_MODE` before opening the project selects the editor behaviour (`Runtime::IsEditorMode()`). `Project` always uses `AssetManagerEditor` for now, `AssetManagerRuntime` is a stub (`EDITOR_OVERRIDE_FALLBACK` in `Core/Project.cpp`).
 
-**Project and assets.** A `.d2sproj` YAML file (`Sandbox.d2sproj`) defines the asset and script directories, the starting scene, sorting layers and physics settings. Assets are referenced by `AssetHandle` (UUID) through `AssetManager::GetAsset<T>()`. Each asset type has an `*Importer` (texture, shader, scene, prefab, animation) and an `*AssetBuilder`. Scenes (`.d2s`), prefabs (`.fab`), animations and projects are all YAML, serialized via `Utils/Serializer` and `YamlCustomTypes`.
+**Project and assets.** `ProjectManager::GetActiveProject()` returns the open `Project`: its settings, folders and asset manager. Only one can be open, switching isn't supported yet. A `.d2sproj` YAML file (`Sandbox.d2sproj`) defines the assets directory, the starting scene, sorting layers and physics settings. Paths come from `EnginePaths` and `ProjectPaths` (`Core/Paths.h`), which have one layout for the Editor (`ForEditor`) and one for an exported game (`ForGame`). Don't put paths together elsewhere. Assets are referenced by `AssetHandle` (UUID) through `AssetManager::GetAsset<T>()`. Each asset type has an `*Importer` (texture, shader, scene, prefab, animation) and an `*AssetBuilder`. Scenes (`.d2s`), prefabs (`.fab`), animations and projects are all YAML, serialized via `Utils/Serializer` and `YamlCustomTypes`.
 
 **Scene / ECS.** `Scene` wraps an EnTT registry. `Entity` is a handle into it, and components live in `Scene/Component.h`. Prefabs (`Asset/Prefab*`) are a work in progress (see `PrefabRefactorTodo.docx`). Editor actions go through the undo/redo `Cmd/CommandStack`.
 
@@ -58,3 +60,18 @@ git submodule update --init --recursive        # Box2D, yaml-cpp, spdlog, google
 - Commit messages start with an area tag: `[Core]`, `[Editor]`, `[Prefab]`, `[Scripting]`, or combined like `[Core|Scripting]`.
 - `Issues_TODO.txt` tracks known issues.
 - `imgui.ini` and the scene/prefab files under `assets/` and `Editor/` change whenever the editor runs. Don't treat those diffs as code changes.
+
+## `TODO-AI:` comments
+
+Comments in the code that start with `TODO-AI:` are tasks for Claude, to be done when the user asks for them. A plain `TODO` is only a note, not a task. The option in brackets says what to do:
+
+```cpp
+// TODO-AI: [action] This method should go to TextureImporter class
+// TODO-AI: [analysis] m_SavedScene can be a large string, would a last modified timestamp be better?
+```
+
+- **All options:** check that the entry still makes sense, log it to the document of its option, remove the comment, then build and test if required. Ask about anything unclear, including an entry without an option, and leave its comment in place until it is answered.
+- **`[analysis]`:** analyze the statement and write the result to `Stimpi/Docs/InCodeAnalysis.md`. Don't change the code, apart from removing the comment.
+- **`[action]`:** make the change, remove the comment, then build and test. Document what was done in `Stimpi/Docs/InCodeActions.md`.
+
+Each log entry has the date, the file and function, the original comment text, and the result. Create the document if it doesn't exist yet.

@@ -2,7 +2,7 @@
 #include "Scripting/ScriptLifecycleTest.h"
 #include "Scripting/CSharpTests.h"
 
-#include "Stimpi/Scene/ResourceManager.h"
+#include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/Scene/SceneManager.h"
 #include "Stimpi/Scripting/MonoUtils.h"
 #include "Stimpi/Scripting/SceneScripts.h"
@@ -114,7 +114,7 @@ namespace StimpiTest
 		EXPECT_EQ(nullptr, MonoUtils::LoadAssembly(path.parent_path() / "StimpiMissing.dll"));
 
 		// Size of 0, a valid beginning cut off, and something else
-		std::string content = ReadFile(ResourceManager::GetScriptsPath() / "Stimpi-ScriptCore.dll");
+		std::string content = ReadFile(EnginePaths::Get().m_CoreScript);
 		ASSERT_FALSE(content.empty());
 
 		for (const std::string& invalid : { std::string(), content.substr(0, content.size() / 2), std::string("not a dll") })
@@ -230,7 +230,7 @@ namespace StimpiTest
 
 		// Same assembly name as an asset assembly that is already known
 		auto path = std::filesystem::temp_directory_path() / "StimpiTests" / "Sandbox-Script - Copy.dll";
-		std::filesystem::copy_file(ResourceManager::GetAssetsPath() / "scripts" / "Sandbox-Script.dll", path, std::filesystem::copy_options::overwrite_existing);
+		std::filesystem::copy_file(ProjectManager::GetActiveProject()->GetAssetsDir() / "scripts" / "Sandbox-Script.dll", path, std::filesystem::copy_options::overwrite_existing);
 		auto names = ScriptRuntime::Get().GetCatalog().GetClassNames();
 		AddScript("CountingScript");
 		std::weak_ptr<ScriptDomain> previousDomain = m_Scene->GetScripts()->GetDomain();
@@ -335,7 +335,7 @@ namespace StimpiTest
 		AddScript("CountingScript");
 		std::weak_ptr<ScriptDomain> previousDomain = m_Scene->GetScripts()->GetDomain();
 
-		auto path = std::filesystem::weakly_canonical(std::filesystem::absolute(ResourceManager::GetScriptsPath() / "Stimpi-ScriptCore.dll"));
+		auto path = std::filesystem::weakly_canonical(std::filesystem::absolute(EnginePaths::Get().m_CoreScript));
 		FileWatcher::ProcessShellEvent(std::make_shared<SystemShellEvent>(SystemShellEventType::SH_UPDATED, path.string(), ""));
 		std::this_thread::sleep_for(std::chrono::milliseconds(250));
 		ScriptRuntime::Get().Update();
@@ -357,7 +357,7 @@ namespace StimpiTest
 		AddScript(&otherScene, "CountingScript");
 		std::weak_ptr<ScriptDomain> otherDomain = otherScene.GetScripts()->GetDomain();
 
-		auto path = std::filesystem::weakly_canonical(std::filesystem::absolute(ResourceManager::GetAssetsPath() / "scripts" / "Sandbox-Script.dll"));
+		auto path = std::filesystem::weakly_canonical(std::filesystem::absolute(ProjectManager::GetActiveProject()->GetAssetsDir() / "scripts" / "Sandbox-Script.dll"));
 		EXPECT_FALSE(otherDomain.lock()->UsesAssembly(path));
 		FileWatcher::ProcessShellEvent(std::make_shared<SystemShellEvent>(SystemShellEventType::SH_UPDATED, path.string(), ""));
 		std::this_thread::sleep_for(std::chrono::milliseconds(250));
@@ -431,7 +431,7 @@ namespace StimpiTest
 		SetEntityField(owner, "Target", target);
 		{
 			BrokenTestAssembly broken;
-			ScriptRuntime::Get().OnScriptFileChanged(ResourceManager::GetScriptsPath() / "Stimpi-ScriptCore.dll");
+			ScriptRuntime::Get().OnScriptFileChanged(EnginePaths::Get().m_CoreScript);
 			ScriptRuntime::Get().OnScriptFileChanged(GetTestAssemblyPath());
 			std::this_thread::sleep_for(std::chrono::milliseconds(250));
 			ScriptRuntime::Get().Update();
@@ -489,7 +489,7 @@ namespace StimpiTest
 		auto folder = std::filesystem::temp_directory_path() / "StimpiTests" / "Catalog";
 		std::filesystem::create_directories(folder);
 		std::filesystem::path core = folder / "Stimpi-ScriptCore.dll";
-		std::filesystem::copy_file(ResourceManager::GetScriptsPath() / core.filename(), core, std::filesystem::copy_options::overwrite_existing);
+		std::filesystem::copy_file(EnginePaths::Get().m_CoreScript, core, std::filesystem::copy_options::overwrite_existing);
 
 		ScriptCatalog catalog;
 		ASSERT_TRUE(catalog.Build(core, { GetTestAssemblyPath() }));

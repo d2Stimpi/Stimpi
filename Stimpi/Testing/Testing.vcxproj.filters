@@ -141,6 +141,9 @@
     <ClInclude Include="src\CmdStackTest.h">
       <Filter>src</Filter>
     </ClInclude>
+    <ClInclude Include="src\ProjectTest.h">
+      <Filter>src</Filter>
+    </ClInclude>
     <ClInclude Include="src\SceneTest\SceneTestUtils.h">
       <Filter>src\SceneTest</Filter>
     </ClInclude>
@@ -162,6 +165,24 @@
       <Filter>vendor\googletest\googletest\src</Filter>
     </ClCompile>
     <ClCompile Include="src\CmdStackTest.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ConfigFileTest.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\FileSystemTest.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\MissingAssetTest.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ProjectExporterTest.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\ProjectTest.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\SceneLoadTest.cpp">
       <Filter>src</Filter>
     </ClCompile>
     <ClCompile Include="src\SceneTest\SceneTestUtils.cpp">

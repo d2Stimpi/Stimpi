@@ -14,6 +14,7 @@
 #include "Gui/SceneViewWindow.h"
 #include "Gui/Panels/SceneHierarchyWindow.h"
 #include "Gui/Panels/PrefabInspectWindow.h"
+#include "Gui/Panels/ExportWindow.h"
 #include "Gui/MainManuBar.h"
 #include "Gui/PlayPanel.h"
 #include "Gui/SpriteAnimPanel.h"
@@ -67,6 +68,9 @@ namespace Stimpi
 		GraphicsConfigPanel m_GraphicsConfigPanel;
 		LayersConfigPanel m_LayersConfigPanel;
 		PhysicsConfigPanel m_PhysicsConfigPanel;
+
+		// Project/Export
+		ExportWindow m_ExportWindow;
 
 		// Node graph
 		NGraphPanel m_NNodePanelNew;

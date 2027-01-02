@@ -4,10 +4,10 @@
 #include "Stimpi/Log.h"
 #include "Stimpi/Scene/Entity.h"
 #include "Stimpi/Scene/Scene.h"
-#include "Stimpi/Scene/ResourceManager.h"
 #include "Stimpi/Scene/Component.h"
 #include "Stimpi/Scripting/SceneScripts.h"
 #include "Stimpi/Utils/Serializer.h"
+#include "Stimpi/Utils/YamlUtils.h"
 
 #define SERIALIZE_ENTITY_COMPONENT(Entity, ComponentName, Emitter)			\
 		if (Entity.HasComponent<ComponentName>())					\
@@ -50,7 +50,7 @@ namespace Stimpi
 	void Prefab::Save(const FilePath& filePath)
 	{
 		ParseAssetData();
-		ResourceManager::Instance()->WriteToFile(filePath, m_Data);
+		YamlUtils::WriteToFile(filePath, m_Data);
 	}
 
 	Entity Prefab::CreateEntities(Scene* scene)

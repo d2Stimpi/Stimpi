@@ -17,6 +17,9 @@ namespace Stimpi
 	{
 		uint32_t m_WindowWidth = 1280;
 		uint32_t m_WindowHeight = 720;
+		std::string m_Title = "Stimpi";
+		bool m_Fullscreen = false;
+		bool m_VSync = true;
 	};
 
 	class ST_API Window
@@ -39,6 +42,8 @@ namespace Stimpi
 
 		static Window* CreateAppWindow();
 		static WindowConfiguration GetWindowConfiguration();
+		// Has to be called before the window is created
+		static void SetWindowConfiguration(const WindowConfiguration& config);
 
 		uint32_t GetWidth() { return m_Width; }
 		uint32_t GetHeight() { return m_Height; }

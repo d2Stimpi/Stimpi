@@ -9,7 +9,9 @@ namespace Stimpi
 	public:
 		SceneSerializer(Scene* scene);
 
-		void Serialize(const std::string& filePath);
+		bool Serialize(const std::string& filePath);
+		// The content of the scene file
+		std::string SerializeToString();
 		bool Deseriealize(const std::string& filePath);
 
 	private:

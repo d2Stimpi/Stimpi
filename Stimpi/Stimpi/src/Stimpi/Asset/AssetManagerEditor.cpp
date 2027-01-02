@@ -2,22 +2,19 @@
 #include "Stimpi/Asset/AssetManagerEditor.h"
 
 #include "Stimpi/Core/Core.h"
-#include "Stimpi/Core/Project.h"
 #include "Stimpi/Asset/AssetImporter.h"
 #include "Stimpi/Asset/AssetBuilder.h"
-#include "Stimpi/Scene/ResourceManager.h"
+#include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/Graphics/ShaderRegistry.h"
 //temp
 #include "Stimpi/Scene/Entity.h"
 #include "Stimpi/Asset/Prefab.h"
+#include "Stimpi/Utils/SystemUtils.h"
 
 #include <yaml-cpp/yaml.h>
 
 namespace Stimpi
 {
-	// Internal for path -> handle lookup (checking if asset is registered)
-	std::unordered_map<std::string, AssetHandle> s_PathLookupRegistry;
-
 	std::shared_ptr<Asset> AssetManagerEditor::GetAsset(AssetHandle handle)
 	{
 		std::shared_ptr<Asset> asset;
@@ -43,7 +40,7 @@ namespace Stimpi
 			}
 			else
 			{
-				metadata.m_LastWriteTime = FileSystem::LastWriteTime(Project::GetAssestsDir() / metadata.m_FilePath);
+				metadata.m_LastWriteTime = FileSystem::LastWriteTime(ProjectManager::GetActiveProject()->GetAssetsDir() / metadata.m_FilePath);
 				m_LoadedAssets[handle] = asset;
 
 				asset->m_Handle = handle;
@@ -75,9 +72,10 @@ namespace Stimpi
 
 	Stimpi::AssetHandle AssetManagerEditor::GetAssetHandle(const FilePath& filePath)
 	{
-		auto it = m_AssetLookup.find(filePath.string());
+		auto registryPath = ToRegistryPath(filePath);
+		auto it = m_AssetLookup.find(registryPath.empty() ? filePath.string() : registryPath.string());
 		if (it == m_AssetLookup.end())
-			return 0;
+			return INVALID_ASSET_HANDLE;
 
 		return it->second;
 	}
@@ -94,7 +92,7 @@ namespace Stimpi
 		// Check if valid asset type - note: LastWriteTime is taken only when the asset is loaded for the first time and on each asset reload
 		if (metadata.m_Type != AssetType::NONE && IsAssetLoaded(handle))
 		{
-			return metadata.m_LastWriteTime != FileSystem::LastWriteTime(Project::GetAssestsDir() / metadata.m_FilePath);
+			return metadata.m_LastWriteTime != FileSystem::LastWriteTime(ProjectManager::GetActiveProject()->GetAssetsDir() / metadata.m_FilePath);
 		}
 
 		return false;
@@ -115,7 +113,7 @@ namespace Stimpi
 			}
 			else
 			{
-				metadata.m_LastWriteTime = FileSystem::LastWriteTime(Project::GetAssestsDir() / metadata.m_FilePath);
+				metadata.m_LastWriteTime = FileSystem::LastWriteTime(ProjectManager::GetActiveProject()->GetAssetsDir() / metadata.m_FilePath);
 				m_LoadedAssets[handle] = newAsset;
 				newAsset->m_Handle = handle;
 
@@ -131,21 +129,46 @@ namespace Stimpi
 
 	AssetHandle AssetManagerEditor::RegisterAsset(const AssetMetadata& metadata)
 	{
-		AssetHandle handle; // generate handle
-		m_AssetRegistry[handle] = metadata;
-		m_AssetLookup[metadata.m_FilePath.string()] = handle;
+		auto registryPath = ToRegistryPath(metadata.m_FilePath);
+		if (registryPath.empty())
+		{
+			ST_CORE_ERROR("Can't register {}, it is not in the assets folder", metadata.m_FilePath.string());
+			return INVALID_ASSET_HANDLE;
+		}
 
-		OnAssetRegistered(handle, metadata);
+		if (AssetHandle registered = GetAssetHandle(FilePath(registryPath)))
+			return registered;
+
+		AssetHandle handle; // generate handle
+		AssetMetadata registryMetadata = metadata;
+		registryMetadata.m_FilePath = registryPath;
+		m_AssetRegistry[handle] = registryMetadata;
+		m_AssetLookup[registryPath.string()] = handle;
+
+		OnAssetRegistered(handle, registryMetadata);
 
 		return handle;
 	}
 
-	bool AssetManagerEditor::IsAssetRegistered(const FilePath& filePath)
+	std::filesystem::path AssetManagerEditor::ToRegistryPath(const std::filesystem::path& filePath) const
 	{
-		return m_AssetLookup.find(filePath.string()) != m_AssetLookup.end();
+		if (filePath.is_relative())
+			return std::filesystem::path(filePath).make_preferred();
+
+		std::error_code error;
+		auto relativePath = std::filesystem::relative(filePath, m_AssetsDir, error);
+		if (error || relativePath.empty() || relativePath.is_absolute() || *relativePath.begin() == "..")
+			return {};
+
+		return relativePath;
 	}
 
-	void AssetManagerEditor::SerializeAssetRegistry(const FilePath& filePath)
+	bool AssetManagerEditor::IsAssetRegistered(const FilePath& filePath)
+	{
+		return GetAssetHandle(filePath) != INVALID_ASSET_HANDLE;
+	}
+
+	bool AssetManagerEditor::SerializeAssetRegistry(const AssetRegistry& registry, const FilePath& filePath)
 	{
 		YAML::Emitter out;
 
@@ -155,7 +178,7 @@ namespace Stimpi
 			out << YAML::Key << "AssetRegistry" << YAML::Value;
 			out << YAML::BeginMap;
 			{
-				for (auto& item : m_AssetRegistry)
+				for (auto& item : registry)
 				{
 					out << YAML::Key << "Asset" << YAML::Value;
 					out << YAML::BeginMap;
@@ -177,50 +200,65 @@ namespace Stimpi
 		}
 		out << YAML::EndMap;
 
-		ResourceManager::Instance()->WriteToFile(filePath.string(), out.c_str());
+		return FileSystem::WriteToFile(filePath, out.c_str());
 	}
 
-	void AssetManagerEditor::DeserializeAssetRegistry(const FilePath& filePath)
+	bool AssetManagerEditor::DeserializeAssetRegistry(const FilePath& filePath)
 	{
 		if (!std::filesystem::exists(filePath.GetPath()))
 		{
 			ST_CORE_INFO("First time load project, no valid Asset Registry found");
-			return;
+			return true;
 		}
 
-		YAML::Node loadData = YAML::LoadFile(filePath.string());
-		YAML::Node registry = loadData["AssetRegistry"];
-		ST_CORE_ASSERT_MSG(!registry, "Invalid AssetRegistry file!");
-
-		for (YAML::const_iterator it = registry.begin(); it != registry.end(); it++)
+		try
 		{
-			YAML::Node assetNode = it->second;
-			if (assetNode["Handle"] && assetNode["Metadata"])
+			YAML::Node loadData = YAML::LoadFile(filePath.string());
+			YAML::Node registry = loadData["AssetRegistry"];
+			if (!registry)
 			{
-				AssetHandle handle = assetNode["Handle"].as<UUIDType>();
-				YAML::Node metadataNode = assetNode["Metadata"];
-				if (metadataNode["AssetType"] && metadataNode["FilePath"])
-				{
-					AssetMetadata metadata;
-					metadata.m_Type = StringToAssetType(assetNode["Metadata"]["AssetType"].as<std::string>());
-					metadata.m_FilePath = assetNode["Metadata"]["FilePath"].as<std::string>();
-					m_AssetRegistry[handle] = metadata;
-					m_AssetLookup[metadata.m_FilePath.string()] = handle;
+				ST_CORE_ERROR("{} is not an AssetRegistry file", filePath.string());
+				return false;
+			}
 
-					OnAssetRegistered(handle, metadata);
+			for (YAML::const_iterator it = registry.begin(); it != registry.end(); it++)
+			{
+				YAML::Node assetNode = it->second;
+				if (assetNode["Handle"] && assetNode["Metadata"])
+				{
+					AssetHandle handle = assetNode["Handle"].as<UUIDType>();
+					YAML::Node metadataNode = assetNode["Metadata"];
+					if (metadataNode["AssetType"] && metadataNode["FilePath"])
+					{
+						AssetMetadata metadata;
+						metadata.m_Type = StringToAssetType(assetNode["Metadata"]["AssetType"].as<std::string>());
+						// Older files can have absolute paths. One outside of the assets folder is kept as it is
+						FilePath savedPath = assetNode["Metadata"]["FilePath"].as<std::string>();
+						auto registryPath = ToRegistryPath(savedPath);
+						metadata.m_FilePath = registryPath.empty() ? savedPath : FilePath(registryPath);
+						m_AssetRegistry[handle] = metadata;
+						m_AssetLookup[metadata.m_FilePath.string()] = handle;
+					}
+					else
+					{
+						if (!metadataNode["AssetType"]) ST_CORE_ERROR("DeserializeAssetRegistry: Metadata malformed - missing AssetType!");
+						if (!metadataNode["FilePath"]) ST_CORE_ERROR("DeserializeAssetRegistry: Metadata malformed - missing FilePath!");
+					}
 				}
 				else
 				{
-					if (!metadataNode["AssetType"]) ST_CORE_ERROR("DeserializeAssetRegistry: Metadata malformed - missing AssetType!");
-					if (!metadataNode["FilePath"]) ST_CORE_ERROR("DeserializeAssetRegistry: Metadata malformed - missing FilePath!");
+					if (!assetNode["Handle"]) ST_CORE_ERROR("DeserializeAssetRegistry: invalid asset Handle!");
+					if (!assetNode["Metadata"]) ST_CORE_ERROR("DeserializeAssetRegistry: invalid asset Metadata!");
 				}
 			}
-			else
-			{
-				if (!assetNode["Handle"]) ST_CORE_ERROR("DeserializeAssetRegistry: invalid asset Handle!");
-				if (!assetNode["Metadata"]) ST_CORE_ERROR("DeserializeAssetRegistry: invalid asset Metadata!");
-			}
 		}
+		catch (const YAML::Exception& e)
+		{
+			ST_CORE_ERROR("Failed to read AssetRegistry {}: {}", filePath.string(), e.what());
+			return false;
+		}
+
+		return true;
 	}
 
 	size_t AssetManagerEditor::GetLoadedAssetsCount()
@@ -234,6 +272,9 @@ namespace Stimpi
 		if (asset)
 		{
 			AssetHandle assetHandle = RegisterAsset(metadata);
+			if (assetHandle == INVALID_ASSET_HANDLE)
+				return INVALID_ASSET_HANDLE;
+
 			asset->m_Handle = assetHandle;
 			m_LoadedAssets[assetHandle] = asset;
 			return assetHandle;

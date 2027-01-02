@@ -71,24 +71,26 @@ namespace Stimpi
 		return {};
 	}
 
-	std::string FileDialogs::OpenFolder()
+	std::string FileDialogs::OpenFolder(const std::string& title)
 	{
 		HWND hwnd = GetWindowHandle();
 
-		BROWSEINFO bfn;
-		TCHAR szDir[260] = { 0 };
-		ZeroMemory(&bfn, sizeof(BROWSEINFO));
+		BROWSEINFOW bfn;
+		WCHAR szDir[MAX_PATH] = { 0 };
+		ZeroMemory(&bfn, sizeof(BROWSEINFOW));
+		std::wstring wTitle = std::filesystem::u8path(title).wstring();
 		bfn.ulFlags = BIF_USENEWUI;
-		bfn.lpszTitle = L"Caption";
+		bfn.lpszTitle = wTitle.c_str();
 		bfn.hwndOwner = hwnd;
 		bfn.pszDisplayName = szDir;
 
-		LPITEMIDLIST lpItem = SHBrowseForFolder(&bfn);
+		LPITEMIDLIST lpItem = SHBrowseForFolderW(&bfn);
 		if (lpItem != NULL)
 		{
-			CHAR szPath[260] = { 0 };
-			SHGetPathFromIDListA(lpItem, szPath);
-			return szPath;
+			WCHAR szPath[MAX_PATH] = { 0 };
+			BOOL hasPath = SHGetPathFromIDListW(lpItem, szPath);
+			CoTaskMemFree(lpItem);
+			return hasPath ? std::filesystem::path(szPath).u8string() : "";
 		}
 
 		return {};

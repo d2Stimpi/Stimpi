@@ -5,6 +5,7 @@
 
 namespace Stimpi
 {
+	// Plays the game, starting with the starting scene of the project
 	class RuntimeLayer : public Layer
 	{
 	public:
@@ -17,10 +18,9 @@ namespace Stimpi
 		void OnEvent(Event* e) override;
 
 	private:
-		std::shared_ptr<Scene> m_Scene;
+		void PlayActiveScene();
 
-		//Temp
-		std::shared_ptr<Camera> m_EditorCamera;
-		std::shared_ptr<CameraController> m_CameraController;
+	private:
+		std::shared_ptr<Scene> m_Scene;
 	};
 }

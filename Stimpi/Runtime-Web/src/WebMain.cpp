@@ -12,9 +12,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int stimpi_web_start()
 	// C++ exceptions must not reach the C# caller
 	try
 	{
-		// build_web.bat puts the project in the root of the virtual file system, where "../" is still the root
-		std::filesystem::current_path("/");
-
+		// The game is in the root of the virtual file system, which is also what SDL_GetBasePath returns
 		auto* app = Stimpi::CreateApplication();	// Runtime/src/RuntimeApplication.cpp
 		app->Run();
 	}

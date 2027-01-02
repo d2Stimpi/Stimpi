@@ -2,8 +2,8 @@
 #include "Gui/NNode/NGraphRegistry.h"
 
 #include "Gui/NNode/NGraphSerializer.h"
-#include "Stimpi/Core/Project.h"
-#include "Stimpi/Scene/ResourceManager.h"
+#include "Stimpi/Core/ProjectManager.h"
+#include "Stimpi/Utils/SystemUtils.h"
 
 #include <yaml-cpp/yaml.h>
 
@@ -36,7 +36,7 @@ namespace Stimpi
 		}
 		out << YAML::EndMap;
 
-		ResourceManager::Instance()->WriteToFile(filePath.string(), out.c_str());
+		FileSystem::WriteToFile(filePath.string(), out.c_str());
 	}
 
 	void NGraphRegistry::DeserializeGraphRegistry(const FilePath& filePath)
@@ -83,7 +83,7 @@ namespace Stimpi
 		if (graph == nullptr)
 			return;
 
-		FilePath vsFolder = Project::GetResourcesSubdir(Project::Subdir::VisualScripting);
+		FilePath vsFolder = ProjectManager::GetActiveProject()->GetPaths().m_GraphsDir;
 		std::string fileName = fmt::format("{}.ngh", graph->m_ID);
 		FilePath filePath = (std::filesystem::path)vsFolder / (std::filesystem::path)fileName;
 
@@ -99,7 +99,7 @@ namespace Stimpi
 		if (graph == nullptr)
 			return;
 
-		FilePath vsFolder = Project::GetResourcesSubdir(Project::Subdir::VisualScripting);
+		FilePath vsFolder = ProjectManager::GetActiveProject()->GetPaths().m_GraphsDir;
 		std::string fileName = fmt::format("{}.ngh", graph->m_ID);
 		FilePath filePath = (std::filesystem::path)vsFolder / (std::filesystem::path)fileName;
 
@@ -107,13 +107,13 @@ namespace Stimpi
 		serializer.Serialize(filePath);
 
 		// Update graph registry file when saving a graph
-		auto registryPath = Project::GetGraphsRegistryPath();
+		auto registryPath = ProjectManager::GetActiveProject()->GetGraphsRegistryPath();
 		SerializeGraphRegistry(registryPath);
 	}
 
 	void NGraphRegistry::PreloadExistingGraphs()
 	{
-		auto registryPath = Project::GetGraphsRegistryPath();
+		auto registryPath = ProjectManager::GetActiveProject()->GetGraphsRegistryPath();
 		NGraphRegistry::DeserializeGraphRegistry(registryPath);
 	}
 
@@ -131,7 +131,7 @@ namespace Stimpi
 		}
 
 		// Update graph registry file when saving a graph
-		auto registryPath = Project::GetGraphsRegistryPath();
+		auto registryPath = ProjectManager::GetActiveProject()->GetGraphsRegistryPath();
 		SerializeGraphRegistry(registryPath);
 	}
 

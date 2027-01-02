@@ -1,9 +1,11 @@
 #include "stpch.h"
 #include "Gui/MainManuBar.h"
 
+#include "EditorSettings.h"
+
 #include "Stimpi/Log.h"
 
-#include "Stimpi/Core/Project.h"
+#include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/Graphics/Renderer2D.h"
 
 #include "Stimpi/Asset/AssetManager.h"
@@ -21,10 +23,13 @@
 #include "Stimpi/Utils/FileWatcher.h"
 #include "Stimpi/Utils/SystemUtils.h"
 
+#include "Gui/Components/MessagePopup.h"
+
 #include "Gui/Config/GraphicsConfigPanel.h"
 #include "Gui/Config/LayersConfigPanel.h"
 #include "Gui/Config/PhysicsConfigPanel.h"
 
+#include "Gui/Panels/ExportWindow.h"
 #include "Gui/Panels/PrefabInspectWindow.h"
 
 #include "ImGui/src/imgui.h"
@@ -39,6 +44,23 @@
 namespace Stimpi
 {
 	static bool s_ShowDemo = false;
+
+	// TODO: switch to the project instead. The scene, the scripts and the registries of the old one would stay in use for now
+	static void OpenProjectAfterRestart(const std::filesystem::path& projectFilePath)
+	{
+		if (!Project::Load(projectFilePath))
+			MessagePopup::Show("This project can't be opened, see the log.");
+		else if (!EditorSettings::SetLastProject(projectFilePath))
+			MessagePopup::Show("Failed to save editor.ini, see the log.");
+		else
+			MessagePopup::Show("The project will be opened the next time the Editor is started.\nSave your changes and restart it.");
+	}
+
+	static void LoadScene(const std::string& filePath)
+	{
+		if (!SceneManager::Instance()->LoadScene(filePath))
+			MessagePopup::Show("This scene can't be opened, see the log.");
+	}
 
 	MainMenuBar::MainMenuBar()
 	{
@@ -66,16 +88,24 @@ namespace Stimpi
 						if (!filePath.empty())
 						{
 							AssetMetadata sceneMetadata = { AssetType::SCENE, filePath };
-							auto assetManager = Project::GetEditorAssetManager();
+							auto assetManager = AssetManager::GetEditorAssetManager();
 							AssetHandle sceneAssetHandle = assetManager->CreateAsset(sceneMetadata);
-							auto scene = AssetManager::GetAsset<Scene>(sceneAssetHandle);
+							if (sceneAssetHandle)	// Invalid if the file is not in the assets folder
+							{
+								auto scene = AssetManager::GetAsset<Scene>(sceneAssetHandle);
 
-							// Save a new empty scene to make an actual asset file
-							FilePath assetFilePath = filePath;
-							SceneManager::Instance()->SaveScene(scene.get(), assetFilePath);
+								// Save a new empty scene to make an actual asset file
+								FilePath assetFilePath = filePath;
+								if (!SceneManager::Instance()->SaveScene(scene.get(), assetFilePath))
+									MessagePopup::Show("Failed to save the scene, see the log.");
 
-							// Register scene
-							SceneManager::Instance()->LoadScene(assetFilePath);
+								// Register scene
+								LoadScene(assetFilePath);
+							}
+							else
+							{
+								MessagePopup::Show("The scene was not created. It has to be in the assets folder of the project.");
+							}
 						}
 					}
 
@@ -94,55 +124,54 @@ namespace Stimpi
 						std::string filePath = FileDialogs::OpenFile("d2S Scene (*.d2s)\0*.d2s\0");
 						if (!filePath.empty())
 						{
-							SceneManager::Instance()->LoadScene(filePath);
+							LoadScene(filePath);
 						}
 					}
 
 					if (ImGui::MenuItem("Project...##FileOpen"))
 					{
-						std::string filePath = FileDialogs::OpenFile("d2S Project (*.d2sproj)\0*.d2sproj\0");
+						std::string filePath = FileDialogs::OpenFile("Stimpi Project (*.d2sproj)\0*.d2sproj\0");
 						if (!filePath.empty())
-						{
-							Project::Load(filePath);
-							// Load NodeGraph registry from assets folder
-							auto registryPath = Project::GetGraphsRegistryPath();
-							NGraphRegistry::DeserializeGraphRegistry(registryPath);
-						}
+							OpenProjectAfterRestart(filePath);
 					}
 
 					ImGui::EndMenu();
 				}
 
+				// While the scene is played it isn't the one that was edited, and its file would be overwritten with it
+				bool isStopped = SceneManager::Instance()->GetActiveScene()->GetRuntimeState() == RuntimeState::STOPPED;
 				if (ImGui::BeginMenu("Save##File"))
 				{
-					if (ImGui::MenuItem("Scene...##FileSave", "Ctrl+Shift+S"))
+					if (ImGui::MenuItem("Scene...##FileSave", "Ctrl+Shift+S", false, isStopped))
 					{
 						std::string filePath = FileDialogs::SaveFile("d2S Scene (*.d2s)\0*.d2s\0");
 						if (!filePath.empty())
 						{
-							SceneManager::Instance()->SaveScene(filePath);
+							if (!SceneManager::Instance()->SaveScene(filePath))
+								MessagePopup::Show("Failed to save the scene, see the log.");
 						}
 					}
 
-					if (ImGui::MenuItem("Project...##FileSave"))
+					if (ImGui::MenuItem("Project##FileSave"))
 					{
-						std::string projectFilePath = FileDialogs::SaveFile("d2S Project (*.d2sproj)\0*.d2sproj\0");
-						if (!projectFilePath.empty())
-						{
-							Project::Save(projectFilePath);
-							// Save NodeGraph registry in assets folder
-							auto registryPath = Project::GetGraphsRegistryPath();
-							NGraphRegistry::SerializeGraphRegistry(registryPath);
-						}
+						if (!ProjectManager::GetActiveProject()->Save())
+							MessagePopup::Show("Failed to save the project, see the log.");
+						// Save NodeGraph registry in assets folder
+						auto registryPath = ProjectManager::GetActiveProject()->GetGraphsRegistryPath();
+						NGraphRegistry::SerializeGraphRegistry(registryPath);
 					}
 
 					ImGui::EndMenu();
 				}
 
-				if (ImGui::MenuItem("Quick Save"))
+				if (ImGui::MenuItem("Quick Save", nullptr, false, isStopped))
 				{
 					FilePath savePath = SceneManager::Instance()->GetActiveScenePath();
-					SceneManager::Instance()->SaveScene(savePath);
+					if (savePath.string().empty())	// The scene is not from a file
+						savePath = FileDialogs::SaveFile("d2S Scene (*.d2s)\0*.d2s\0");
+					if (!savePath.string().empty())
+						if (!SceneManager::Instance()->SaveScene(savePath))
+							MessagePopup::Show("Failed to save the scene, see the log.");
 				}
 
 				ImGui::Separator();
@@ -188,6 +217,26 @@ namespace Stimpi
 			}
 #pragma endregion EDIT
 
+#pragma region PROJECT
+			if (ImGui::BeginMenu("Project"))
+			{
+				if (ImGui::MenuItem("Export##ProjectExport"))
+				{
+					ExportWindow::ShowWindow(true);
+				}
+
+				ImGui::Separator();
+				// TODO: Make it a menu and move project specific configuration items here
+				if (ImGui::MenuItem("Configure##ProjectConfigure"))
+				{
+
+				}
+
+				ImGui::EndMenu();
+			}
+
+#pragma endregion PROJECT
+
 #pragma region WINDOW
 			if (ImGui::BeginMenu("Window"))
 			{
@@ -211,7 +260,7 @@ namespace Stimpi
 			{
 				if (ImGui::MenuItem("Import Shader"))
 				{
-					auto shader = ShaderImporter::LoadShader(Project::GetResourcesDir() / "shaders\/circle.shader");
+					auto shader = ShaderImporter::LoadShader(EnginePaths::Get().m_ShadersDir / "circle.shader");
 				}
 
 				if (ImGui::MenuItem("Run system cmd"))
@@ -334,7 +383,7 @@ namespace Stimpi
 			{
 				if (ImGui::MenuItem("Folder Watcher"))
 				{
-					std::filesystem::path assetsPath = ResourceManager::GetProjectPath();
+					std::filesystem::path assetsPath = ProjectManager::GetActiveProject()->GetProjectDir();
 					FileWatcher::AddWatcher(std::filesystem::absolute(assetsPath), FileWatchListener([](SystemShellEvent* e) {
 							ST_CORE_INFO("Watcher - received event: [{}] {} - {}", (int)e->GetEventType(), e->GetFilePath(), e->GetNewFilePath());
 						}));
@@ -342,7 +391,7 @@ namespace Stimpi
 
 				if (ImGui::MenuItem("File Watcher"))
 				{
-					std::filesystem::path assetsPath = ResourceManager::GetProjectPath();
+					std::filesystem::path assetsPath = ProjectManager::GetActiveProject()->GetProjectDir();
 					std::string filePathStr = std::filesystem::absolute(assetsPath).string() + "\\file.txt";
 					std::filesystem::path filePath = filePathStr;
 					FileWatcher::AddWatcher(std::filesystem::absolute(filePath), FileWatchListener([](SystemShellEvent* e) {
@@ -352,7 +401,7 @@ namespace Stimpi
 
 				if (ImGui::MenuItem("Remove Watcher"))
 				{
-					std::filesystem::path assetsPath = ResourceManager::GetProjectPath();
+					std::filesystem::path assetsPath = ProjectManager::GetActiveProject()->GetProjectDir();
 					FileWatcher::RemoveWatcher(std::filesystem::absolute(assetsPath));
 				}
 

@@ -1,7 +1,7 @@
 #include "stpch.h"
 #include "Gui/Config/GraphicsConfigPanel.h"
 
-#include "Stimpi/Core/Project.h"
+#include "Stimpi/Core/ProjectManager.h"
 #include "Stimpi/Scene/SceneManager.h"
 
 #include "ImGui/src/imgui.h"
@@ -17,7 +17,7 @@ namespace Stimpi
 			if (ImGui::Begin("Graphics Config##Project", &m_Show)) // ImGuiWindowFlags_NoResize
 			{
 				const char* orderingAxis[] = { "None", "X", "Y", "Z" };
-				const char* currentOrderingAxis = orderingAxis[(int)Project::GetGraphicsConfig().m_RenderingOrderAxis];
+				const char* currentOrderingAxis = orderingAxis[(int)ProjectManager::GetActiveProject()->GetGraphicsConfig().m_RenderingOrderAxis];
 
 				ImGui::Text("Rendering Order Axis");
 				ImGui::SameLine(ImGui::GetWindowContentRegionWidth() - 105);
@@ -30,12 +30,12 @@ namespace Stimpi
 						if (ImGui::Selectable(orderingAxis[i], isSelected))
 						{
 							currentOrderingAxis = orderingAxis[i];
-							auto config = Project::GetGraphicsConfig();
+							auto config = ProjectManager::GetActiveProject()->GetGraphicsConfig();
 							// Update only on change
 							if (config.m_RenderingOrderAxis != (RenderingOrderAxis)i)
 							{
 								config.m_RenderingOrderAxis = (RenderingOrderAxis)i;
-								Project::SetGraphicsConfig(config);
+								ProjectManager::GetActiveProject()->SetGraphicsConfig(config);
 							}
 						}
 

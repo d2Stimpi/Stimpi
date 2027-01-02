@@ -4,9 +4,12 @@
 #include "Stimpi/Log.h"
 #include "Stimpi/Core/InputManager.h"
 #include "Stimpi/Core/KeyCodes.h"
-#include "Stimpi/Core/Project.h"
+#include "Stimpi/Core/ProjectManager.h"
+
+#include "Gui/Utils/EditorResources.h"
 #include "Stimpi/Graphics/Renderer2D.h"
 #include "Stimpi/Asset/TextureImporter.h"
+#include "Stimpi/Asset/AssetManager.h"
 #include "Stimpi/Asset/PrefabManager.h"
 
 #include "Stimpi/Scene/SceneManager.h"
@@ -197,9 +200,9 @@ namespace Stimpi
 		// Accept Scene as drag-drop item to load it
 		UIPayload::BeginTarget(PAYLOAD_SCENE, [](void* data, uint32_t size) {
 			AssetHandle handle = *(AssetHandle*)data;
-			AssetMetadata metadata = Project::GetEditorAssetManager()->GetAssetMetadata(handle);
+			AssetMetadata metadata = AssetManager::GetEditorAssetManager()->GetAssetMetadata(handle);
 			ST_CORE_INFO("Scene data dropped: {0}", metadata.m_FilePath.string());
-			FilePath assetFilePath = Project::GetAssestsDir() / metadata.m_FilePath;
+			FilePath assetFilePath = ProjectManager::GetActiveProject()->GetAssetsDir() / metadata.m_FilePath;
 			SceneManager::Instance()->LoadScene(assetFilePath);
 		});
 
@@ -219,7 +222,7 @@ namespace Stimpi
 
 		scene->m_Registry.view<CameraComponent>().each([=, &scene](auto e, CameraComponent& camera)
 			{
-				static std::shared_ptr<Texture> camTexture = TextureImporter::LoadTexture(Project::GetAssestsDir() / "textures\/camera.png");
+				static std::shared_ptr<Texture> camTexture = TextureImporter::LoadTexture(EditorResources::GetIconPath("camera.png"));
 				glm::vec2 iconSize = { 30.0f , 24.0f }; // TODO: Icon manager? and uniform size of icons
 				auto camPos = camera.m_Camera->GetPosition();
 				auto camView = camera.m_Camera->GetOrthoView();

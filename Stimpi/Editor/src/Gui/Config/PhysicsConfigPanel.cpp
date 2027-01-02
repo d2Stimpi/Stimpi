@@ -1,7 +1,7 @@
 #include "stpch.h"
 #include "Gui/Config/PhysicsConfigPanel.h"
 
-#include "Stimpi/Core/Project.h"
+#include "Stimpi/Core/ProjectManager.h"
 
 #include <glm/gtc/type_ptr.hpp>
 #include "ImGui/src/imgui.h"
@@ -16,7 +16,7 @@ namespace Stimpi
 		{
 			if (ImGui::Begin("Physics Config##Project", &m_Show)) // ImGuiWindowFlags_NoResize
 			{
-				PhysicsConfig& physicsConfig = Project::GetPhysicsConfig();
+				PhysicsConfig& physicsConfig = ProjectManager::GetActiveProject()->GetPhysicsConfig();
 
 				ImGui::Text("Gravity force value");
 				ImGui::SameLine(ImGui::GetWindowContentRegionWidth() - 105);

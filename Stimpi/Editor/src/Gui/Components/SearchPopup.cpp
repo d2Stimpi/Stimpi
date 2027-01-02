@@ -8,27 +8,26 @@
 
 namespace Stimpi
 {
-	struct Context
+	struct SearchPopupContext
 	{
 		bool m_Active = false;
 		std::string m_SelectedItem = "";
-		ImVec2 m_WinSize = { 200.0f, 160.0f };
 
 		char m_SearchText[64];
 
-		Context()
+		SearchPopupContext()
 		{
 			memset(m_SearchText, 0, sizeof(m_SearchText));
 		}
 	};
 
-	static Context s_Context;
+	static SearchPopupContext s_Context;
 
-	bool SearchPopup::OnImGuiRender(const char* popupName, const std::vector<std::string>& data)
+	bool SearchPopup::OnImGuiRender(const char* popupName, const std::vector<std::string>& data, ImVec2 size)
 	{
 		bool itemSelected = false;
 
-		ImGui::SetNextWindowSize(s_Context.m_WinSize);
+		ImGui::SetNextWindowSize(size);
 		s_Context.m_Active = ImGui::BeginPopup(popupName);
 		if (s_Context.m_Active)
 		{
