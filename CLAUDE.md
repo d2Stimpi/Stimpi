@@ -60,3 +60,18 @@ git submodule update --init --recursive        # Box2D, yaml-cpp, spdlog, google
 - Commit messages start with an area tag: `[Core]`, `[Editor]`, `[Prefab]`, `[Scripting]`, or combined like `[Core|Scripting]`.
 - `Issues_TODO.txt` tracks known issues.
 - `imgui.ini` and the scene/prefab files under `assets/` and `Editor/` change whenever the editor runs. Don't treat those diffs as code changes.
+
+## `TODO-AI:` comments
+
+Comments in the code that start with `TODO-AI:` are tasks for Claude, to be done when the user asks for them. A plain `TODO` is only a note, not a task. The option in brackets says what to do:
+
+```cpp
+// TODO-AI: [action] This method should go to TextureImporter class
+// TODO-AI: [analysis] m_SavedScene can be a large string, would a last modified timestamp be better?
+```
+
+- **All options:** check that the entry still makes sense, log it to the document of its option, remove the comment, then build and test if required. Ask about anything unclear, including an entry without an option, and leave its comment in place until it is answered.
+- **`[analysis]`:** analyze the statement and write the result to `Stimpi/Docs/InCodeAnalysis.md`. Don't change the code, apart from removing the comment.
+- **`[action]`:** make the change, remove the comment, then build and test. Document what was done in `Stimpi/Docs/InCodeActions.md`.
+
+Each log entry has the date, the file and function, the original comment text, and the result. Create the document if it doesn't exist yet.
